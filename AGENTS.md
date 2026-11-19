@@ -27,6 +27,8 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 | `make cargo ARGS="add <crate>"` | Any cargo command |
 | `make shell` | Shell in the container |
 | `make env` | Show `.env` keys as `KEY=***` |
+| `make bench` | Layout benchmark on a headless Weston: real widgets, synthetic chats, p50/p95/max layout ms per frame. `GGRAM_BENCH=cross make bench` runs matching scenarios |
+| `make bench-profile` | The same under perf; then `make profile-report PERF_DATA=/cargo-target/perf-bench.data` |
 | `make appimage` | Release build packed as `dist/ggram-x86_64.AppImage` (bakes in `API_ID`/`API_HASH`) |
 | `make clean` | Remove containers and volumes (cargo cache, build output, TDLib session) |
 
@@ -45,13 +47,14 @@ Rules:
 | File | Role | Unigram counterpart |
 |---|---|---|
 | `src/main.rs` | `RelmApp`, global CSS, Adwaita icon fallback | `App.xaml.cs` |
-| `src/app.rs` | Window, `NavigationSplitView`, routes TDLib updates, window actions + accels, shortcuts and About dialogs | `MainPage`, `ClientService.OnResult` |
+| `src/app.rs` | Window, `OverlaySplitView`, routes TDLib updates, window actions + accels, shortcuts and About dialogs | `MainPage`, `ClientService.OnResult` |
 | `src/td.rs` | Client id, receive thread, `Store` cache of chats, users and typing actions, text, date and receipt helpers | `Td/*`, `ClientService` caches |
 | `src/auth.rs` | Login steps from `AuthorizationState`, QR code rendered to a `gdk::MemoryTexture` | `Views/Authorization` |
 | `src/chat_list.rs` | Sidebar: sorted `TypedListView`, search, connection banner, primary menu | `ChatListViewModel` |
 | `src/chat_view.rs` | History (both directions after a jump), live messages, in-chat search, sticky day, reply/edit/attach composer |
 | `src/message_row.rs` | Message bubble row: grouping flags, context menu; in-chat search result row |
 | `src/chat_info.rs` | Chat info dialog (avatar, status, username, phone, bio/description) | `DialogViewModel`, `ChatView` |
+| `src/bench.rs` | `make bench`: synthetic chats and history, scripted resizes and chat openings timed on the frame clock | — |
 | `src/avatars.rs` | Shared photo cache: one TDLib download and one decode per file id, callbacks when ready | — |
 | `src/state.rs` | Last opened chat, kept next to the TDLib database | — |
 | `src/markup.rs` | Telegram text entities → Pango markup (UTF-16 offsets, links) | — |
@@ -84,6 +87,10 @@ Rules:
   - No opacity animations on large widgets during navigation: they render offscreen every frame.
   - Single-line labels (previews, quotes, composer bar, search hits) get `td::snippet`, never full message text. Pango shapes a label's whole text to measure it, and profiling showed 60% of resize time in `gtk_label_measure` → HarfBuzz.
   - The sidebar has a fixed width (320 px), so window resizes never change chat row widths, which would invalidate their measurements.
+  - Never reparent the lists. `AdwNavigationSplitView` moves both panes into a new `NavigationView` on every collapse (`update_collapsed`); re-rooting clears every label's Pango layout (`gtk_label_root` in `gtklabel.c`) and restyles every CSS node, so each breakpoint crossing re-shaped all text twice (270–360 ms frames). `AdwOverlaySplitView` keeps the parents. `pin-sidebar = !shows_chat` picks the pane shown after a collapse, without animation.
+  - `GtkListView` keeps 205 row widgets alive (`GTK_LIST_VIEW_MAX_LIST_ITEMS`) and measures all of them on every width change, visible or not. A wrapping `GtkLabel` costs one full Pango layout per new width, and a fresh one also a width-0 pass for its minimum width (`get_width_for_height`). Still open: placeholder rows away from the viewport, `width-chars` on the message label, `hscrollbar-policy: external` so the `ScrolledWindow` stops calling `measure_across`.
+  - GTK caches a widget's height for 64 widths, until it gets `queue_resize`: revisited widths are free.
+  - Measure before and after with `make bench`; the numbers to hold are layout p95 ≤ 4 ms on resize and ≤ 16 ms on a breakpoint crossing or chat opening.
   - Profile with `make profile` (window close stops it), then `make profile-report`.
 - Performance:
   - The chat list pages in `CHATS_PAGE_SIZE` chats when scrolled to the end, until TDLib answers 404.
@@ -98,7 +105,7 @@ Rules:
 ## GNOME HIG
 
 - Adaptive layout:
-  - `NavigationSplitView` collapses below `max-width: 600sp`.
+  - `OverlaySplitView` collapses below `max-width: 600sp`: the chat list becomes a full-width overlay that slides over the chat, and the chat header gets a Back button.
   - The window works down to 360×294.
   - The message column is clamped to 800 px.
 - Header bars hold few icon-only buttons. Each one has a tooltip and an accessible label (`update_property` with `Property::Label`).

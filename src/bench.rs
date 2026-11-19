@@ -9,9 +9,9 @@ use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use relm4::{adw, gtk};
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, glib};
+use relm4::{adw, gtk};
 use tdlib_rs::enums::{
     ChatAvailableReactions, ChatList, ChatType, MessageContent, MessageReplyTo, MessageSender,
     TextEntityType, UserStatus, UserType,
@@ -204,7 +204,11 @@ fn synthetic_chat(index: i64) -> Chat {
     } else {
         let user = synthetic_user(index);
         let r#type = ChatType::Private(ChatTypePrivate { user_id: index });
-        (index, r#type, format!("{} {}", user.first_name, user.last_name))
+        (
+            index,
+            r#type,
+            format!("{} {}", user.first_name, user.last_name),
+        )
     };
     let last_message = history(id).pop();
     let mut notification_settings = tdlib_rs::types::ChatNotificationSettings::default();
@@ -520,7 +524,11 @@ fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
     add(Some("Resize, collapsed, chat list"), sweep(588, 360), false);
     add(Some("Cross breakpoint, chat list"), crossings(), true);
     add(None, vec![Action::Resize(400)], true);
-    add(Some("Open chat and go back, collapsed"), show_and_close(), true);
+    add(
+        Some("Open chat and go back, collapsed"),
+        show_and_close(),
+        true,
+    );
     add(None, vec![Action::Resize(1100)], true);
     add(Some("Switch chat, two panes"), show_all(), true);
 
@@ -601,9 +609,6 @@ impl Bench {
         let Some(step) = &self.current else {
             return;
         };
-        if std::env::var_os("BENCH_TRACE").is_some() {
-            eprintln!("  frame {:?} w={} layout={:.1} total={:.1}", step.scenario, self.window.width(), frame.layout.as_secs_f64()*1e3, frame.total.as_secs_f64()*1e3);
-        }
         if let Some(scenario) = step.scenario
             && self.has_layout
         {
@@ -646,7 +651,9 @@ impl Bench {
         };
         let position = match edge {
             Edge::Top => 0,
-            Edge::Bottom => list.model().map_or(0, |model| model.n_items().saturating_sub(1)),
+            Edge::Bottom => list
+                .model()
+                .map_or(0, |model| model.n_items().saturating_sub(1)),
         };
         list.scroll_to(position, gtk::ListScrollFlags::NONE, None);
     }
