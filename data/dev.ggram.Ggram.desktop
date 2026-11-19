@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ggram
+Comment=Chat on Telegram
+Exec=ggram
+Icon=dev.ggram.Ggram
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+Keywords=telegram;chat;messenger;
+StartupNotify=true

@@ -1,0 +1,5 @@
+# Only for `make profile`: the default seccomp profile blocks perf_event_open.
+services:
+  app:
+    security_opt:
+      - seccomp=unconfined

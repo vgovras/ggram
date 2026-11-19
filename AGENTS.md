@@ -1,0 +1,136 @@
+# ggram — agent instructions
+
+Native GNOME Telegram client, proof of concept. Same idea as Unigram (`~/Documents/Code/Unigram`, C# + TDLib on Windows), rebuilt with Rust, GTK4 and libadwaita.
+Scope: login (phone → code → 2FA, or QR code from another device), live chat list with profile photos, typing and online status, read receipts, desktop notifications, chat history with scroll-up loading, day separators and sender grouping, formatted text with links, sending text with Markdown, reply, edit, copy and delete, emoji picker, chat info dialog, group sender avatars and name colors. Reopens the last chat at startup. Packaged as an AppImage. Media, calls, folders and secret chats are out of scope.
+
+## Stack
+
+| Part | Version | Notes |
+|---|---|---|
+| Rust | edition 2024, rustc 1.100 | Fedora's toolchain in the container |
+| relm4 | 0.11, features `libadwaita`, `gnome_50` | Elm-style components; chosen for the least code |
+| tdlib-rs | 1.4, features `download-tdlib`, `static` | TDLib 1.8.61; prebuilt archive downloaded at build time |
+| GTK / libadwaita | 4.24 / 1.10 | from Fedora 45 (GNOME 50 SDK) |
+
+Check the latest library versions in Context7 before changing dependencies.
+
+## Commands
+
+Everything runs in a Podman container through `make`. Don't run `cargo` on the host for building or running the app.
+
+| Command | What it does |
+|---|---|
+| `make build` | Build the dev image (Fedora 45) |
+| `make run` | Build and start the app; the window opens on the host Wayland session |
+| `make check` | rustfmt check, clippy `-D warnings`, tests. Done means this is clean |
+| `make fmt` | Format |
+| `make cargo ARGS="add <crate>"` | Any cargo command |
+| `make shell` | Shell in the container |
+| `make env` | Show `.env` keys as `KEY=***` |
+| `make appimage` | Release build packed as `dist/ggram-x86_64.AppImage` (bakes in `API_ID`/`API_HASH`) |
+| `make clean` | Remove containers and volumes (cargo cache, build output, TDLib session) |
+
+Rules:
+- A missing system library goes into the `Dockerfile`, never a host install (`pacman`, AUR).
+- A command you need repeatedly gets a `Makefile` target.
+
+## Secrets
+
+- `API_ID` and `API_HASH` (from https://my.telegram.org/apps) live in `.env`, which is git-ignored. `.env.example` lists the keys.
+- They are baked in at build time with `option_env!`. When they are missing, the app still builds and TDLib shows an error toast.
+- Never read `.env`. Check it with `make env` only. `.claude/settings.json` denies reads of it.
+
+## Layout
+
+| File | Role | Unigram counterpart |
+|---|---|---|
+| `src/main.rs` | `RelmApp`, global CSS, Adwaita icon fallback | `App.xaml.cs` |
+| `src/app.rs` | Window, `NavigationSplitView`, routes TDLib updates, window actions + accels, shortcuts and About dialogs | `MainPage`, `ClientService.OnResult` |
+| `src/td.rs` | Client id, receive thread, `Store` cache of chats, users and typing actions, text, date and receipt helpers | `Td/*`, `ClientService` caches |
+| `src/auth.rs` | Login steps from `AuthorizationState`, QR code rendered to a `gdk::MemoryTexture` | `Views/Authorization` |
+| `src/chat_list.rs` | Sidebar: sorted `TypedListView`, search, connection banner, primary menu | `ChatListViewModel` |
+| `src/chat_view.rs` | History (both directions after a jump), live messages, in-chat search, sticky day, reply/edit/attach composer |
+| `src/message_row.rs` | Message bubble row: grouping flags, context menu; in-chat search result row |
+| `src/chat_info.rs` | Chat info dialog (avatar, status, username, phone, bio/description) | `DialogViewModel`, `ChatView` |
+| `src/avatars.rs` | Shared photo cache: one TDLib download and one decode per file id, callbacks when ready | — |
+| `src/state.rs` | Last opened chat, kept next to the TDLib database | — |
+| `src/markup.rs` | Telegram text entities → Pango markup (UTF-16 offsets, links) | — |
+| `data/style.css` | Bubble, badge, composer and QR styles only | — |
+| `data/dev.ggram.Ggram.{desktop,svg}` | Desktop entry and app icon, used by the AppImage | — |
+| `scripts/appimage.sh` | linuxdeploy + GTK plugin, runs in the container | — |
+
+## How data flows
+
+1. `td::spawn_receiver` runs `tdlib_rs::receive()` on a std thread and emits `AppMsg::Td(update)`. The same loop resolves pending `functions::*` futures, so it must always run.
+2. `App::route` sends auth and connection updates to their components and message updates to `ChatView` (and a notification when the window isn't focused). It applies the rest to `Store`, then emits `ChatListMsg::Changed(chat_id)` and `ChatViewMsg::ChatChanged(chat_id)`. A private chat's id equals its user's id, so user and status updates refresh that chat too.
+3. Components call TDLib through `sender.oneshot_command(async { functions::x(.., td::client_id()).await })`. Errors are forwarded to `App` as a toast.
+4. Photos are lazy. Rows keep the TDLib `File` and call `avatars::bind` in `bind`, so only rows that are actually shown download. `avatars::get(file, on_ready)` returns the cached texture or starts one download per file id and calls every waiting `on_ready` when it finishes. A changed photo has a new file id.
+5. Startup chat: on `Ready`, `ChatList` gets `Restore(state::last_chat())`. It opens that chat as soon as its row appears, or the first chat once `load_chats` returns. `App` saves every opened chat. A restored chat doesn't leave the list on narrow windows.
+6. After `AuthorizationState::Closed` (log out), `App` resets the store and creates a new client.
+
+## Conventions
+
+- Follow the `clean-code` skill.
+- Keep code minimal: no GObject subclasses, use relm4 `view!` and `TypedListView`.
+- To update a list row, remove it and append it again. The sorter places it, and selection is restored by id.
+- In a `gtk::Stack`, put `#[watch] set_visible_child_name` after the `add_named` children, or GTK warns that the child is not found.
+- Escape uses a bubble-phase `ShortcutController`, not an app accel. App accels run in the capture phase and would steal Escape from entries and popovers.
+- Smoothness rules (resize and navigation animations must not drop frames):
+  - No decoding on the main thread: `avatars` decodes with `gio::spawn_blocking`.
+  - History pages go in with one `splice` (`insert_messages`); grouping is computed on the `Vec` first. Never insert row by row.
+  - Changing a row is one `splice` (`set_row`), not remove + insert.
+  - The message list sits in an `adw::ClampScrollable`; rows have no `Clamp`.
+  - `ChatList` coalesces `Changed` into a dirty set flushed at idle priority, once per burst of TDLib updates.
+  - No opacity animations on large widgets during navigation: they render offscreen every frame.
+  - Single-line labels (previews, quotes, composer bar, search hits) get `td::snippet`, never full message text. Pango shapes a label's whole text to measure it, and profiling showed 60% of resize time in `gtk_label_measure` → HarfBuzz.
+  - The sidebar has a fixed width (320 px), so window resizes never change chat row widths, which would invalidate their measurements.
+  - Profile with `make profile` (window close stops it), then `make profile-report`.
+- Performance:
+  - The chat list pages in `CHATS_PAGE_SIZE` chats when scrolled to the end, until TDLib answers 404.
+  - History prefetches a screen before the top (`on_scroll`).
+  - `Scrolled` re-renders only when the jump button or unseen count changes.
+  - `Store::apply` returns an id only for chats that exist, so user updates for contacts without a chat don't touch the list.
+- Message rows are immutable once bound: change one with `set_row` (remove + insert). `insert_row` and removals call `refresh_grouping` on the neighbours, which owns the day separator and sender-group flags.
+- The message context menu is a `gio::Menu` refilled in `bind`, with items targeting `msg.<action>(id)`. A new `PopoverMenu` is created per right click and unparented on idle after closing, so the item's action still resolves.
+- Shortcuts live in the `ACTIONS` table in `app.rs`. The Ctrl+? dialog is built from that table, so add new shortcuts there.
+- Leaving QR login has no TDLib request: `log_out`, then the new client starts at the phone step (same as Unigram).
+
+## GNOME HIG
+
+- Adaptive layout:
+  - `NavigationSplitView` collapses below `max-width: 600sp`.
+  - The window works down to 360×294.
+  - The message column is clamped to 800 px.
+- Header bars hold few icon-only buttons. Each one has a tooltip and an accessible label (`update_property` with `Property::Label`).
+- Text case:
+  - Header case for titles, buttons, menu items and tooltips.
+  - Sentence case for labels, descriptions and toasts.
+  - Headings never end with a period.
+- Feedback:
+  - toasts for one-off events
+  - `adw::Banner` for connection state
+  - `adw::StatusPage` for empty states
+  - `adw::Spinner` while loading
+- Design tokens (see `data/style.css`):
+  - Colors only from libadwaita variables (`--accent-bg-color`, `--view-bg-color`, palette `--green-4`, …), never hex.
+  - Spacing on a 4/8/12/16 px grid. Exceptions: 2 px between bubbles of one group, the 9 px composer text margins that make it 40 px tall.
+  - Type: message text 15 px, sender names 14 px bold, meta (time, status) 12 px.
+  - Metrics follow Unigram (`Themes/Accent.xaml`, `Views/ChatView.xaml`):
+    - bubble max ~432 px, padding 4/10/6, radius 15;
+    - the composer is one 48 px bar holding 48 px buttons with 20 px icons, bottom-aligned, growing to 192 px.
+  - Bubbles size to content, with 64 px kept free on the far side. Bubble text isn't selectable: copy through the context menu.
+  - Within a group: name over the first bubble, avatar beside the last one, tighter corners between them.
+- Use libadwaita style classes (`heading`, `dim-label`, `caption`, `numeric`, `card`, `boxed-list`, `navigation-sidebar`) before custom CSS. Custom CSS uses `var(--accent-bg-color)` and similar variables so dark mode and the accent colour keep working.
+
+## Container gotchas
+
+- **TDLib is linked statically.** The prebuilt TDLib needs the LLVM C++ runtime (`libcxx`, `libcxxabi`, `llvm-libunwind`, Fedora only; Arch lacks `libunwind.so.1`). Its static archives bundle OpenSSL 3, and Fedora 45 ships OpenSSL 4.
+- **`glycin-loaders` is installed explicitly.** gdk-pixbuf 2.44 loads SVG icons through glycin. The `Dockerfile` uses `install_weak_deps=False`, which skips it, and every icon then renders as a broken image.
+- **Host icon themes are mounted.** GTK takes the icon theme name from the host through the portal (`Fluent-dark` here). `~/.local/share/icons` is mounted read-only at `/usr/local/share/icons`; without it every icon renders as a broken image.
+- **Adwaita fills icon gaps.** GTK4 falls back from the user theme only to hicolor. `main.rs` adds Adwaita's symbolic folders as search paths, so icons a third-party theme lacks (`avatar-default-symbolic` for avatars without initials) still render.
+- **`userns_mode: keep-id`.** The host uid is also the container uid. D-Bus (portal settings, accessibility bus) authenticates by uid.
+- **Host sockets are passed through.** The Wayland socket, the session bus and `$XDG_RUNTIME_DIR/at-spi` are mounted.
+- **`network_mode: host`.** DNS on the compose network doesn't resolve on this machine.
+- **Notifications use the freedesktop backend.** GNOME Shell drops GLib's default `gtk`-backend notifications from an app id without an installed `.desktop` file. `main.rs` sets `GNOTIFICATION_BACKEND=freedesktop` unless it's already set.
+- **AppImage hook is patched.** `linuxdeploy-plugin-gtk` exports `GDK_BACKEND=x11` and `GTK_THEME=Adwaita`. `scripts/appimage.sh` deletes both lines between the deploy and pack passes, keeping native Wayland and libadwaita styling. The AppImage bundles Fedora 45 libraries, so it needs a host glibc at least as new.
+- **Named volumes.** The cargo cache, the build output (`/cargo-target`) and the TDLib database (`/data`) live in named volumes. `make clean` deletes the login session too.

@@ -1,0 +1,24 @@
+[package]
+name = "ggram"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+qrcode = { version = "0.15", default-features = false }
+relm4 = { version = "0.11", features = ["libadwaita", "gnome_50"] }
+tdlib-rs = { version = "1.4", features = ["download-tdlib", "static"] }
+
+[build-dependencies]
+tdlib-rs = { version = "1.4", features = ["download-tdlib", "static"] }
+
+# gtk-rs and relm4 are slow unoptimized: optimize dependencies fully and our own code
+# lightly, so debug runs animate smoothly while still building fast.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+strip = true
