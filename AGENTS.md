@@ -1,7 +1,7 @@
 # ggram — agent instructions
 
 Native GNOME Telegram client, proof of concept. Same idea as Unigram (`~/Documents/Code/Unigram`, C# + TDLib on Windows), rebuilt with Rust, GTK4 and libadwaita.
-Scope: login (phone → code → 2FA, or QR code from another device), live chat list with profile photos, typing and online status, read receipts, desktop notifications, chat history with scroll-up loading, day separators and sender grouping, formatted text with links, sending text with Markdown, reply, edit, copy and delete, emoji picker, chat info dialog, group sender avatars and name colors. Reopens the last chat at startup. Packaged as an AppImage. Media, calls, folders and secret chats are out of scope.
+Scope: login (phone → code → 2FA, or QR code from another device), live chat list with profile photos, typing and online status, read receipts, desktop notifications, chat history with scroll-up loading, day separators and sender grouping, formatted text with links, sending text with Markdown, reply, edit, copy and delete, emoji picker, chat info dialog, group sender avatars and name colors, own typing status, drafts (saved and restored per chat), forwarding a message to another chat, the pinned message bar with Pin and Unpin, and chat list actions (pin, mute, mark as read or unread, archive, an Archived Chats view). Reopens the last chat at startup. Packaged as an AppImage. Media in bubbles: photos, videos and GIFs (preview, click opens the viewer), stickers (static; animated ones show their thumbnail), documents and audio (card with download and open), voice notes (play, waveform). Calls, folders, secret chats, albums, animated stickers, GIF autoplay and link previews are out of scope.
 
 ## Stack
 
@@ -50,12 +50,15 @@ Rules:
 | `src/app.rs` | Window, `OverlaySplitView`, routes TDLib updates, window actions + accels, shortcuts and About dialogs | `MainPage`, `ClientService.OnResult` |
 | `src/td.rs` | Client id, receive thread, `Store` cache of chats, users and typing actions, text, date and receipt helpers | `Td/*`, `ClientService` caches |
 | `src/auth.rs` | Login steps from `AuthorizationState`, QR code rendered to a `gdk::MemoryTexture` | `Views/Authorization` |
-| `src/chat_list.rs` | Sidebar: sorted `TypedListView`, search, connection banner, primary menu | `ChatListViewModel` |
+| `src/chat_list.rs` | Sidebar: sorted `TypedListView`, search, connection banner, primary menu (with the Archived Chats check item), row context menu (`chat.*` actions) | `ChatListViewModel` |
 | `src/chat_view.rs` | History (both directions after a jump), live messages, in-chat search, sticky day, reply/edit/attach composer |
-| `src/message_row.rs` | Message bubble row: grouping flags, context menu; in-chat search result row |
+| `src/message_row.rs` | Message bubble row: grouping flags, forwarded-from line, context menu (`msg.*` actions); in-chat search result row; the shared context menu popup |
+| `src/forward_dialog.rs` | "Forward To" dialog: searchable list of the chats the user may write to | `ChooseChatsPopup` |
 | `src/chat_info.rs` | Chat info dialog (avatar, status, username, phone, bio/description) | `DialogViewModel`, `ChatView` |
 | `src/bench.rs` | `make bench`: synthetic chats and history, scripted resizes and chat openings timed on the frame clock | — |
 | `src/avatars.rs` | Shared photo cache: one TDLib download and one decode per file id, callbacks when ready | — |
+| `src/media.rs` | Media of a message as plain data (`Media`, sizes from TDLib), the registry of file states fed by `updateFile` (`watch`), textures decoded to exactly the size a row reserves, download and cancel, the audio player; pure layout helpers with tests | `Controls/Messages/Content/*`, `AspectView` |
+| `src/media_viewer.rs` | Dialog that shows a photo fitted to the window (double click: real size) or plays a video, GIF or video note | `GalleryWindow` |
 | `src/state.rs` | Last opened chat, kept next to the TDLib database | — |
 | `src/markup.rs` | Telegram text entities → Pango markup (UTF-16 offsets, links) | — |
 | `data/style.css` | Bubble, badge, composer and QR styles only | — |
@@ -69,7 +72,10 @@ Rules:
 3. Components call TDLib through `sender.oneshot_command(async { functions::x(.., td::client_id()).await })`. Errors are forwarded to `App` as a toast.
 4. Photos are lazy. Rows keep the TDLib `File` and call `avatars::bind` in `bind`, so only rows that are actually shown download. `avatars::get(file, on_ready)` returns the cached texture or starts one download per file id and calls every waiting `on_ready` when it finishes. A changed photo has a new file id.
 5. Startup chat: on `Ready`, `ChatList` gets `Restore(state::last_chat())`. It opens that chat as soon as its row appears, or the first chat once `load_chats` returns. `App` saves every opened chat. A restored chat doesn't leave the list on narrow windows.
-6. After `AuthorizationState::Closed` (log out), `App` resets the store and creates a new client.
+6. Drafts: `ChatView::close()` (leaving or switching chats) stores the composer text and reply through `set_chat_draft_message`, parsed from Markdown; Edit mode is never a draft. `open()` restores `Chat.draft_message`. `Store` applies `updateChatDraftMessage` only for the "Draft:" row preview, never to the open composer. On quit, `App` asks `ChatView` to flush the draft and closes TDLib after `DraftSaved`, so the request is not lost.
+7. The pinned bar (Unigram's `ChatPinnedMessage`): `open()`, `updateMessageIsPinned` and deletions of a pinned message call `search_chat_messages` with the `Pinned` filter (up to 100, newest first). The bar draws a cairo segment line (`pinned_segments`, redrawn only by `sync_pinned`), the current message and one button: unpin (one message, after a confirmation) or a popover list (several). A click on the text jumps with `jump_to` and moves to the next older message. The bar never follows scrolling. Right click offers Unpin / Unpin All, or Hide when the user can't pin. Pin and Unpin depend on `Store::can_pin`, which reads the user's group status from `updateSupergroup` / `updateBasicGroup`.
+8. Media: `MessageRow::set_content` builds a `Media` (kind, picture size from TDLib, files). `bind` shows the picture or card at that size, asks `media::texture` for the thumbnail at exactly that size (decoded on a worker thread, minithumbnail first) and takes a `media::watch` on the file; `unbind` drops it, which cancels a download nobody asked for. `Update::File` goes to `media::file_updated`, not to `Store`. A click sends `msg.open-media` / `msg.media-action`; the viewer and downloads use priority 30, thumbnails 1.
+9. After `AuthorizationState::Closed` (log out), `App` resets the store and the media registry and creates a new client.
 
 ## Conventions
 
@@ -140,4 +146,6 @@ Rules:
 - **`network_mode: host`.** DNS on the compose network doesn't resolve on this machine.
 - **Notifications use the freedesktop backend.** GNOME Shell drops GLib's default `gtk`-backend notifications from an app id without an installed `.desktop` file. `main.rs` sets `GNOTIFICATION_BACKEND=freedesktop` unless it's already set.
 - **AppImage hook is patched.** `linuxdeploy-plugin-gtk` exports `GDK_BACKEND=x11` and `GTK_THEME=Adwaita`. `scripts/appimage.sh` deletes both lines between the deploy and pack passes, keeping native Wayland and libadwaita styling. The AppImage bundles Fedora 45 libraries, so it needs a host glibc at least as new.
+- **GTK 4.24 links GStreamer itself.** `GtkMediaFile` and `GtkVideo` need no extra media module; they need plugins. The image installs `gstreamer1-plugins-good` (MP4 / Matroska / VP9), `gstreamer1-plugin-libav` (AAC) and `gstreamer1-plugin-openh264` (H.264, from the Fedora Cisco repo); Opus and Ogg come with `gstreamer1-plugins-base`. Sound goes to the host's PulseAudio / PipeWire socket, mounted at `/run/host-xdg/pulse/native` with `PULSE_SERVER` (the host needs `$XDG_RUNTIME_DIR/pulse/native`).
+- **AppImage and H.264.** `scripts/appimage.sh` bundles GStreamer with `linuxdeploy-plugin-gstreamer`, which points `GST_PLUGIN_SYSTEM_PATH` at the bundle, so the host's openh264 plugin is not visible there and the Cisco binary can't be redistributed. Videos and GIFs that GStreamer can't decode fall back to the system's default application (`gtk::FileLauncher`); voice notes, audio and VP9 play. This build step is untested.
 - **Named volumes.** The cargo cache, the build output (`/cargo-target`) and the TDLib database (`/data`) live in named volumes. `make clean` deletes the login session too.

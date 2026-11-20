@@ -7,6 +7,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
       gtk4-devel libadwaita-devel \
       libcxx-devel libcxxabi-devel llvm-libunwind-devel \
       adwaita-icon-theme glycin-loaders adwaita-sans-fonts google-noto-color-emoji-fonts \
+      gstreamer1-plugins-good gstreamer1-plugin-libav gstreamer1-plugin-openh264 \
       mesa-dri-drivers mesa-vulkan-drivers \
       file findutils glibc-common perf \
  && dnf clean all
@@ -19,6 +20,7 @@ RUN mkdir -p /opt/linuxdeploy \
  && curl -fsSLO $LINUXDEPLOY/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
  && curl -fsSLO $LINUXDEPLOY/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage \
  && curl -fsSLO https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh \
+ && curl -fsSLO https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gstreamer/master/linuxdeploy-plugin-gstreamer.sh \
  && chmod +x /opt/linuxdeploy/*
 
 # Headless Wayland compositor for `make bench`: the layout benchmark resizes a real window

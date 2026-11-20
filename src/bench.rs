@@ -10,7 +10,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use relm4::adw::prelude::*;
-use relm4::gtk::{gdk, glib};
+use relm4::gtk::{gdk, gdk_pixbuf, glib};
 use relm4::{adw, gtk};
 use tdlib_rs::enums::{
     ChatAvailableReactions, ChatList, ChatType, MessageContent, MessageReplyTo, MessageSender,
@@ -294,7 +294,7 @@ fn history(chat_id: i64) -> Vec<Message> {
             });
             let text = synthetic_text(&mut dice);
 
-            synthetic_message(MessageSeed {
+            let mut message = synthetic_message(MessageSeed {
                 id,
                 chat_id,
                 sender_id,
@@ -302,9 +302,224 @@ fn history(chat_id: i64) -> Vec<Message> {
                 date: date.min(now),
                 reply_to,
                 text,
-            })
+            });
+            if id % MEDIA_EVERY == 0 && has_media() {
+                message.content = media_content(chat_id, id, &mut dice);
+            }
+            message
         })
         .collect()
+}
+
+/// Every this many messages is a photo, video, sticker, document or voice note (25%).
+const MEDIA_EVERY: i64 = 4;
+
+/// `GGRAM_BENCH_MEDIA=0` runs the same history without media, for comparing.
+fn has_media() -> bool {
+    std::env::var("GGRAM_BENCH_MEDIA").map_or(true, |value| value != "0")
+}
+
+/// Pictures the synthetic media messages point to, written once. TDLib isn't running, so
+/// their files are local already and decode like real downloads.
+struct MediaFiles {
+    landscape: String,
+    portrait: String,
+    thumbnail: String,
+    sticker: String,
+}
+
+fn media_files() -> &'static MediaFiles {
+    static FILES: OnceLock<MediaFiles> = OnceLock::new();
+    FILES.get_or_init(|| {
+        let dir = std::env::temp_dir().join("ggram-bench-media");
+        let _ = std::fs::create_dir_all(&dir);
+        let write = |name: &str, width: i32, height: i32, format: &str| {
+            let path = dir.join(name).to_string_lossy().into_owned();
+            write_picture(&path, width, height, format);
+            path
+        };
+        let files = MediaFiles {
+            landscape: write("landscape.jpg", 1280, 960, "jpeg"),
+            portrait: write("portrait.jpg", 960, 1280, "jpeg"),
+            thumbnail: write("thumbnail.jpg", 320, 240, "jpeg"),
+            sticker: write("sticker.png", 512, 512, "png"),
+        };
+        time_decode(&files.landscape);
+        files
+    })
+}
+
+/// A picture with detail, so the decode costs what a photo's does.
+fn write_picture(path: &str, width: i32, height: i32, format: &str) {
+    let Some(pixbuf) =
+        gdk_pixbuf::Pixbuf::new(gdk_pixbuf::Colorspace::Rgb, false, 8, width, height)
+    else {
+        return;
+    };
+    for y in 0..height {
+        for x in 0..width {
+            let noise = (x.wrapping_mul(31) ^ y.wrapping_mul(17)) as u8;
+            pixbuf.put_pixel(
+                x as u32,
+                y as u32,
+                (x * 255 / width) as u8 ^ (noise & 15),
+                (y * 255 / height) as u8,
+                noise,
+                255,
+            );
+        }
+    }
+    let _ = pixbuf.savev(path, format, &[]);
+}
+
+/// Prints how long a 1280 x 960 photo takes to decode for a 432 x 324 bubble, two ways.
+fn time_decode(path: &str) {
+    // The first decode starts the loader; time the second of each.
+    let _ = gdk_pixbuf::Pixbuf::from_file_at_scale(path, 432, 324, false);
+    let start = Instant::now();
+    let scaled = gdk_pixbuf::Pixbuf::from_file_at_scale(path, 432, 324, false);
+    let at_scale = start.elapsed();
+    let _ = gdk_pixbuf::Pixbuf::from_file(path);
+
+    let start = Instant::now();
+    let full = gdk_pixbuf::Pixbuf::from_file(path)
+        .ok()
+        .and_then(|p| p.scale_simple(432, 324, gdk_pixbuf::InterpType::Bilinear));
+    let full_then_scale = start.elapsed();
+    eprintln!(
+        "decode 1280x960 -> 432x324: from_file_at_scale {at_scale:?} (ok: {}), \
+         from_file + scale_simple {full_then_scale:?} (ok: {})",
+        scaled.is_ok(),
+        full.is_some()
+    );
+}
+
+fn local_file(id: i64, path: &str, size: i64) -> tdlib_rs::types::File {
+    tdlib_rs::types::File {
+        id: i32::try_from(id).unwrap_or_default(),
+        size,
+        expected_size: size,
+        local: tdlib_rs::types::LocalFile {
+            path: path.into(),
+            is_downloading_completed: true,
+            downloaded_size: size,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+fn remote_file(id: i64, size: i64) -> tdlib_rs::types::File {
+    tdlib_rs::types::File {
+        id: i32::try_from(id).unwrap_or_default(),
+        size,
+        expected_size: size,
+        local: tdlib_rs::types::LocalFile {
+            can_be_downloaded: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+fn media_content(chat_id: i64, id: i64, dice: &mut Dice) -> MessageContent {
+    use tdlib_rs::enums::{StickerFormat, StickerFullType, ThumbnailFormat};
+    use tdlib_rs::types::{
+        Document, MessageDocument, MessagePhoto, MessageSticker, MessageVideo, MessageVoiceNote,
+        Photo, PhotoSize, Sticker, Thumbnail, Video, VoiceNote,
+    };
+
+    let files = media_files();
+    let file_id = chat_id.abs() * 1000 + id;
+    let photo = |path: &str, width: i32, height: i32, caption: FormattedText| {
+        MessageContent::MessagePhoto(MessagePhoto {
+            photo: Photo {
+                has_stickers: false,
+                minithumbnail: None,
+                sizes: vec![PhotoSize {
+                    r#type: "x".into(),
+                    photo: local_file(file_id, path, 200_000),
+                    width,
+                    height,
+                    progressive_sizes: Vec::new(),
+                }],
+            },
+            caption,
+            show_caption_above_media: false,
+            has_spoiler: false,
+            is_secret: false,
+        })
+    };
+
+    match (id / MEDIA_EVERY) % 7 {
+        0 => photo(&files.landscape, 1280, 960, plain_text("")),
+        1 => photo(&files.portrait, 960, 1280, plain_text("")),
+        2 => photo(&files.landscape, 1280, 960, synthetic_text(dice)),
+        3 => MessageContent::MessageVideo(MessageVideo {
+            video: Video {
+                duration: 47,
+                width: 1280,
+                height: 720,
+                file_name: "clip.mp4".into(),
+                mime_type: "video/mp4".into(),
+                thumbnail: Some(Thumbnail {
+                    format: ThumbnailFormat::Jpeg,
+                    width: 320,
+                    height: 180,
+                    file: local_file(file_id + 500, &files.thumbnail, 12_000),
+                }),
+                has_stickers: false,
+                supports_streaming: true,
+                minithumbnail: None,
+                video: remote_file(file_id, 8_400_000),
+            },
+            alternative_videos: Vec::new(),
+            storyboards: Vec::new(),
+            cover: None,
+            start_timestamp: 0,
+            caption: plain_text(""),
+            show_caption_above_media: false,
+            has_spoiler: false,
+            is_secret: false,
+        }),
+        4 => MessageContent::MessageSticker(MessageSticker {
+            sticker: Sticker {
+                id: file_id,
+                set_id: 0,
+                width: 512,
+                height: 512,
+                emoji: "🙂".into(),
+                format: StickerFormat::Webp,
+                full_type: StickerFullType::Regular(Default::default()),
+                thumbnail: None,
+                sticker: local_file(file_id, &files.sticker, 30_000),
+            },
+            is_premium: false,
+        }),
+        5 => MessageContent::MessageDocument(MessageDocument {
+            document: Document {
+                file_name: "report-2026.pdf".into(),
+                mime_type: "application/pdf".into(),
+                minithumbnail: None,
+                thumbnail: None,
+                document: remote_file(file_id, 2_400_000),
+            },
+            caption: plain_text(""),
+        }),
+        _ => MessageContent::MessageVoiceNote(MessageVoiceNote {
+            voice_note: VoiceNote {
+                duration: 12,
+                waveform:
+                    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+                        .into(),
+                mime_type: "audio/ogg".into(),
+                voice: remote_file(file_id, 40_000),
+                ..Default::default()
+            },
+            caption: plain_text(""),
+            is_listened: false,
+        }),
+    }
 }
 
 fn synthetic_sender(chat_id: i64, dice: &mut Dice) -> i64 {

@@ -12,7 +12,7 @@ use crate::auth::{AuthMsg, AuthOutput, AuthPage};
 use crate::chat_list::{ChatList, ChatListMsg, ChatListOutput, SelectDirection};
 use crate::chat_view::{ChatView, ChatViewMsg, ChatViewOutput};
 use crate::td::{self, SharedStore};
-use crate::{avatars, bench, state};
+use crate::{avatars, bench, media, state};
 
 /// The chat list's width next to the chat; collapsed, it spans the window.
 const SIDEBAR_WIDTH: f64 = 320.0;
@@ -106,6 +106,10 @@ pub enum AppMsg {
     SelectChat(SelectDirection),
     Search,
     Toast(String),
+    /// The open chat's draft is stored: TDLib can close.
+    DraftSaved,
+    /// The "Archived Chats" menu item was toggled.
+    ShowArchive(bool),
     ShowShortcuts,
     ShowAbout,
     LogOut,
@@ -183,6 +187,7 @@ impl Component for App {
             |out| match out {
                 ChatListOutput::Open(chat_id) => AppMsg::OpenChat(chat_id),
                 ChatListOutput::Restore(chat_id) => AppMsg::RestoreChat(chat_id),
+                ChatListOutput::Toast(text) => AppMsg::Toast(text),
             },
         );
         let chat_view = ChatView::builder().launch(store.clone()).forward(
@@ -190,6 +195,7 @@ impl Component for App {
             |out| match out {
                 ChatViewOutput::Toast(text) => AppMsg::Toast(text),
                 ChatViewOutput::Back => AppMsg::CloseChat,
+                ChatViewOutput::DraftSaved => AppMsg::DraftSaved,
             },
         );
 
@@ -260,6 +266,10 @@ impl Component for App {
             AppMsg::SelectChat(direction) => self.chat_list.emit(ChatListMsg::Select(direction)),
             AppMsg::Search => self.chat_list.emit(ChatListMsg::SetSearching(true)),
             AppMsg::Toast(text) => widgets.toasts.add_toast(adw::Toast::new(&text)),
+            AppMsg::DraftSaved => close_client(),
+            AppMsg::ShowArchive(is_shown) => {
+                self.chat_list.emit(ChatListMsg::ShowArchive(is_shown))
+            }
             AppMsg::ShowShortcuts => shortcuts_dialog().present(Some(root)),
             AppMsg::ShowAbout => about_dialog().present(Some(root)),
             AppMsg::LogOut => {
@@ -275,17 +285,16 @@ impl Component for App {
 }
 
 impl App {
-    /// Closes the TDLib client first and quits on its `Closed` state. Exiting while the
-    /// client runs makes TDLib's teardown race the receive thread (SIGSEGV on exit).
+    /// Stores the open chat's draft, then closes the TDLib client (`DraftSaved`) and quits
+    /// on its `Closed` state. Exiting while the client runs makes TDLib's teardown race the
+    /// receive thread (SIGSEGV on exit). The timeout quits anyway if TDLib hangs.
     fn quit(&mut self) {
         if self.is_quitting {
             return;
         }
 
         self.is_quitting = true;
-        relm4::spawn(async {
-            let _ = tdlib_rs::functions::close(td::client_id()).await;
-        });
+        self.chat_view.emit(ChatViewMsg::FlushDraft);
         glib::timeout_add_local_once(QUIT_TIMEOUT, || relm4::main_application().quit());
     }
 
@@ -312,7 +321,7 @@ impl App {
     ) {
         match update {
             Update::AuthorizationState(u) => {
-                self.set_authorization_state(u.authorization_state, sender)
+                self.set_authorization_state(u.authorization_state, window, sender)
             }
             Update::ConnectionState(u) => self
                 .chat_list
@@ -323,7 +332,9 @@ impl App {
                 }
                 self.chat_view.emit(ChatViewMsg::Td(Box::new(update)));
             }
+            Update::File(u) => media::file_updated(u.file),
             Update::MessageSendSucceeded(_)
+            | Update::MessageIsPinned(_)
             | Update::MessageContent(_)
             | Update::MessageEdited(_)
             | Update::DeleteMessages(_) => {
@@ -368,6 +379,7 @@ impl App {
     fn set_authorization_state(
         &mut self,
         auth_state: AuthorizationState,
+        window: &adw::ApplicationWindow,
         sender: &ComponentSender<Self>,
     ) {
         match auth_state {
@@ -384,14 +396,22 @@ impl App {
                 self.is_ready = false;
                 *self.store.borrow_mut() = td::Store::default();
                 avatars::clear();
+                media::clear();
                 state::forget_last_chat();
                 self.chat_view.emit(ChatViewMsg::Close);
                 self.chat_list.emit(ChatListMsg::Clear);
+                window.change_action_state("archived", &false.to_variant());
                 td::create_client();
             }
             auth_state => self.auth.emit(AuthMsg::State(auth_state)),
         }
     }
+}
+
+fn close_client() {
+    relm4::spawn(async {
+        let _ = tdlib_rs::functions::close(td::client_id()).await;
+    });
 }
 
 fn load_main_chat_list(sender: &ComponentSender<App>) {
@@ -437,6 +457,19 @@ fn add_actions(window: &adw::ApplicationWindow, sender: &ComponentSender<App>) {
         window.add_action(&simple);
         app.set_accels_for_action(&format!("win.{}", action.name), action.accels);
     }
+
+    // "Archived Chats" is a check item in the primary menu, so it keeps a boolean state.
+    let archived = gio::SimpleAction::new_stateful("archived", None, &false.to_variant());
+    let input = sender.input_sender().clone();
+    archived.connect_activate(move |action, _| {
+        let is_shown = !action
+            .state()
+            .and_then(|v| v.get::<bool>())
+            .unwrap_or_default();
+        action.set_state(&is_shown.to_variant());
+        input.emit(AppMsg::ShowArchive(is_shown));
+    });
+    window.add_action(&archived);
 
     // Escape goes through a bubble-phase controller so focused entries and popovers handle it first.
     let escape = gtk::Shortcut::new(

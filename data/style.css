@@ -130,6 +130,10 @@
   text-decoration-line: underline;
 }
 
+.forwarded {
+  font-size: 14px;
+}
+
 .reply-quote {
   padding: 2px 8px;
   border-left: 3px solid currentColor;
@@ -201,4 +205,113 @@
 
 .qr-code {
   border-radius: 12px;
+}
+
+/* The pinned message bar under the chat header (Unigram's ChatPinnedMessage). */
+.pinned-bar {
+  min-height: 48px;
+  padding-left: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pinned-content {
+  min-height: 0;
+  padding: 0 6px;
+  border-radius: 0;
+}
+
+.pinned-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pinned-text {
+  font-size: 14px;
+}
+
+/* "Draft:" before a chat's preview. */
+.draft {
+  color: var(--destructive-color);
+}
+
+/* Unread mark without a count. */
+.unread-badge.dot {
+  min-width: 10px;
+  min-height: 10px;
+  padding: 0;
+}
+
+/* ---- Media in bubbles -------------------------------------------------------------- */
+
+/* Photos, videos and stickers; the corner radius is Unigram's overlay radius. */
+.media {
+  border-radius: 10px;
+}
+
+.media.circle {
+  border-radius: 999px;
+}
+
+.media.sticker {
+  border-radius: 0;
+}
+
+/* Stickers have no bubble. */
+.bubble.sticker,
+.bubble.incoming.sticker,
+.bubble.outgoing.sticker,
+.bubble.sticker:hover {
+  padding: 0;
+  background: none;
+}
+
+.media-button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 12px;
+  border-radius: 999px;
+}
+
+.media-chip {
+  margin: 4px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.card-button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+}
+
+/* ---- Identity marks, mention and reaction badges ----------------------------------- */
+
+.identity-badge {
+  margin-left: 4px;
+  color: var(--accent-bg-color);
+}
+
+/* Unigram's Scam and Fake icons: the word in an outline. */
+.identity-chip {
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--destructive-bg-color);
+  border-radius: 4px;
+  color: var(--destructive-bg-color);
+  font-size: 10px;
+  font-weight: bold;
+}
+
+/* 16 px circles like ChatCell's mention badge, centred next to the 20 px counter. */
+.unread-badge.mention,
+.unread-badge.reaction {
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+  margin: 0;
+}
+
+.unread-badge.reaction {
+  -gtk-icon-size: 10px;
 }

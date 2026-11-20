@@ -1,11 +1,16 @@
 mod app;
 mod auth;
 mod avatars;
+mod badges;
 mod bench;
 mod chat_info;
 mod chat_list;
 mod chat_view;
+mod forward_dialog;
+mod global_search;
 mod markup;
+mod media;
+mod media_viewer;
 mod message_row;
 mod state;
 mod td;
@@ -16,6 +21,8 @@ fn main() {
     use_freedesktop_notifications();
     let app = relm4::RelmApp::new("dev.ggram.Ggram");
     relm4::set_global_css(include_str!("../data/style.css"));
+    relm4::gtk::gio::resources_register_include!("ggram.gresource")
+        .expect("the bundled icons are valid");
     add_adwaita_icon_fallback();
     app.run::<app::App>(());
 }
@@ -39,6 +46,7 @@ fn add_adwaita_icon_fallback() {
         return;
     };
     let theme = relm4::gtk::IconTheme::for_display(&display);
+    theme.add_resource_path("/dev/ggram/Ggram/icons");
 
     for data_dir in glib::system_data_dirs() {
         let Ok(folders) = std::fs::read_dir(data_dir.join("icons/Adwaita/symbolic")) else {

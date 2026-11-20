@@ -52,7 +52,7 @@ profile-report: ## Hottest functions of the last make profile
 	$(RUN) perf report -i $(PERF_DATA) --stdio --no-children --sort dso,symbol --percent-limit 0.7
 
 bench: ## Layout benchmark on a headless compositor: p50/p95/max layout ms per frame. GGRAM_BENCH=cross make bench runs matching scenarios
-	$(COMPOSE) run --rm -e GGRAM_BENCH=$(or $(GGRAM_BENCH),layout) app scripts/bench.sh
+	$(COMPOSE) run --rm -e GGRAM_BENCH=$(or $(GGRAM_BENCH),layout) -e GGRAM_BENCH_MEDIA=$(GGRAM_BENCH_MEDIA) app scripts/bench.sh
 
 bench-profile: ## make bench under perf; then make profile-report PERF_DATA=/cargo-target/perf-bench.data
 	$(COMPOSE) -f compose.yaml -f compose.profile.yaml run --rm -e GGRAM_BENCH=$(or $(GGRAM_BENCH),layout) -e BENCH_RUNNER="$(PERF_RECORD) -m 32 -o /cargo-target/perf-bench.data" app scripts/bench.sh
