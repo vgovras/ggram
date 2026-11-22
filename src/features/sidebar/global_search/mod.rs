@@ -73,6 +73,9 @@ impl SimpleComponent for GlobalSearch {
 
     view! {
         gtk::Overlay {
+            set_hexpand: true,
+            set_vexpand: true,
+
             gtk::ScrolledWindow {
                 set_hscrollbar_policy: gtk::PolicyType::Never,
 

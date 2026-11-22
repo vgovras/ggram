@@ -80,6 +80,7 @@ impl SimpleComponent for ChatList {
 
     view! {
         gtk::Overlay {
+            set_hexpand: true,
             set_vexpand: true,
 
             gtk::ScrolledWindow {

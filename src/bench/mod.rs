@@ -146,8 +146,7 @@ pub fn fill_store(store: &mut Store) -> Vec<i64> {
     ids
 }
 
-/// A `get_chat_history` page: up to `limit` messages older than `from_message_id`
-/// (0 = from the newest), newest first. Negative offsets (newer pages) are empty.
+/// A `get_chat_history` page; see `SyntheticHistory::page`.
 pub fn history_page(chat_id: i64, from_message_id: i64, offset: i32, limit: i32) -> Vec<Message> {
     SyntheticHistory::page(chat_id, from_message_id, offset, limit, false)
 }

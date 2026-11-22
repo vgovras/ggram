@@ -4,12 +4,16 @@ use super::{MESSAGE_COUNT, history};
 
 /// The newest messages TDLib would already have on disk when a chat opens.
 const LOCAL_MESSAGES: i64 = 50;
+/// TDLib's cap on the newer messages of one `get_chat_history` answer.
+const MAX_NEWER_NEIGHBOURS: u32 = 99;
 
 pub struct SyntheticHistory;
 
 impl SyntheticHistory {
     /// Up to `limit` messages older than `from_message_id` (0 = from the newest), newest
-    /// first. Negative offsets (newer pages) are empty. `only_local` keeps what is cached.
+    /// first. A negative `offset` with a `from_message_id` answers like TDLib: that many
+    /// newer neighbours, then `from_message_id` itself and what is older, up to `limit`.
+    /// `only_local` keeps what is cached.
     pub fn page(
         chat_id: i64,
         from_message_id: i64,
@@ -17,7 +21,7 @@ impl SyntheticHistory {
         limit: i32,
         only_local: bool,
     ) -> Vec<Message> {
-        if offset < 0 {
+        if offset < 0 && from_message_id == 0 {
             return Vec::new();
         }
 
@@ -26,12 +30,29 @@ impl SyntheticHistory {
         } else {
             0
         };
-        history(chat_id)
+        let newest_first = history(chat_id)
             .into_iter()
             .rev()
-            .filter(|message| message.id > oldest_local)
+            .filter(|message| message.id > oldest_local);
+        let limit = usize::try_from(limit).unwrap_or_default();
+
+        if offset < 0 {
+            let neighbours = offset.unsigned_abs().min(MAX_NEWER_NEIGHBOURS) as usize;
+            let messages: Vec<Message> = newest_first.collect();
+            let at = messages
+                .iter()
+                .position(|message| message.id <= from_message_id)
+                .unwrap_or(messages.len());
+            return messages
+                .into_iter()
+                .skip(at.saturating_sub(neighbours))
+                .take(limit)
+                .collect();
+        }
+
+        newest_first
             .filter(|message| from_message_id == 0 || message.id < from_message_id)
-            .take(usize::try_from(limit).unwrap_or_default())
+            .take(limit)
             .collect()
     }
 }
@@ -72,7 +93,37 @@ mod tests {
     }
 
     #[test]
-    fn newer_pages_are_empty() {
+    fn negative_offset_without_an_anchor_is_empty() {
         assert!(SyntheticHistory::page(1, 0, -5, 20, false).is_empty());
+    }
+
+    #[test]
+    fn negative_offset_returns_newer_neighbours_then_the_anchor_and_older() {
+        let anchor = 100;
+        let page = ids(&SyntheticHistory::page(1, anchor, -4, 10, false));
+
+        assert_eq!(page.len(), 10);
+        assert_eq!(page[..4], [104, 103, 102, 101]);
+        assert_eq!(page[4], anchor);
+        assert_eq!(page[5], anchor - 1);
+    }
+
+    #[test]
+    fn around_pages_stop_at_the_newest_message() {
+        let page = ids(&SyntheticHistory::page(1, MESSAGE_COUNT - 1, -5, 10, false));
+
+        assert_eq!(page[0], MESSAGE_COUNT);
+        assert_eq!(page.len(), 10);
+    }
+
+    #[test]
+    fn local_around_pages_stay_inside_the_cache() {
+        let anchor = MESSAGE_COUNT - 10;
+        let local = ids(&SyntheticHistory::page(1, anchor, -3, 80, true));
+        let full = ids(&SyntheticHistory::page(1, anchor, -3, 80, false));
+
+        assert_eq!(local.len(), LOCAL_MESSAGES as usize - 7);
+        assert!(local.iter().all(|id| full.contains(id)));
+        assert!(local.iter().all(|id| *id > MESSAGE_COUNT - LOCAL_MESSAGES));
     }
 }

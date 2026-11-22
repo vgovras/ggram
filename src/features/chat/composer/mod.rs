@@ -255,12 +255,7 @@ impl Component for Composer {
                             set_pixel_size: 20,
                         },
 
-                        #[wrap(Some)]
-                        set_popover = &gtk::EmojiChooser {
-                            connect_emoji_picked[buffer = model.text.buffer.clone()] => move |_, emoji| {
-                                buffer.insert_at_cursor(emoji);
-                            },
-                        },
+                        set_create_popup_func: create_emoji_chooser(model.text.buffer.clone()),
                     },
 
                     #[name = "send_button"]
@@ -668,6 +663,21 @@ fn composer_key(
 
     sender.input(ComposerMsg::Send);
     glib::Propagation::Stop
+}
+
+/// GTK fills an emoji chooser in an idle callback right after creating it, about 300 ms of
+/// main-thread work, so the chooser is made when the button is first pressed, not at startup.
+fn create_emoji_chooser(buffer: gtk::TextBuffer) -> impl Fn(&gtk::MenuButton) + 'static {
+    move |button| {
+        if button.popover().is_some() {
+            return;
+        }
+
+        let chooser = gtk::EmojiChooser::new();
+        let buffer = buffer.clone();
+        chooser.connect_emoji_picked(move |_, emoji| buffer.insert_at_cursor(emoji));
+        button.set_popover(Some(&chooser));
+    }
 }
 
 fn compose_icon(state: &ComposerState) -> &'static str {

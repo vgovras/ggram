@@ -22,7 +22,9 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 |---|---|
 | `make build` | Build the dev image (Fedora 45) |
 | `make run` | Build and start the app; the window opens on the host Wayland session |
-| `make check` | rustfmt check, clippy `-D warnings`, tests. Done means this is clean |
+| `make fast-check` | rustfmt check and clippy `-D warnings`, no tests. What a working session runs |
+| `make lint` | clippy `-D warnings` alone |
+| `make check` | `fast-check` plus tests. Done means this is clean |
 | `make fmt` | Format |
 | `make cargo ARGS="add <crate>"` | Any cargo command |
 | `make shell` | Shell in the container |
@@ -33,6 +35,8 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 | `make clean` | Remove containers and volumes (cargo cache, build output, TDLib session) |
 
 Rules:
+- Agent sessions run `make fmt` and `make lint` (or `make fast-check`). `make check`, `make test`, `make bench`, `make bench-profile` and `make profile` run only in the coordinating session, with the user's permission.
+- Linking uses mold through clang (`.cargo/config.toml`, both installed in the `Dockerfile`). Dev builds keep line tables only for our crate and no debug info for dependencies (`Cargo.toml`); perf call graphs still resolve our functions.
 - A missing system library goes into the `Dockerfile`, never a host install (`pacman`, AUR).
 - A command you need repeatedly gets a `Makefile` target.
 

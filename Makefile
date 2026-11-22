@@ -10,7 +10,7 @@ PERF_RECORD := perf record -e cpu-clock:u -g --user-callchains -F 999
 PERF_DATA ?= /cargo-target/perf.data
 RUN := $(COMPOSE) run --rm app
 
-.PHONY: help build run shell cargo fmt fmt-check lint test check clean env appimage profile profile-report bench bench-profile
+.PHONY: help build run shell cargo fmt fmt-check lint fast-check test check clean env appimage profile profile-report bench bench-profile
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -38,6 +38,9 @@ lint: ## clippy, warnings are errors
 
 test: ## Unit tests
 	$(RUN) cargo test
+
+fast-check: ## fmt-check and lint, no tests
+	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings'
 
 check: ## fmt-check, lint, test
 	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test'
