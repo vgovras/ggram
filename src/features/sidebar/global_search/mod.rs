@@ -1,5 +1,3 @@
-//! Sidebar search: local matches, own chats from the server, public chats and contacts.
-
 mod collect;
 mod row;
 
@@ -13,6 +11,7 @@ use relm4::{ComponentParts, ComponentSender, SimpleComponent, adw, gtk};
 use tdlib_rs::enums::{self, ChatList};
 use tdlib_rs::functions;
 
+use crate::libs::tdlib::call;
 use crate::td::{self, SharedStore};
 use collect::{Answers, Entries, Found};
 
@@ -41,7 +40,6 @@ pub enum GlobalSearchMsg {
     /// The chat list switched between the main list and the archive.
     ShowList(ChatList),
     Clear,
-    /// Enter in the search entry: open the first result.
     Activate,
     FocusFirst,
     Run(u64),
@@ -249,7 +247,6 @@ impl GlobalSearch {
         );
     }
 
-    /// One pass over at most 100 rows.
     fn fill(&mut self) {
         let store = self.store.borrow();
         let local = collect::local_matches(&store, &self.list, &self.query);
@@ -287,12 +284,12 @@ impl GlobalSearch {
 
         let sender = sender.clone();
         relm4::spawn(async move {
-            match functions::create_private_chat(id, false, td::client_id()).await {
+            match call(functions::create_private_chat(id, false, td::client_id())).await {
                 Ok(enums::Chat::Chat(chat)) => {
                     let _ = sender.output(GlobalSearchOutput::Open(chat.id));
                 }
                 Err(error) => {
-                    let _ = sender.output(GlobalSearchOutput::Toast(error.message));
+                    let _ = sender.output(GlobalSearchOutput::Toast(error.to_string()));
                 }
             }
         });

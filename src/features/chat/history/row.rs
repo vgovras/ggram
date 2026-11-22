@@ -1,5 +1,4 @@
 //! One message in the history list: bubble, grouping, day separator and context menu.
-//! Also the row of an in-chat search result.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -7,13 +6,17 @@ use std::rc::Rc;
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, gio, glib};
 use relm4::typed_view::list::RelmListItem;
-use relm4::{RelmWidgetExt, adw, gtk};
+use relm4::{adw, gtk};
 use tdlib_rs::enums::MessageContent;
 use tdlib_rs::types::{File, FormattedText};
 
-use crate::libs::widgets::{MenuEntry, add_context_menu, fill_menu};
-use crate::media::{self, Media, MediaKind, MediaState, Watch};
-use crate::{avatars, markup, td};
+use super::menu::fill_message_menu;
+use crate::features::media::downloads::{self, Watch};
+use crate::features::media::{self, Media, MediaKind, MediaState};
+use crate::libs::format;
+use crate::libs::widgets::add_context_menu;
+use crate::modules::{avatars, markup};
+use crate::td;
 
 /// Messages from one sender closer together than this form one visual group.
 const GROUP_GAP_SECONDS: i32 = 300;
@@ -521,16 +524,16 @@ impl MessageRow {
         }
         widgets.stamp.set_visible(has_stamp);
 
-        refresh_media(widgets, media, &media::latest(&media.file));
+        refresh_media(widgets, media, &downloads::latest(&media.file));
         let (view, shown) = (widgets.clone(), media.clone());
-        let watch = media::watch(&media.file, move |file| {
+        let watch = downloads::watch(&media.file, move |file| {
             refresh_media(&view, &shown, file);
         });
         widgets.watch.borrow_mut().push(watch);
 
-        let file = media::latest(&media.file);
+        let file = downloads::latest(&media.file);
         if media::auto_downloads(media) && media::media_state(&file) == MediaState::Download {
-            media::download(&media.file);
+            downloads::download(&media.file);
         }
         has_stamp
     }
@@ -542,7 +545,7 @@ impl MessageRow {
         // The shown picture is another file than the one the viewer opens: interest in it
         // too, so a row scrolled past cancels its pending download.
         if let Some(image) = &media.image {
-            let watch = media::watch(image, |_| {});
+            let watch = downloads::watch(image, |_| {});
             widgets.watch.borrow_mut().push(watch);
         }
         widgets.picture_box.set_visible(true);
@@ -613,9 +616,9 @@ const WAVEFORM_HEIGHT: i32 = 24;
 fn refresh_media(widgets: &MediaWidgets, media: &Media, file: &File) {
     let state = media::media_state(file);
     let is_active = state == MediaState::Active;
-    let is_playing = media::is_playing(file);
-    let total = media::format_file_size(file.size.max(file.expected_size));
-    let done = media::format_file_size(if file.remote.is_uploading_active {
+    let is_playing = media::player::is_playing(file);
+    let total = format::format_file_size(file.size.max(file.expected_size));
+    let done = format::format_file_size(if file.remote.is_uploading_active {
         file.remote.uploaded_size
     } else {
         file.local.downloaded_size
@@ -635,7 +638,7 @@ fn refresh_media(widgets: &MediaWidgets, media: &Media, file: &File) {
         let chip = match media.kind {
             _ if is_active => transfer,
             MediaKind::Photo | MediaKind::Sticker => String::new(),
-            _ => media::format_duration(media.duration),
+            _ => format::format_duration(media.duration),
         };
         widgets.chip.set_visible(!chip.is_empty());
         widgets.chip.set_label(&chip);
@@ -713,101 +716,6 @@ fn draw_waveform(
     let _ = cr.fill();
 }
 
-/// One in-chat search hit.
-pub struct SearchResultRow {
-    pub message_id: i64,
-    pub author: String,
-    pub date: String,
-    pub text: String,
-}
-
-pub struct SearchResultWidgets {
-    author: gtk::Label,
-    date: gtk::Label,
-    text: gtk::Label,
-}
-
-impl RelmListItem for SearchResultRow {
-    type Root = gtk::Box;
-    type Widgets = SearchResultWidgets;
-
-    fn setup(_item: &gtk::ListItem) -> (gtk::Box, SearchResultWidgets) {
-        relm4::view! {
-            root = gtk::Box {
-                set_orientation: gtk::Orientation::Vertical,
-                set_spacing: 4,
-                set_margin_all: 8,
-
-                gtk::Box {
-                    set_spacing: 8,
-
-                    #[name = "author"]
-                    gtk::Label {
-                        add_css_class: "heading",
-                        set_xalign: 0.0,
-                        set_hexpand: true,
-                        set_ellipsize: gtk::pango::EllipsizeMode::End,
-                    },
-
-                    #[name = "date"]
-                    gtk::Label {
-                        add_css_class: "caption",
-                        add_css_class: "dim-label",
-                        add_css_class: "numeric",
-                    },
-                },
-
-                #[name = "text"]
-                gtk::Label {
-                    add_css_class: "dim-label",
-                    set_xalign: 0.0,
-                    set_wrap: true,
-                    set_lines: 2,
-                    set_ellipsize: gtk::pango::EllipsizeMode::End,
-                },
-            }
-        }
-
-        (root, SearchResultWidgets { author, date, text })
-    }
-
-    fn bind(&mut self, widgets: &mut SearchResultWidgets, _root: &mut gtk::Box) {
-        widgets.author.set_label(&self.author);
-        widgets.date.set_label(&self.date);
-        widgets.text.set_label(&self.text);
-    }
-}
-
 fn name_color(accent: i32) -> &'static str {
     NAME_COLORS[accent.rem_euclid(7) as usize]
-}
-
-fn fill_message_menu(menu: &gio::Menu, row: &MessageRow) {
-    let (pin_label, pin_action) = if row.is_pinned {
-        ("Unpin", "msg.unpin")
-    } else {
-        ("Pin", "msg.pin")
-    };
-    let entry = |label, action, is_visible| MenuEntry {
-        label,
-        action,
-        target: Some(row.id),
-        is_visible,
-    };
-
-    fill_menu(
-        menu,
-        &[
-            entry("Reply", "msg.reply", true),
-            entry("Forward", "msg.forward", row.can_forward),
-            entry("Copy Text", "msg.copy", !row.plain.is_empty()),
-            entry(
-                "Edit",
-                "msg.edit",
-                row.is_outgoing && row.formatted.is_some(),
-            ),
-            entry(pin_label, pin_action, row.can_pin),
-            entry("Delete", "msg.delete", true),
-        ],
-    );
 }

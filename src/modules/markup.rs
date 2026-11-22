@@ -1,5 +1,3 @@
-//! Telegram formatted text → Pango markup for `gtk::Label` (bold, italic, code, links).
-//!
 //! Entity offsets count UTF-16 code units. The text is cut at every entity edge and each
 //! piece is wrapped in the tags of the entities covering it, so the markup is always
 //! well-formed, even for overlapping entities.
@@ -10,7 +8,6 @@ use tdlib_rs::types::{FormattedText, TextEntity};
 
 use crate::td;
 
-/// Markup for a message: formatted text, or the escaped one-line description of media.
 pub fn content(content: &MessageContent) -> String {
     match content {
         MessageContent::MessageText(m) => formatted(&m.text),
@@ -34,7 +31,6 @@ pub fn formatted(text: &FormattedText) -> String {
         .collect()
 }
 
-/// The entity's range in UTF-16 units, clamped to the text.
 fn span(entity: &TextEntity, len: usize) -> (usize, usize) {
     let start = usize::try_from(entity.offset).unwrap_or(0).min(len);
     let length = usize::try_from(entity.length).unwrap_or(0);

@@ -1,6 +1,3 @@
-//! The media viewer: a photo that fits the window, or a video, GIF or video note playing
-//! (Unigram's `GalleryWindow`). A dialog over the main window; Escape closes it.
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -8,9 +5,10 @@ use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, gio, glib};
 use relm4::{adw, gtk};
 
-use crate::media::{self, Media, MediaKind, MediaState, Watch};
+use super::downloads::{self, Watch};
+use super::playback::open_stream;
+use super::{self as media, Media, MediaKind, MediaState};
 
-/// Space left around the dialog inside the window.
 const WINDOW_MARGIN: i32 = 48;
 const MIN_CONTENT: i32 = 320;
 
@@ -84,7 +82,7 @@ struct Viewer {
 
 impl Viewer {
     fn start(&self) {
-        let file = media::latest(&self.media.file);
+        let file = downloads::latest(&self.media.file);
         if media::media_state(&file) == MediaState::Open {
             self.show(&file.local.path);
             return;
@@ -92,11 +90,11 @@ impl Viewer {
 
         self.stack.set_visible_child_name("loading");
         if media::media_state(&file) == MediaState::Download {
-            media::download(&self.media.file);
+            downloads::download(&self.media.file);
         }
         let viewer = self.clone();
         let is_shown = Cell::new(false);
-        let watch = media::watch(&self.media.file, move |file| {
+        let watch = downloads::watch(&self.media.file, move |file| {
             viewer.progress.set_fraction(media::progress(file));
             if file.local.is_downloading_completed && !is_shown.replace(true) {
                 viewer.show(&file.local.path);
@@ -168,7 +166,7 @@ impl Viewer {
 
     fn show_video(&self, path: &str) {
         let viewer = self.clone();
-        let stream = media::open_stream(path, self.window.clone(), move || {
+        let stream = open_stream(path, self.window.clone(), move || {
             viewer.dialog.close();
         });
         stream.set_loop(self.media.kind == MediaKind::Animation);

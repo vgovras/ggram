@@ -1,7 +1,3 @@
-//! Decoded pictures: a byte-budgeted cache with one load per key, and the decoders that
-//! turn a file or bytes into a texture of an exact size. Knows nothing about TDLib: callers
-//! pass the loading (download included) as a future.
-
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::Future;
@@ -19,7 +15,6 @@ pub struct TextureCache<K>(Rc<State<K>>);
 
 struct State<K> {
     textures: RefCell<Lru<K, gdk::Texture>>,
-    /// Loads in flight and the callbacks waiting for each.
     loading: RefCell<HashMap<K, Vec<Waiter>>>,
 }
 
@@ -79,12 +74,10 @@ impl<K: Hash + Eq + Clone + 'static> TextureCache<K> {
     }
 }
 
-/// Memory a decoded texture of `size` takes.
 fn texture_bytes(size: (i32, i32)) -> usize {
     usize::try_from(size.0).unwrap_or_default() * usize::try_from(size.1).unwrap_or_default() * 4
 }
 
-/// A cache with a byte budget that drops the least recently used entries first.
 struct Lru<K, V> {
     entries: HashMap<K, LruEntry<V>>,
     bytes: usize,
@@ -108,7 +101,6 @@ impl<K: Hash + Eq + Clone, V: Clone> Lru<K, V> {
         }
     }
 
-    /// The value, now the most recently used.
     fn get(&mut self, key: &K) -> Option<V> {
         self.tick += 1;
         let entry = self.entries.get_mut(key)?;
@@ -150,8 +142,6 @@ impl<K: Hash + Eq + Clone, V: Clone> Lru<K, V> {
     }
 }
 
-/// Scale and crop that make a `src` picture cover `dst`: the scaled size, then the crop
-/// offset, which centers it.
 pub fn cover_rect(src: (i32, i32), dst: (i32, i32)) -> ((i32, i32), (i32, i32)) {
     let (sw, sh) = (f64::from(src.0.max(1)), f64::from(src.1.max(1)));
     let scale = (f64::from(dst.0) / sw).max(f64::from(dst.1) / sh);
@@ -162,7 +152,6 @@ pub fn cover_rect(src: (i32, i32), dst: (i32, i32)) -> ((i32, i32), (i32, i32)) 
     (scaled, ((scaled.0 - dst.0) / 2, (scaled.1 - dst.1) / 2))
 }
 
-/// The picture in `path`, scaled to cover `size` and cropped to it, on GIO's blocking pool.
 pub async fn decode_file(path: String, size: (i32, i32)) -> Option<gdk::Texture> {
     gio::spawn_blocking(move || {
         let (width, height) = Pixbuf::file_info(&path).map(|(_, w, h)| (w, h))?;
@@ -175,7 +164,6 @@ pub async fn decode_file(path: String, size: (i32, i32)) -> Option<gdk::Texture>
     .flatten()
 }
 
-/// The same for an encoded picture in memory.
 pub async fn decode_bytes(bytes: Vec<u8>, size: (i32, i32)) -> Option<gdk::Texture> {
     gio::spawn_blocking(move || {
         let stream = gio::MemoryInputStream::from_bytes(&glib::Bytes::from_owned(bytes));
@@ -189,7 +177,6 @@ pub async fn decode_bytes(bytes: Vec<u8>, size: (i32, i32)) -> Option<gdk::Textu
     .flatten()
 }
 
-/// Crops a pixbuf that was scaled to cover `size` to exactly `size`.
 fn crop_to_texture(
     pixbuf: &Pixbuf,
     scaled: (i32, i32),
@@ -229,7 +216,6 @@ mod tests {
         let mut cache = Lru::new(100);
         cache.insert("a", 1, 40);
         cache.insert("b", 2, 40);
-        // Reading "a" makes "b" the oldest.
         assert_eq!(cache.get(&"a"), Some(1));
         cache.insert("c", 3, 40);
 

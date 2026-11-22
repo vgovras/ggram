@@ -1,0 +1,211 @@
+use relm4::adw::prelude::*;
+use relm4::gtk::{gdk, gio};
+use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
+
+use crate::features::chat_info;
+use crate::modules::avatars;
+use crate::td::{self, SharedStore};
+
+pub struct Header {
+    store: SharedStore,
+    chat_id: Option<i64>,
+    title: String,
+    subtitle: String,
+    avatar: Option<gdk::Texture>,
+    /// The window shows one pane at a time: the header gets a back button.
+    is_collapsed: bool,
+    is_searching: bool,
+}
+
+#[derive(Debug)]
+pub enum HeaderMsg {
+    Open(i64),
+    Close,
+    /// Title, status, typing or photo of the chat changed in the store.
+    ChatChanged,
+    SetCollapsed(bool),
+    SetSearching(bool),
+    ShowProfile,
+    Back,
+    SearchToggled(bool),
+}
+
+#[derive(Debug)]
+pub enum HeaderOutput {
+    Back,
+    SearchToggled(bool),
+}
+
+#[relm4::component(pub)]
+impl Component for Header {
+    type Init = SharedStore;
+    type Input = HeaderMsg;
+    type Output = HeaderOutput;
+    type CommandOutput = ();
+
+    view! {
+        // Chat identity sits at the start, left-aligned, like other messengers.
+        adw::HeaderBar {
+            set_show_title: false,
+
+            pack_start = &gtk::Button {
+                set_icon_name: "go-previous-symbolic",
+                set_tooltip_text: Some("Back"),
+                update_property: &[gtk::accessible::Property::Label("Back")],
+                #[watch]
+                set_visible: model.is_collapsed,
+                connect_clicked => HeaderMsg::Back,
+            },
+
+            pack_start = &gtk::Button {
+                add_css_class: "flat",
+                set_tooltip_text: Some("Chat Info"),
+                update_property: &[gtk::accessible::Property::Label("Chat Info")],
+                #[watch]
+                set_visible: model.chat_id.is_some(),
+                connect_clicked => HeaderMsg::ShowProfile,
+
+                gtk::Box {
+                    set_spacing: 8,
+
+                    adw::Avatar {
+                        set_size: 32,
+                        set_show_initials: true,
+                        #[watch]
+                        set_text: Some(&model.title),
+                        #[watch]
+                        set_custom_image: model.avatar.as_ref(),
+                    },
+
+                    gtk::Box {
+                        set_orientation: gtk::Orientation::Vertical,
+                        set_valign: gtk::Align::Center,
+
+                        gtk::Label {
+                            add_css_class: "heading",
+                            set_xalign: 0.0,
+                            set_ellipsize: gtk::pango::EllipsizeMode::End,
+                            #[watch]
+                            set_label: &model.title,
+                        },
+
+                        gtk::Label {
+                            add_css_class: "chat-status",
+                            add_css_class: "dim-label",
+                            set_xalign: 0.0,
+                            set_ellipsize: gtk::pango::EllipsizeMode::End,
+                            #[watch]
+                            set_label: &model.subtitle,
+                        },
+                    },
+                },
+            },
+
+            pack_end = &gtk::MenuButton {
+                set_icon_name: "view-more-symbolic",
+                set_tooltip_text: Some("Chat Menu"),
+                update_property: &[gtk::accessible::Property::Label("Chat Menu")],
+                #[watch]
+                set_visible: model.chat_id.is_some(),
+                set_menu_model: Some(&chat_menu()),
+            },
+
+            pack_end = &gtk::ToggleButton {
+                set_icon_name: "system-search-symbolic",
+                set_tooltip_text: Some("Search in Chat"),
+                update_property: &[gtk::accessible::Property::Label("Search in Chat")],
+                #[watch]
+                set_visible: model.chat_id.is_some(),
+                #[watch]
+                set_active: model.is_searching,
+                connect_toggled[sender] => move |button| {
+                    sender.input(HeaderMsg::SearchToggled(button.is_active()));
+                },
+            },
+        }
+    }
+
+    fn init(
+        store: SharedStore,
+        root: Self::Root,
+        sender: ComponentSender<Self>,
+    ) -> ComponentParts<Self> {
+        let model = Header {
+            store,
+            chat_id: None,
+            title: String::new(),
+            subtitle: String::new(),
+            avatar: None,
+            is_collapsed: false,
+            is_searching: false,
+        };
+        let widgets = view_output!();
+
+        ComponentParts { model, widgets }
+    }
+
+    fn update_with_view(
+        &mut self,
+        widgets: &mut Self::Widgets,
+        msg: HeaderMsg,
+        sender: ComponentSender<Self>,
+        root: &Self::Root,
+    ) {
+        match msg {
+            HeaderMsg::Open(chat_id) => {
+                self.chat_id = Some(chat_id);
+                self.refresh(&sender);
+            }
+            HeaderMsg::Close => {
+                self.chat_id = None;
+                self.title.clear();
+                self.subtitle.clear();
+                self.avatar = None;
+            }
+            HeaderMsg::ChatChanged => self.refresh(&sender),
+            HeaderMsg::SetCollapsed(is_collapsed) => self.is_collapsed = is_collapsed,
+            HeaderMsg::SetSearching(is_searching) => self.is_searching = is_searching,
+            HeaderMsg::ShowProfile => self.show_profile(root),
+            HeaderMsg::Back => {
+                let _ = sender.output(HeaderOutput::Back);
+            }
+            HeaderMsg::SearchToggled(is_searching) => {
+                let _ = sender.output(HeaderOutput::SearchToggled(is_searching));
+            }
+        }
+
+        self.update_view(widgets, sender);
+    }
+}
+
+impl Header {
+    fn refresh(&mut self, sender: &ComponentSender<Self>) {
+        let store = self.store.borrow();
+        let Some(chat) = self.chat_id.and_then(|id| store.chats.get(&id)) else {
+            return;
+        };
+
+        self.title = store.display_title(chat);
+        self.subtitle = store
+            .chat_activity(chat)
+            .unwrap_or_else(|| store.chat_subtitle(chat));
+        let sender = sender.clone();
+        self.avatar = td::chat_photo(chat)
+            .and_then(|file| avatars::get(file, move || sender.input(HeaderMsg::ChatChanged)));
+    }
+
+    fn show_profile(&self, root: &adw::HeaderBar) {
+        let store = self.store.borrow();
+        let Some(chat) = self.chat_id.and_then(|id| store.chats.get(&id)) else {
+            return;
+        };
+
+        chat_info::present(root, &store, chat, self.avatar.as_ref());
+    }
+}
+
+fn chat_menu() -> gio::Menu {
+    let menu = gio::Menu::new();
+    menu.append(Some("Close Chat"), Some("win.close-chat"));
+    menu
+}

@@ -1,5 +1,3 @@
-//! Which chats and contacts the results show, and in which section.
-
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -13,10 +11,8 @@ const SECTION_LIMIT: usize = 50;
 /// One result row. A contact without a chat has only a user id.
 #[derive(Clone, Copy)]
 pub struct Found {
-    /// Chat id, or user id when `is_user`.
     pub id: i64,
     pub is_user: bool,
-    /// "Global Search" section instead of "Chats".
     pub is_global: bool,
 }
 

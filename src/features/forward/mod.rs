@@ -1,4 +1,4 @@
-//! "Forward To" dialog: pick the chat a message goes to (Unigram's `ChooseChatsPopup`).
+pub mod request;
 
 use std::cell::RefCell;
 use std::cmp::Reverse;
@@ -9,6 +9,7 @@ use relm4::gtk::glib;
 use relm4::typed_view::list::{RelmListItem, TypedListView};
 use relm4::{adw, gtk};
 
+use crate::libs::widgets::MenuEntry;
 use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::td::{self, Store};
 
@@ -39,6 +40,14 @@ impl RelmListItem for ForwardRow {
     fn bind(&mut self, tile: &mut ChatTile, _root: &mut gtk::Box) {
         tile.bind(&self.tile);
     }
+}
+
+pub fn menu_entry(message_id: i64, can_forward: bool) -> Option<MenuEntry> {
+    can_forward.then_some(MenuEntry {
+        label: "Forward",
+        action: "msg.forward",
+        target: Some(message_id),
+    })
 }
 
 /// Lists the main-list chats the user may write to, newest first. Picking one closes the

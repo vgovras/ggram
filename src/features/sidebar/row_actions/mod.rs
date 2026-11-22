@@ -1,16 +1,13 @@
-//! The chat row's context menu and what its items do.
-
 use std::cell::RefCell;
 use std::future::Future;
 use std::rc::Rc;
 
-use relm4::gtk::gio;
-use tdlib_rs::enums::ChatList;
-use tdlib_rs::types::Error;
-
+use crate::libs::tdlib::TdError;
 use crate::libs::widgets::{IdAction, MenuEntry, fill_menu, id_actions};
 use crate::modules::chats;
 use crate::td::{self, SharedStore};
+use relm4::gtk::gio;
+use tdlib_rs::enums::ChatList;
 
 /// The list the sidebar shows; the pin item acts on it.
 pub type ShownList = Rc<RefCell<ChatList>>;
@@ -55,7 +52,6 @@ pub fn fill_row_menu(menu: &gio::Menu, chat_id: i64, state: RowState) {
         label,
         action,
         target: Some(chat_id),
-        is_visible: true,
     };
 
     fill_menu(
@@ -83,7 +79,6 @@ pub fn fill_row_menu(menu: &gio::Menu, chat_id: i64, state: RowState) {
     )
 }
 
-/// The `chat.*` actions of the menu. A TDLib error goes to `on_error`.
 pub fn row_actions(
     store: SharedStore,
     shown_list: ShownList,
@@ -161,13 +156,13 @@ fn run(
 }
 
 fn spawn(
-    request: impl Future<Output = Result<(), Error>> + 'static,
+    request: impl Future<Output = Result<(), TdError>> + 'static,
     on_error: &Rc<impl Fn(String) + 'static>,
 ) {
     let on_error = on_error.clone();
     relm4::spawn_local(async move {
         if let Err(error) = request.await {
-            on_error(error.message);
+            on_error(error.to_string());
         }
     });
 }

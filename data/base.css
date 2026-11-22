@@ -1,0 +1,21 @@
+/* ggram styles. Colors come from libadwaita variables only, so dark mode and the system
+ * accent color work; spacing follows a 4/8/12/16 px grid. */
+
+/* Telegram's base name colors, from the libadwaita palette. */
+.name-red { color: var(--red-4); }
+.name-orange { color: var(--orange-5); }
+.name-purple { color: var(--purple-3); }
+.name-green { color: var(--green-5); }
+.name-teal { color: color-mix(in srgb, var(--green-5), var(--blue-4)); }
+.name-blue { color: var(--blue-4); }
+.name-pink { color: color-mix(in srgb, var(--red-3), var(--purple-2)); }
+
+@media (prefers-color-scheme: dark) {
+  .name-red { color: var(--red-1); }
+  .name-orange { color: var(--orange-2); }
+  .name-purple { color: var(--purple-1); }
+  .name-green { color: var(--green-1); }
+  .name-teal { color: color-mix(in srgb, var(--green-1), var(--blue-1)); }
+  .name-blue { color: var(--blue-1); }
+  .name-pink { color: color-mix(in srgb, var(--red-1), var(--purple-1)); }
+}

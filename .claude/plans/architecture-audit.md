@@ -12,7 +12,7 @@ ggram/
 ├── Cargo.toml                         feature "bench"
 ├── build.rs                           GResource; reruns only for the files it lists
 ├── data/
-│   ├── ggram.gresource.xml            icons + every feature's CSS
+│   ├── ggram.gresource.xml            icons only (CSS stays out: build.rs reruns re-download TDLib)
 │   ├── base.css                       app-wide tokens only                                 ← style.css (top)
 │   ├── icons/ggram-verified-symbolic.svg
 │   └── dev.ggram.Ggram.{desktop,svg}
@@ -87,6 +87,7 @@ ggram/
     │       ├── playback.rs            Playback: Inline(MediaFile) | External (P3)
     │       ├── player.rs              one voice / audio stream at a time
     │       ├── downloads.rs           file registry, Watch, cancel on unbind
+    │       ├── sizes.rs               media_size, fit_box, photo_size_for, pure + tests
     │       └── media.css
     │
     ├── modules/                       domain shared by 2+ features; never imports features/ or app/
@@ -95,6 +96,7 @@ ggram/
     │   ├── identity.rs                Special, Identity, display_title (M9)                 ← td.rs, badges.rs
     │   ├── message_body.rs            MessageBody: Text | Media | Service (M8)              ← td.rs, media.rs
     │   ├── markup.rs                  Telegram entities → Pango (history, message search)   ← markup.rs
+    │   ├── avatars.rs                 avatar download + bind (chat_tile, header, history, chat_info) ← avatars.rs
     │   ├── chats.rs                   requests used by 2+ features: set_muted, mark_read, load_more (H2)
     │   ├── phone.rs                   phone formatting (auth, chat_info)
     │   └── chat_tile.rs               avatar + title + badge + subtitle (M2)                ← badges.rs
@@ -118,7 +120,7 @@ Rules the tree encodes:
 - Children are `pub(super)`: only their parent (and its other children) can use them, the compiler enforces the nesting. Top-level features export `pub(crate)` entries only (`forward::menu_entry`, `media::menu_entry`).
 - At most three levels under `features/` (`features/chat/history/row.rs`).
 - One term per concept: `global_search` and `message_search`, never two folders called `search`.
-- A feature commit touches its folder plus registration lines only: `app/router.rs` (one line per group), the parent's `mod.rs` (child slots and routing), `features/chat/history/menu.rs`, `data/ggram.gresource.xml`.
+- A feature commit touches its folder plus registration lines only: `app/router.rs` (one line per group), the parent's `mod.rs` (child slots and routing), `features/chat/history/menu.rs`, the CSS list in `main.rs`.
 - Code leaves a feature only when a second feature needs it: domain → `modules/`, technical → `libs/`.
 - Rust module names cannot contain dots, so the `<name>.<role>` convention becomes the file name inside the folder (`pinned/requests.rs`, `composer/state.rs`).
 
@@ -152,7 +154,7 @@ Code is grouped **by feature, not by technical layer** (the `backend-module-stru
    - `app/router.rs`: which TDLib updates go to which feature group (one line per group; the group's `mod.rs` routes to its children);
    - `features/chat/history/menu.rs`: the message context menu is a list of entries contributed by features (`pinned::menu_entry`, `forward::menu_entry`, `media::menu_entry`);
    - `features/chat/mod.rs`: the child slots of the chat page (header, pinned bar, history, composer, search);
-   - `data/ggram.gresource.xml`: the feature's `<name>.css` (no shared `style.css` that every feature edits).
+   - `main.rs`: the feature's `<name>.css` in the compile-time CSS list (`include_str!`; not the gresource, whose changes rerun build.rs and re-download TDLib); no shared `style.css` that every feature edits.
    `Store` changes only when a feature needs new cached TDLib data. Because the store keeps whole TDLib objects (H4), that is rare.
 3. **Visibility enforces it.** Feature internals are `pub(super)` or private, so another feature cannot import them: `use crate::features::chat::pinned::geometry` does not compile. Features talk to each other only through relm4 messages (`Output` → parent → `Input`) or through `Store` updates.
 4. **Review check.** A feature commit touches its own folder plus at most the registration lines above. `git diff --stat` shows it at a glance; more is a design smell to fix before merging.
@@ -549,7 +551,7 @@ Ordered so each phase is mergeable on its own and behaviour stays the same; `mak
 | C | Move each request to its owner: private to one feature, or `modules/chats` / `modules/phone` when shared | H2 | one session |
 | D | Carve `features/` out of `chat_view.rs`: composer first (most state), then pinned, history (with the menu table and the `HistorySource` enum), message_search, header — all under `features/chat/`; the history LRU (C3) moves in with history; one `Playback` entry point in media | H1, M4, P1, P3, C3 | sequential, one feature per step |
 | D | `features/sidebar/global_search` as its own component; `features/sidebar/row_actions` out of `chat_list` | M6 | parallel with the chat_view work (chat_list only) |
-| D | Per-feature CSS files in the gresource; bench behind a cargo feature | M4 | with each feature move |
+| D | Per-feature CSS files loaded with `include_str!` from `main.rs` (not the gresource); bench behind a cargo feature | M4 | with each feature move |
 | E | Fixtures module, `Store::apply` tests | L4 | any time after B |
 
 Comments: every step removes, in the code it moves or changes, the comments that break the AGENTS.md rule "Self-documenting code" (restating names, narrating steps, history, banners); the last step sweeps what is left. Today: 543 comment lines in 9 402 non-empty lines (5 %), many of them restating the name (`/// An older page, newest first.` on a variant, `/// "Pinned Message", or "Pinned Message #2" when there are several.` on `pinned_title`).

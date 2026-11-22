@@ -1,5 +1,3 @@
-//! The chat line shared by the chat list, search results and the forward dialog.
-
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -7,7 +5,7 @@ use relm4::adw::prelude::*;
 use relm4::{adw, gtk};
 use tdlib_rs::types::{Chat, File};
 
-use crate::avatars;
+use crate::modules::avatars;
 use crate::modules::identity::{Identity, Special};
 use crate::td::Store;
 
@@ -24,7 +22,6 @@ pub struct TileLayout {
 pub struct ChatTileData {
     pub title: String,
     pub subtitle: String,
-    /// Small photo, downloaded when the tile is first shown.
     pub photo: Option<File>,
     pub special: Option<Special>,
     pub identity: Option<Identity>,

@@ -1,18 +1,20 @@
-//! Login flow: phone number → code → 2FA password, or a QR code scanned from
-//! another device (Unigram's `Views/Authorization`).
+mod countries;
+mod qr;
 
-use qrcode::{Color, QrCode};
+use std::time::Duration;
+
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, glib};
 use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
-use std::time::Duration;
-
 use tdlib_rs::enums::{self, AuthorizationState};
 use tdlib_rs::functions;
 use tdlib_rs::types::CountryInfo;
 
+use crate::libs::tdlib::TdError;
 use crate::modules::phone;
 use crate::td;
+use countries::{country_label, digits};
+use qr::render_qr;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Step {
@@ -69,7 +71,6 @@ pub struct AuthPage {
     step: Step,
     is_busy: bool,
     qr: Option<gdk::Texture>,
-    /// Calling code (digits) of each row of the country list.
     countries: Vec<CountryInfo>,
     /// Bumped on every edit of the number; older lookups are dropped.
     phone_seq: u64,
@@ -86,7 +87,6 @@ pub enum AuthMsg {
     CountryPicked(u32),
     PhoneChanged,
     LookupPhone(u64),
-    /// TDLib's answer for the number: its country code (ISO) and formatted text.
     PhoneInfo {
         seq: u64,
         country_code: Option<String>,
@@ -99,7 +99,6 @@ pub enum AuthOutput {
     Error(String),
 }
 
-/// Error message of a finished request, if it failed.
 #[derive(Debug)]
 pub struct RequestDone(Option<String>);
 
@@ -399,7 +398,7 @@ impl AuthPage {
                 Step::Password => functions::check_authentication_password(text, id).await,
                 Step::Loading | Step::Qr | Step::Unsupported => Ok(()),
             };
-            RequestDone(result.err().map(|e| e.message))
+            RequestDone(result.err().map(|e| TdError::from(e).to_string()))
         });
     }
 
@@ -416,42 +415,9 @@ impl AuthPage {
             } else {
                 functions::request_qr_code_authentication(Vec::new(), id).await
             };
-            RequestDone(result.err().map(|e| e.message))
+            RequestDone(result.err().map(|e| TdError::from(e).to_string()))
         });
     }
-}
-
-const QR_QUIET_ZONE: usize = 4;
-const QR_MODULE_PX: usize = 6;
-
-/// Draws the login link as a black-on-white grayscale texture.
-fn render_qr(link: &str) -> Option<gdk::Texture> {
-    let code = QrCode::new(link).ok()?;
-    let modules = code.width();
-    let colors = code.to_colors();
-    let size = (modules + 2 * QR_QUIET_ZONE) * QR_MODULE_PX;
-
-    let module_at = |x: usize, y: usize| -> Option<Color> {
-        let x = (x / QR_MODULE_PX).checked_sub(QR_QUIET_ZONE)?;
-        let y = (y / QR_MODULE_PX).checked_sub(QR_QUIET_ZONE)?;
-        (x < modules && y < modules).then(|| colors[y * modules + x])
-    };
-    let pixels: Vec<u8> = (0..size * size)
-        .map(|i| match module_at(i % size, i / size) {
-            Some(Color::Dark) => 0,
-            _ => 255,
-        })
-        .collect();
-
-    let side = i32::try_from(size).ok()?;
-    let texture = gdk::MemoryTexture::new(
-        side,
-        side,
-        gdk::MemoryFormat::G8,
-        &glib::Bytes::from_owned(pixels),
-        size,
-    );
-    Some(texture.upcast())
 }
 
 fn send_tdlib_parameters(sender: &ComponentSender<AuthPage>) {
@@ -480,21 +446,6 @@ fn send_tdlib_parameters(sender: &ComponentSender<AuthPage>) {
             id,
         )
         .await;
-        RequestDone(result.err().map(|e| e.message))
+        RequestDone(result.err().map(|e| TdError::from(e).to_string()))
     });
-}
-
-fn digits(text: &str) -> String {
-    text.chars().filter(char::is_ascii_digit).collect()
-}
-
-/// "🇺🇦  Ukraine  +380": the flag is the two letters of the ISO code as regional indicators.
-fn country_label(country: &CountryInfo) -> String {
-    let flag: String = country
-        .country_code
-        .chars()
-        .filter(char::is_ascii_alphabetic)
-        .filter_map(|c| char::from_u32(0x1F1E6 + (c.to_ascii_uppercase() as u32 - 'A' as u32)))
-        .collect();
-    format!("{flag}  {}  +{}", country.name, country.calling_codes[0])
 }

@@ -1,23 +1,24 @@
-//! Main window: routes TDLib updates to the pages (Unigram's `MainPage` + `ClientService.OnResult`).
+mod last_chat;
+mod notifications;
+mod router;
+mod session;
 
 use relm4::adw::prelude::*;
 use relm4::gtk::{gio, glib};
 use relm4::{
     Component, ComponentController, ComponentParts, ComponentSender, Controller, adw, gtk,
 };
-use tdlib_rs::enums::{AuthorizationState, ConnectionState, Update};
-use tdlib_rs::types::Message;
+use tdlib_rs::enums::{AuthorizationState, Update};
 
-use crate::auth::{AuthMsg, AuthOutput, AuthPage};
-use crate::chat_list::{ChatList, ChatListMsg, ChatListOutput, SelectDirection};
+use crate::bench;
 use crate::chat_view::{ChatView, ChatViewMsg, ChatViewOutput};
+use crate::features::auth::{AuthMsg, AuthOutput, AuthPage};
+use crate::features::sidebar::{SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
+use crate::libs::tdlib::{fire, run};
 use crate::td::{self, SharedStore};
-use crate::{avatars, bench, media, state};
 
-/// The chat list's width next to the chat; collapsed, it spans the window.
 const SIDEBAR_WIDTH: f64 = 320.0;
 const COLLAPSED_SIDEBAR_MAX_WIDTH: f64 = 10_000.0;
-/// How long to wait for TDLib to close before quitting anyway.
 const QUIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 
 struct WindowAction {
@@ -81,7 +82,7 @@ const ACTIONS: &[WindowAction] = &[
 pub struct App {
     store: SharedStore,
     auth: Controller<AuthPage>,
-    chat_list: Controller<ChatList>,
+    sidebar: Controller<Sidebar>,
     chat_view: Controller<ChatView>,
     is_ready: bool,
     /// Quit requested: the next `Closed` ends the app instead of starting a new client.
@@ -96,19 +97,15 @@ pub enum AppMsg {
     OpenChat(i64),
     /// The startup chat: opened without leaving the list on narrow windows.
     RestoreChat(i64),
-    /// The first page of the main chat list has loaded.
     ChatsLoaded,
-    /// A notification was clicked.
     ShowChat(i64),
     CloseChat,
-    /// The window crossed the breakpoint between one and two panes.
     Collapsed(bool),
     SelectChat(SelectDirection),
     Search,
     Toast(String),
     /// The open chat's draft is stored: TDLib can close.
     DraftSaved,
-    /// The "Archived Chats" menu item was toggled.
     ShowArchive(bool),
     ShowShortcuts,
     ShowAbout,
@@ -149,7 +146,7 @@ impl Component for App {
                         set_max_sidebar_width: SIDEBAR_WIDTH,
                         // Swiping the list away would only reveal an empty chat pane.
                         set_enable_hide_gesture: false,
-                        set_sidebar: Some(model.chat_list.widget()),
+                        set_sidebar: Some(model.sidebar.widget()),
                         set_content: Some(model.chat_view.widget()),
                         // Pinned, the list stays up when the window collapses; unpinned,
                         // collapsing shows the open chat. Neither case animates.
@@ -159,7 +156,6 @@ impl Component for App {
                         connect_collapsed_notify[sender] => move |split| {
                             sender.input(AppMsg::Collapsed(split.is_collapsed()));
                         },
-                        // Swiped back to the list.
                         connect_show_sidebar_notify[sender] => move |split| {
                             if split.is_collapsed() && split.shows_sidebar() {
                                 sender.input(AppMsg::CloseChat);
@@ -182,12 +178,12 @@ impl Component for App {
             .forward(sender.input_sender(), |out| match out {
                 AuthOutput::Error(error) => AppMsg::Toast(error),
             });
-        let chat_list = ChatList::builder().launch(store.clone()).forward(
+        let sidebar = Sidebar::builder().launch(store.clone()).forward(
             sender.input_sender(),
             |out| match out {
-                ChatListOutput::Open(chat_id) => AppMsg::OpenChat(chat_id),
-                ChatListOutput::Restore(chat_id) => AppMsg::RestoreChat(chat_id),
-                ChatListOutput::Toast(text) => AppMsg::Toast(text),
+                SidebarOutput::Open(chat_id) => AppMsg::OpenChat(chat_id),
+                SidebarOutput::Restore(chat_id) => AppMsg::RestoreChat(chat_id),
+                SidebarOutput::Toast(text) => AppMsg::Toast(text),
             },
         );
         let chat_view = ChatView::builder().launch(store.clone()).forward(
@@ -202,7 +198,7 @@ impl Component for App {
         let mut model = App {
             store,
             auth,
-            chat_list,
+            sidebar,
             chat_view,
             // The benchmark has no login: its synthetic chats show at once.
             is_ready: bench::is_enabled(),
@@ -218,7 +214,7 @@ impl Component for App {
             quit_sender.emit(AppMsg::Quit);
             glib::Propagation::Stop
         });
-        add_notification_action(&sender);
+        notifications::add_notification_action(&sender);
 
         if bench::is_enabled() {
             model.start_bench(&root, &sender);
@@ -249,33 +245,29 @@ impl Component for App {
                 }
             }
             AppMsg::RestoreChat(chat_id) => self.open_chat(chat_id),
-            AppMsg::ChatsLoaded => self.chat_list.emit(ChatListMsg::Loaded),
+            AppMsg::ChatsLoaded => self.sidebar.emit(SidebarMsg::Loaded),
             AppMsg::ShowChat(chat_id) => {
                 root.present();
-                self.chat_list.emit(ChatListMsg::Show(chat_id));
+                self.sidebar.emit(SidebarMsg::Show(chat_id));
             }
             AppMsg::CloseChat => {
                 self.chat_view.emit(ChatViewMsg::Close);
-                self.chat_list.emit(ChatListMsg::Unselect);
+                self.sidebar.emit(SidebarMsg::Unselect);
                 self.shows_chat = false;
                 widgets.split_view.set_show_sidebar(true);
             }
             AppMsg::Collapsed(is_collapsed) => {
                 self.chat_view.emit(ChatViewMsg::SetCollapsed(is_collapsed));
             }
-            AppMsg::SelectChat(direction) => self.chat_list.emit(ChatListMsg::Select(direction)),
-            AppMsg::Search => self.chat_list.emit(ChatListMsg::SetSearching(true)),
+            AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
+            AppMsg::Search => self.sidebar.emit(SidebarMsg::SetSearching(true)),
             AppMsg::Toast(text) => widgets.toasts.add_toast(adw::Toast::new(&text)),
             AppMsg::DraftSaved => close_client(),
-            AppMsg::ShowArchive(is_shown) => {
-                self.chat_list.emit(ChatListMsg::ShowArchive(is_shown))
-            }
+            AppMsg::ShowArchive(is_shown) => self.sidebar.emit(SidebarMsg::ShowArchive(is_shown)),
             AppMsg::ShowShortcuts => shortcuts_dialog().present(Some(root)),
             AppMsg::ShowAbout => about_dialog().present(Some(root)),
             AppMsg::LogOut => {
-                relm4::spawn(async {
-                    let _ = tdlib_rs::functions::log_out(td::client_id()).await;
-                });
+                fire(tdlib_rs::functions::log_out(td::client_id()));
             }
             AppMsg::Quit => self.quit(),
         }
@@ -298,82 +290,18 @@ impl App {
         glib::timeout_add_local_once(QUIT_TIMEOUT, || relm4::main_application().quit());
     }
 
-    /// `make bench`: synthetic chats instead of a TDLib client.
     fn start_bench(&mut self, window: &adw::ApplicationWindow, sender: &ComponentSender<Self>) {
         let chat_ids = bench::fill_store(&mut self.store.borrow_mut());
         for &chat_id in &chat_ids {
-            self.chat_list.emit(ChatListMsg::Changed(chat_id));
+            self.sidebar.emit(SidebarMsg::Changed(chat_id));
         }
         bench::start(window, sender.input_sender(), &chat_ids);
     }
 
     fn open_chat(&self, chat_id: i64) {
         self.chat_view.emit(ChatViewMsg::Open(chat_id));
-        state::save_last_chat(chat_id);
+        last_chat::save(chat_id);
         relm4::main_application().withdraw_notification(&chat_id.to_string());
-    }
-
-    fn route(
-        &mut self,
-        update: Update,
-        window: &adw::ApplicationWindow,
-        sender: &ComponentSender<Self>,
-    ) {
-        match update {
-            Update::AuthorizationState(u) => {
-                self.set_authorization_state(u.authorization_state, window, sender)
-            }
-            Update::ConnectionState(u) => self
-                .chat_list
-                .emit(ChatListMsg::Connection(connection_text(&u.state))),
-            Update::NewMessage(ref u) => {
-                if !window.is_active() {
-                    self.notify(&u.message);
-                }
-                self.chat_view.emit(ChatViewMsg::Td(Box::new(update)));
-            }
-            Update::File(u) => media::file_updated(u.file),
-            Update::MessageSendSucceeded(_)
-            | Update::MessageIsPinned(_)
-            | Update::MessageContent(_)
-            | Update::MessageEdited(_)
-            | Update::DeleteMessages(_) => {
-                self.chat_view.emit(ChatViewMsg::Td(Box::new(update)));
-            }
-            _ => {
-                let Some(chat_id) = self.store.borrow_mut().apply(update) else {
-                    return;
-                };
-                self.chat_list.emit(ChatListMsg::Changed(chat_id));
-                self.chat_view.emit(ChatViewMsg::ChatChanged(chat_id));
-            }
-        }
-    }
-
-    /// Desktop notification for an incoming message in an unmuted, unarchived chat.
-    /// One per chat (the id replaces the previous one); clicking it opens the chat.
-    fn notify(&self, message: &Message) {
-        let store = self.store.borrow();
-        let Some(chat) = store.chats.get(&message.chat_id) else {
-            return;
-        };
-        let is_muted = td::is_muted(chat);
-
-        if message.is_outgoing || is_muted || td::main_list_order(chat) == 0 {
-            return;
-        }
-
-        let text = td::message_text(&message.content);
-        let body = if td::is_group(chat) {
-            format!("{}: {text}", store.sender_name(&message.sender_id))
-        } else {
-            text
-        };
-        let notification = gio::Notification::new(&store.display_title(chat));
-        notification.set_body(Some(&body));
-        notification
-            .set_default_action_and_target_value("app.open-chat", Some(&chat.id.to_variant()));
-        relm4::main_application().send_notification(Some(&chat.id.to_string()), &notification);
     }
 
     fn set_authorization_state(
@@ -385,55 +313,36 @@ impl App {
         match auth_state {
             AuthorizationState::Ready => {
                 self.is_ready = true;
-                self.chat_list
-                    .emit(ChatListMsg::Restore(state::last_chat()));
+                self.sidebar.emit(SidebarMsg::Restore(last_chat::load()));
                 load_main_chat_list(sender);
             }
             AuthorizationState::Closed if self.is_quitting => {
                 relm4::main_application().quit();
             }
-            AuthorizationState::Closed => {
-                self.is_ready = false;
-                *self.store.borrow_mut() = td::Store::default();
-                avatars::clear();
-                media::clear();
-                state::forget_last_chat();
-                self.chat_view.emit(ChatViewMsg::Close);
-                self.chat_list.emit(ChatListMsg::Clear);
-                window.change_action_state("archived", &false.to_variant());
-                td::create_client();
-            }
+            AuthorizationState::Closed => self.reset_session(window),
             auth_state => self.auth.emit(AuthMsg::State(auth_state)),
         }
     }
 }
 
 fn close_client() {
-    relm4::spawn(async {
-        let _ = tdlib_rs::functions::close(td::client_id()).await;
-    });
+    fire(tdlib_rs::functions::close(td::client_id()));
 }
 
 fn load_main_chat_list(sender: &ComponentSender<App>) {
     let sender = sender.clone();
     relm4::spawn(async move {
         let chat_list = Some(tdlib_rs::enums::ChatList::Main);
-        let _ = tdlib_rs::functions::load_chats(chat_list, 100, td::client_id()).await;
+        run(tdlib_rs::functions::load_chats(
+            chat_list,
+            100,
+            td::client_id(),
+        ))
+        .await;
         sender.input(AppMsg::ChatsLoaded);
     });
 }
 
-fn connection_text(state: &ConnectionState) -> Option<&'static str> {
-    match state {
-        ConnectionState::WaitingForNetwork => Some("Waiting for network…"),
-        ConnectionState::ConnectingToProxy => Some("Connecting to proxy…"),
-        ConnectionState::Connecting => Some("Connecting…"),
-        ConnectionState::Updating => Some("Updating…"),
-        ConnectionState::Ready => None,
-    }
-}
-
-/// Below 600sp the sidebar becomes a full-width overlay: one pane at a time.
 fn add_breakpoint(window: &adw::ApplicationWindow, split_view: &adw::OverlaySplitView) {
     let condition = adw::BreakpointCondition::parse("max-width: 600sp").expect("valid breakpoint");
     let breakpoint = adw::Breakpoint::new(condition);
@@ -479,19 +388,6 @@ fn add_actions(window: &adw::ApplicationWindow, sender: &ComponentSender<App>) {
     let controller = gtk::ShortcutController::new();
     controller.add_shortcut(escape);
     window.add_controller(controller);
-}
-
-/// `app.open-chat(chat_id)`, the default action of message notifications.
-fn add_notification_action(sender: &ComponentSender<App>) {
-    let action = gio::SimpleAction::new("open-chat", Some(glib::VariantTy::INT64));
-    let input = sender.input_sender().clone();
-    action.connect_activate(move |_, chat_id| {
-        let Some(chat_id) = chat_id.and_then(|v| v.get::<i64>()) else {
-            return;
-        };
-        input.emit(AppMsg::ShowChat(chat_id));
-    });
-    relm4::main_application().add_action(&action);
 }
 
 fn shortcuts_dialog() -> adw::ShortcutsDialog {

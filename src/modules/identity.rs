@@ -1,6 +1,3 @@
-//! Names, icons and marks that replace or accompany a chat's own title and photo.
-
-/// A chat shown with an icon and its own title instead of the photo (Unigram's `ProfilePicture` glyphs).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Special {
     SavedMessages,
@@ -26,7 +23,6 @@ impl Special {
     }
 }
 
-/// Mark next to a name, in Unigram's priority order (`IdentityIcon.cs`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Identity {
     Fake,

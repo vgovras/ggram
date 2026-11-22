@@ -1,0 +1,55 @@
+/* 48 px avatar + 2 × 8 px padding = 64 px rows. */
+.chat-list > row {
+  padding: 8px;
+  border-radius: 10px;
+}
+
+.chat-list > row:hover {
+  background-color: alpha(var(--window-fg-color), 0.05);
+}
+
+.chat-list > row:selected,
+.chat-list > row:selected:hover {
+  background-color: alpha(var(--accent-bg-color), 0.15);
+}
+
+.unread-badge {
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.unread-badge.muted {
+  background-color: alpha(var(--window-fg-color), 0.45);
+  color: var(--window-bg-color);
+}
+
+/* "Draft:" before a chat's preview. */
+.draft {
+  color: var(--destructive-color);
+}
+
+/* Unread mark without a count. */
+.unread-badge.dot {
+  min-width: 10px;
+  min-height: 10px;
+  padding: 0;
+}
+
+/* 16 px circles like ChatCell's mention badge, centred next to the 20 px counter. */
+.unread-badge.mention,
+.unread-badge.reaction {
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+  margin: 0;
+}
+
+.unread-badge.reaction {
+  -gtk-icon-size: 10px;
+}

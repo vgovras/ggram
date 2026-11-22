@@ -1,5 +1,3 @@
-//! What the user may do in a chat, from their member status.
-
 use tdlib_rs::enums::{ChatMemberStatus, ChatType};
 use tdlib_rs::types::{Chat, ChatPermissions};
 

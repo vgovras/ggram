@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI32, Ordering};
 
+use crate::libs::format::{count_label, format_last_seen};
 use crate::modules::identity::{Identity, Special, identity_of};
 use crate::modules::permissions::{is_channel, status_can_join, status_can_pin, status_can_send};
-use relm4::gtk::glib;
 use tdlib_rs::enums::{
     ChatAction, ChatList, ChatMemberStatus, ChatType, InputMessageContent, MessageContent,
     MessageOrigin, MessageSender, MessageSendingState, Update, UserStatus,
@@ -442,21 +442,6 @@ impl Store {
     }
 }
 
-/// "1 member", "1,234 members".
-fn count_label(count: i32, noun: &str) -> String {
-    let digits = count.to_string();
-    let mut grouped = String::new();
-    for (i, digit) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            grouped.push(',');
-        }
-        grouped.push(digit);
-    }
-
-    let plural = if count == 1 { "" } else { "s" };
-    format!("{grouped} {noun}{plural}")
-}
-
 pub fn chat_photo(chat: &Chat) -> Option<&File> {
     chat.photo.as_ref().map(|p| &p.small)
 }
@@ -650,72 +635,12 @@ fn with_caption(kind: &str, caption: &str) -> String {
     format!("{kind}, {caption}")
 }
 
-/// Day separator text: "Today", "Yesterday", "12 November", "12 November 2024".
-pub fn format_day(unix_time: i32) -> String {
-    let Ok(date) = glib::DateTime::from_unix_local(unix_time.into()) else {
-        return String::new();
-    };
-    let Ok(now) = glib::DateTime::now_local() else {
-        return String::new();
-    };
-    let yesterday = now.add_days(-1).map(|d| d.ymd()).ok();
-
-    if date.ymd() == now.ymd() {
-        return "Today".into();
-    }
-    if Some(date.ymd()) == yesterday {
-        return "Yesterday".into();
-    }
-
-    let format = if date.year() == now.year() {
-        "%e %B"
-    } else {
-        "%e %B %Y"
-    };
-    date.format(format)
-        .map(|s| s.trim().to_owned())
-        .unwrap_or_default()
-}
-
 /// Stable id of a message author, a user or a chat (channel posts, anonymous admins).
 pub fn sender_key(sender: &MessageSender) -> i64 {
     match sender {
         MessageSender::User(s) => s.user_id,
         MessageSender::Chat(s) => s.chat_id,
     }
-}
-
-/// "14:05" for today, "12 Nov" for older dates.
-pub fn format_date(unix_time: i32) -> String {
-    format_unix(unix_time, "%H:%M", "%e %b")
-}
-
-/// "14:05", whatever the day: message bubbles show the day in separators.
-pub fn format_time(unix_time: i32) -> String {
-    format_unix(unix_time, "%H:%M", "%H:%M")
-}
-
-/// "at 14:05" for today, "12 Nov" for older dates.
-fn format_last_seen(unix_time: i32) -> String {
-    format_unix(unix_time, "at %H:%M", "%e %b")
-}
-
-fn format_unix(unix_time: i32, today_format: &str, older_format: &str) -> String {
-    let Ok(date) = glib::DateTime::from_unix_local(unix_time.into()) else {
-        return String::new();
-    };
-    let Ok(now) = glib::DateTime::now_local() else {
-        return String::new();
-    };
-    let format = if date.ymd() == now.ymd() {
-        today_format
-    } else {
-        older_format
-    };
-
-    date.format(format)
-        .map(|s| s.trim().to_owned())
-        .unwrap_or_default()
 }
 
 impl Store {
@@ -758,19 +683,10 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
-    use super::count_label;
-
     #[test]
     fn snippet_is_one_short_line() {
         assert_eq!(super::snippet("  two\n\nlines  "), "two lines");
         assert_eq!(super::snippet(&"a".repeat(500)).len(), super::SNIPPET_CHARS);
-    }
-
-    #[test]
-    fn groups_thousands_and_pluralizes() {
-        assert_eq!(count_label(1, "member"), "1 member");
-        assert_eq!(count_label(999, "member"), "999 members");
-        assert_eq!(count_label(1234567, "subscriber"), "1,234,567 subscribers");
     }
 }
 

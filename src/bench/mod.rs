@@ -21,9 +21,11 @@ use tdlib_rs::types::{
 };
 
 pub mod fixtures;
+mod synthetic;
 
 use crate::app::AppMsg;
 use crate::td::Store;
+use synthetic::SyntheticHistory;
 
 const CHAT_COUNT: i64 = 100;
 const MESSAGE_COUNT: i64 = 200;
@@ -35,6 +37,14 @@ const RESIZE_STEP: usize = 12;
 const HISTORY_PAGES: usize = 4;
 /// How long TDLib takes to answer a history request from its local database.
 pub const HISTORY_LATENCY: Duration = Duration::from_millis(15);
+
+#[expect(
+    dead_code,
+    reason = "called by HistorySource::Synthetic once chat_view uses it"
+)]
+pub fn simulate_history_latency() {
+    std::thread::sleep(HISTORY_LATENCY);
+}
 /// A step is over once no frame was drawn for this long.
 const QUIET: Duration = Duration::from_millis(40);
 const POLL: Duration = Duration::from_millis(5);
@@ -122,7 +132,6 @@ impl Dice {
     }
 }
 
-/// Fills the store with synthetic chats and users; returns the chat ids, newest first.
 pub fn fill_store(store: &mut Store) -> Vec<i64> {
     let user_ids = (1..=CHAT_COUNT).chain(GROUP_MEMBER_IDS);
     store
@@ -140,16 +149,7 @@ pub fn fill_store(store: &mut Store) -> Vec<i64> {
 /// A `get_chat_history` page: up to `limit` messages older than `from_message_id`
 /// (0 = from the newest), newest first. Negative offsets (newer pages) are empty.
 pub fn history_page(chat_id: i64, from_message_id: i64, offset: i32, limit: i32) -> Vec<Message> {
-    if offset < 0 {
-        return Vec::new();
-    }
-
-    history(chat_id)
-        .into_iter()
-        .rev()
-        .filter(|message| from_message_id == 0 || message.id < from_message_id)
-        .take(usize::try_from(limit).unwrap_or_default())
-        .collect()
+    SyntheticHistory::page(chat_id, from_message_id, offset, limit, false)
 }
 
 fn is_group_chat(index: i64) -> bool {
@@ -193,6 +193,8 @@ fn synthetic_chat(index: i64) -> Chat {
         notification_settings.mute_for = i32::MAX;
     }
 
+    let unread_count = if index % 4 == 0 { index as i32 * 3 } else { 0 };
+
     Chat {
         title,
         accent_color_id: (index % 7) as i32,
@@ -203,15 +205,16 @@ fn synthetic_chat(index: i64) -> Chat {
             source: None,
         }],
         last_read_outbox_message_id: last_message.as_ref().map_or(0, |m| m.id - 3),
+        last_read_inbox_message_id: last_message
+            .as_ref()
+            .map_or(0, |m| m.id - i64::from(unread_count).min(MESSAGE_COUNT - 1)),
         last_message,
-        unread_count: if index % 4 == 0 { index as i32 * 3 } else { 0 },
+        unread_count,
         notification_settings,
         ..base
     }
 }
 
-/// The whole history of a chat, oldest first: short replies, a few sentences, and long
-/// multi-paragraph posts with emoji and a link.
 fn history(chat_id: i64) -> Vec<Message> {
     let mut dice = Dice(chat_id.unsigned_abs() + 17);
     let now = glib::DateTime::now_local().map_or(0, |now| now.to_unix()) as i32;
@@ -315,7 +318,6 @@ fn write_picture(path: &str, width: i32, height: i32, format: &str) {
     let _ = pixbuf.savev(path, format, &[]);
 }
 
-/// Prints how long a 1280 x 960 photo takes to decode for a 432 x 324 bubble, two ways.
 fn time_decode(path: &str) {
     // The first decode starts the loader; time the second of each.
     let _ = gdk_pixbuf::Pixbuf::from_file_at_scale(path, 432, 324, false);
@@ -487,7 +489,6 @@ fn plain_text(text: &str) -> FormattedText {
     }
 }
 
-/// Three to six paragraphs: a bold first sentence and a link at the end.
 fn long_post(dice: &mut Dice) -> FormattedText {
     let count = 3 + dice.roll(4);
     let paragraphs: Vec<&str> = (0..count).map(|_| dice.pick(&PARAGRAPHS)).collect();
@@ -543,16 +544,12 @@ fn synthetic_message(seed: MessageSeed) -> Message {
     }
 }
 
-// ---- Script --------------------------------------------------------------------------
-
 #[derive(Clone, Copy)]
 enum Action {
     Resize(i32),
     /// Opens a chat the way a click on its row does.
     Show(i64),
-    /// Back to the list (Escape).
     Close,
-    /// Scrolls the message list to an end.
     Scroll(Edge),
 }
 
@@ -597,7 +594,6 @@ struct Bench {
     last_activity: Instant,
 }
 
-/// Builds the script. Widths cross the 600 px breakpoint of the split view.
 fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
     let mut scenarios = Vec::new();
     let mut steps = Vec::new();
@@ -667,7 +663,6 @@ fn is_selected(title: &str, filter: &str) -> bool {
     filter == "layout" || title.to_lowercase().contains(&filter.to_lowercase())
 }
 
-/// Starts the benchmark once the window is on screen.
 pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, chat_ids: &[i64]) {
     let (scenarios, steps) = script(chat_ids);
     // A blinking cursor animates with frames of its own, which would dilute the numbers.
@@ -746,7 +741,6 @@ impl Bench {
         }
     }
 
-    /// Timer fallback: moves on when the frames have stopped.
     fn poll(&mut self) -> glib::ControlFlow {
         if self.last_activity.elapsed() < QUIET {
             return glib::ControlFlow::Continue;
@@ -803,7 +797,6 @@ impl Bench {
     }
 }
 
-/// The history `ListView`, found by its CSS class.
 fn find_message_list(widget: &gtk::Widget) -> Option<gtk::ListView> {
     if let Some(list) = widget.downcast_ref::<gtk::ListView>()
         && list.has_css_class("messages")
@@ -821,7 +814,6 @@ fn find_message_list(widget: &gtk::Widget) -> Option<gtk::ListView> {
     None
 }
 
-/// "p50 / p95 / max" in milliseconds.
 fn percentiles(durations: impl Iterator<Item = Duration>) -> String {
     let mut sorted: Vec<f64> = durations.map(|d| d.as_secs_f64() * 1000.0).collect();
     sorted.sort_by(f64::total_cmp);

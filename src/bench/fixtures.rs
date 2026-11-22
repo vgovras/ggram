@@ -1,5 +1,3 @@
-//! Plain TDLib objects for tests and for the benchmark's synthetic data.
-
 use tdlib_rs::enums::{
     ChatAvailableReactions, ChatList, ChatType, MessageContent, MessageSender, UserStatus, UserType,
 };

@@ -16,7 +16,6 @@ pub struct MenuEntry {
     pub label: &'static str,
     pub action: &'static str,
     pub target: Option<i64>,
-    pub is_visible: bool,
 }
 
 pub fn id_actions<M: 'static>(
@@ -57,7 +56,7 @@ pub fn plain_actions<M: 'static>(
 pub fn fill_menu(menu: &gio::Menu, entries: &[MenuEntry]) {
     menu.remove_all();
 
-    for entry in entries.iter().filter(|entry| entry.is_visible) {
+    for entry in entries {
         let item = gio::MenuItem::new(Some(entry.label), None);
         let target = entry.target.map(|id| id.to_variant());
         item.set_action_and_target_value(Some(entry.action), target.as_ref());

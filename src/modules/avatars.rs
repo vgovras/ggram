@@ -1,6 +1,3 @@
-//! Small chat and profile photos: downloaded through TDLib once, decoded once on a worker
-//! thread, shared by the chat list, the chat header and group message rows.
-
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -10,6 +7,7 @@ use tdlib_rs::enums;
 use tdlib_rs::functions;
 use tdlib_rs::types::File;
 
+use crate::libs::tdlib::PRIORITY_PREFETCH;
 use crate::libs::textures::{self, TextureCache};
 use crate::td;
 
@@ -70,9 +68,9 @@ pub fn clear() {
     TEXTURES.with(TextureCache::clear);
 }
 
-/// Downloads the file and returns its local path.
 async fn download(file_id: i32) -> Option<String> {
-    let result = functions::download_file(file_id, 1, 0, 0, true, td::client_id()).await;
+    let result =
+        functions::download_file(file_id, PRIORITY_PREFETCH, 0, 0, true, td::client_id()).await;
     let Ok(enums::File::File(file)) = result else {
         return None;
     };
