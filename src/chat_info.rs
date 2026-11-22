@@ -10,7 +10,9 @@ use tdlib_rs::enums::{self, ChatType};
 use tdlib_rs::functions;
 use tdlib_rs::types::Chat;
 
-use crate::badges::IdentityBadge;
+use crate::modules::chat_tile::IdentityBadge;
+use crate::modules::identity::Special;
+use crate::modules::{chats, phone};
 use crate::td::{self, Store};
 
 /// Shows the dialog at once; the bio or description row appears when TDLib answers.
@@ -79,31 +81,17 @@ fn notifications_row(chat: &Chat) -> adw::SwitchRow {
         .build();
     let (chat_id, settings) = (chat.id, chat.notification_settings.clone());
     row.connect_active_notify(move |row| {
-        let mut settings = settings.clone();
-        settings.use_default_mute_for = false;
-        settings.mute_for = if row.is_active() { 0 } else { i32::MAX };
+        let (settings, is_muted) = (settings.clone(), !row.is_active());
         relm4::spawn_local(async move {
-            let _ =
-                functions::set_chat_notification_settings(chat_id, settings, td::client_id()).await;
+            let _ = chats::set_muted(chat_id, settings, is_muted).await;
         });
     });
     row
 }
 
-/// "+380671234567" → "+380 67 123 45 67", once TDLib answers.
 fn spawn_phone_format(row: &adw::ActionRow, phone: &str) {
-    let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
-    let row = row.clone();
-    relm4::spawn_local(async move {
-        let Ok(enums::PhoneNumberInfo::PhoneNumberInfo(info)) =
-            functions::get_phone_number_info(digits, td::client_id()).await
-        else {
-            return;
-        };
-        if !info.formatted_phone_number.is_empty() {
-            row.set_subtitle(&format!("+{}", info.formatted_phone_number));
-        }
-    });
+    let (row, phone) = (row.clone(), phone.to_owned());
+    relm4::spawn_local(async move { row.set_subtitle(&phone::format(&phone).await) });
 }
 
 /// Two thirds of the window wide and most of its height, within readable bounds.
@@ -174,7 +162,7 @@ fn dialog(
     title: &str,
     subtitle: &str,
     avatar: Option<&gdk::Texture>,
-    special: Option<td::Special>,
+    special: Option<Special>,
     badge: &IdentityBadge,
     details: &adw::PreferencesGroup,
 ) -> (adw::Dialog, adw::ToastOverlay) {
@@ -204,7 +192,7 @@ fn dialog(
                             adw::Avatar {
                                 set_size: 96,
                                 set_show_initials: special.is_none(),
-                                set_icon_name: special.map(td::Special::icon),
+                                set_icon_name: special.map(Special::icon),
                                 set_text: Some(title),
                                 set_custom_image: avatar,
                                 set_margin_bottom: 8,

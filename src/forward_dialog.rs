@@ -8,9 +8,8 @@ use relm4::adw::prelude::*;
 use relm4::gtk::glib;
 use relm4::typed_view::list::{RelmListItem, TypedListView};
 use relm4::{adw, gtk};
-use tdlib_rs::types::File;
 
-use crate::badges;
+use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::td::{self, Store};
 
 const DIALOG_WIDTH: i32 = 360;
@@ -18,61 +17,27 @@ const DIALOG_HEIGHT: i32 = 480;
 
 struct ForwardRow {
     id: i64,
-    title: String,
-    photo: Option<File>,
-    special: Option<td::Special>,
-}
-
-struct ForwardRowWidgets {
-    avatar: adw::Avatar,
-    avatar_file: Rc<std::cell::Cell<i32>>,
-    title: gtk::Label,
+    tile: ChatTileData,
 }
 
 impl RelmListItem for ForwardRow {
     type Root = gtk::Box;
-    type Widgets = ForwardRowWidgets;
+    type Widgets = ChatTile;
 
-    fn setup(_item: &gtk::ListItem) -> (gtk::Box, ForwardRowWidgets) {
-        relm4::view! {
-            root = gtk::Box {
-                set_spacing: 12,
+    fn setup(_item: &gtk::ListItem) -> (gtk::Box, ChatTile) {
+        let tile = ChatTile::new(TileLayout {
+            avatar_size: 32,
+            row_spacing: 0,
+            has_subtitle: false,
+            is_heading: false,
+            has_online_dot: false,
+        });
 
-                #[name = "avatar"]
-                adw::Avatar {
-                    set_size: 32,
-                    set_show_initials: true,
-                },
-
-                #[name = "title"]
-                gtk::Label {
-                    set_xalign: 0.0,
-                    set_hexpand: true,
-                    set_valign: gtk::Align::Center,
-                    set_ellipsize: gtk::pango::EllipsizeMode::End,
-                },
-            }
-        }
-
-        (
-            root,
-            ForwardRowWidgets {
-                avatar,
-                avatar_file: Rc::default(),
-                title,
-            },
-        )
+        (tile.root.clone(), tile)
     }
 
-    fn bind(&mut self, widgets: &mut ForwardRowWidgets, _root: &mut gtk::Box) {
-        badges::bind_avatar(
-            &widgets.avatar,
-            &widgets.avatar_file,
-            &self.title,
-            self.photo.as_ref(),
-            self.special,
-        );
-        widgets.title.set_label(&self.title);
+    fn bind(&mut self, tile: &mut ChatTile, _root: &mut gtk::Box) {
+        tile.bind(&self.tile);
     }
 }
 
@@ -90,15 +55,14 @@ pub fn present(parent: &impl IsA<gtk::Widget>, store: &Store, on_pick: impl Fn(i
     let filter_query = query.clone();
     let mut list = TypedListView::<ForwardRow, gtk::SingleSelection>::new();
     list.add_filter(move |row| {
-        row.title
+        row.tile
+            .title
             .to_lowercase()
             .contains(filter_query.borrow().as_str())
     });
     list.extend_from_iter(chats.into_iter().map(|chat| ForwardRow {
         id: chat.id,
-        title: store.display_title(chat),
-        photo: td::chat_photo(chat).cloned(),
-        special: store.special(chat),
+        tile: ChatTileData::from_chat(store, chat, false),
     }));
     list.selection_model.set_autoselect(false);
     list.selection_model.set_can_unselect(true);

@@ -1,17 +1,18 @@
 mod app;
 mod auth;
 mod avatars;
-mod badges;
 mod bench;
 mod chat_info;
 mod chat_list;
 mod chat_view;
+mod features;
 mod forward_dialog;
-mod global_search;
+mod libs;
 mod markup;
 mod media;
 mod media_viewer;
 mod message_row;
+mod modules;
 mod state;
 mod td;
 

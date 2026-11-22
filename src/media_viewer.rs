@@ -166,10 +166,11 @@ impl Viewer {
         scrolled.add_controller(click);
     }
 
-    /// Plays with GTK's media backend. When it can't (a missing codec), the file opens in
-    /// the system's default application instead.
     fn show_video(&self, path: &str) {
-        let stream = gtk::MediaFile::for_filename(path);
+        let viewer = self.clone();
+        let stream = media::open_stream(path, self.window.clone(), move || {
+            viewer.dialog.close();
+        });
         stream.set_loop(self.media.kind == MediaKind::Animation);
         let video = gtk::Video::builder()
             .media_stream(&stream)
@@ -178,23 +179,8 @@ impl Viewer {
         self.stack.add_named(&video, Some("video"));
         self.stack.set_visible_child_name("video");
 
-        let viewer = self.clone();
-        let path = path.to_owned();
-        stream.connect_error_notify(move |stream| {
-            if stream.error().is_none() {
-                return;
-            }
-            viewer.dialog.close();
-            open_with_default_app(viewer.window.as_ref(), &path);
-        });
         self.dialog.connect_closed(move |_| {
             video.set_media_stream(None::<&gtk::MediaStream>);
         });
     }
-}
-
-/// Opens a file in the system's default application.
-pub fn open_with_default_app(window: Option<&gtk::Window>, path: &str) {
-    let launcher = gtk::FileLauncher::new(Some(&gio::File::for_path(path)));
-    launcher.launch(window, gio::Cancellable::NONE, |_| {});
 }

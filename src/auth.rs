@@ -11,6 +11,7 @@ use tdlib_rs::enums::{self, AuthorizationState};
 use tdlib_rs::functions;
 use tdlib_rs::types::CountryInfo;
 
+use crate::modules::phone;
 use crate::td;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -314,14 +315,13 @@ impl Component for AuthPage {
                 }
                 let number = self.last_digits.clone();
                 relm4::spawn(async move {
-                    let info = functions::get_phone_number_info(number, td::client_id()).await;
-                    let Ok(enums::PhoneNumberInfo::PhoneNumberInfo(info)) = info else {
+                    let Some(info) = phone::info(&number).await else {
                         return;
                     };
                     sender.input(AuthMsg::PhoneInfo {
                         seq,
-                        country_code: info.country.map(|c| c.country_code),
-                        formatted: info.formatted_phone_number,
+                        country_code: info.country_code,
+                        formatted: info.formatted,
                     });
                 });
                 return;

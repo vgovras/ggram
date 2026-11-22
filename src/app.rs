@@ -369,7 +369,7 @@ impl App {
         } else {
             text
         };
-        let notification = gio::Notification::new(&chat.title);
+        let notification = gio::Notification::new(&store.display_title(chat));
         notification.set_body(Some(&body));
         notification
             .set_default_action_and_target_value("app.open-chat", Some(&chat.id.to_variant()));

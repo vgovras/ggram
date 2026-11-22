@@ -6,13 +6,15 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI32, Ordering};
 
+use crate::modules::identity::{Identity, Special, identity_of};
+use crate::modules::permissions::{is_channel, status_can_join, status_can_pin, status_can_send};
 use relm4::gtk::glib;
 use tdlib_rs::enums::{
     ChatAction, ChatList, ChatMemberStatus, ChatType, InputMessageContent, MessageContent,
     MessageOrigin, MessageSender, MessageSendingState, Update, UserStatus,
 };
 use tdlib_rs::types::{
-    Chat, ChatPermissions, ChatPosition, DraftMessage, File, FormattedText, Message,
+    BasicGroup, Chat, ChatPosition, DraftMessage, File, FormattedText, Message, Supergroup,
     UpdateChatAction, User,
 };
 
@@ -57,25 +59,18 @@ pub struct Store {
     pub users: HashMap<i64, User>,
     /// Who is typing (or recording, uploading…) in each chat. TDLib sends `Cancel` when it stops.
     actions: HashMap<i64, Vec<(MessageSender, ChatAction)>>,
-    /// Member counts by supergroup / basic group id.
-    supergroup_members: HashMap<i64, i32>,
-    basic_group_members: HashMap<i64, i32>,
+    /// Groups as TDLib last sent them, by supergroup / basic group id.
+    supergroups: HashMap<i64, Supergroup>,
+    basic_groups: HashMap<i64, BasicGroup>,
+    /// The chat of each group, learned from `updateNewChat`.
+    supergroup_chats: HashMap<i64, i64>,
+    basic_group_chats: HashMap<i64, i64>,
     /// Online members by chat id; TDLib sends it for opened group chats.
     online_members: HashMap<i64, i32>,
-    /// The user's own status in each group, for what they may pin or send.
-    supergroup_status: HashMap<i64, ChatMemberStatus>,
-    basic_group_status: HashMap<i64, ChatMemberStatus>,
-    /// Public usernames by supergroup id, for search results.
-    supergroup_usernames: HashMap<i64, String>,
-    /// Verified, scam or fake supergroups and channels, by supergroup id.
-    supergroup_identity: HashMap<i64, Identity>,
     /// The user's own id and the Replies bot chat id, from `updateOption`.
     my_id: i64,
     replies_chat_id: i64,
 }
-
-/// Chat ids TDLib derives from group ids.
-const SUPERGROUP_CHAT_ID_BASE: i64 = -1_000_000_000_000;
 
 impl Store {
     /// Applies a cache update. Returns the id of the chat whose row or header changed.
@@ -84,6 +79,11 @@ impl Store {
         match update {
             Update::NewChat(u) => {
                 let id = u.chat.id;
+                match &u.chat.r#type {
+                    ChatType::Supergroup(t) => self.supergroup_chats.insert(t.supergroup_id, id),
+                    ChatType::BasicGroup(t) => self.basic_group_chats.insert(t.basic_group_id, id),
+                    _ => None,
+                };
                 self.chats.insert(id, u.chat);
                 Some(id)
             }
@@ -145,29 +145,13 @@ impl Store {
             }
             Update::Supergroup(u) => {
                 let id = u.supergroup.id;
-                self.supergroup_members
-                    .insert(id, u.supergroup.member_count);
-                self.supergroup_status.insert(id, u.supergroup.status);
-                match identity_of(u.supergroup.verification_status.as_ref(), false) {
-                    Some(identity) => self.supergroup_identity.insert(id, identity),
-                    None => self.supergroup_identity.remove(&id),
-                };
-                match u
-                    .supergroup
-                    .usernames
-                    .and_then(|u| u.active_usernames.into_iter().next())
-                {
-                    Some(name) => self.supergroup_usernames.insert(id, name),
-                    None => self.supergroup_usernames.remove(&id),
-                };
-                Some(SUPERGROUP_CHAT_ID_BASE - id)
+                self.supergroups.insert(id, u.supergroup);
+                self.supergroup_chats.get(&id).copied()
             }
             Update::BasicGroup(u) => {
                 let id = u.basic_group.id;
-                self.basic_group_members
-                    .insert(id, u.basic_group.member_count);
-                self.basic_group_status.insert(id, u.basic_group.status);
-                Some(-id)
+                self.basic_groups.insert(id, u.basic_group);
+                self.basic_group_chats.get(&id).copied()
             }
             Update::ChatOnlineMemberCount(u) => {
                 self.online_members.insert(u.chat_id, u.online_member_count);
@@ -238,6 +222,13 @@ impl Store {
         Some(format!("{} is {verb}…", self.sender_name(sender)))
     }
 
+    pub fn message_author(&self, message: &Message) -> String {
+        if message.is_outgoing {
+            return "You".into();
+        }
+        self.sender_name(&message.sender_id)
+    }
+
     pub fn sender_name(&self, sender: &MessageSender) -> String {
         match sender {
             MessageSender::User(s) => self
@@ -298,8 +289,8 @@ impl Store {
 
     fn member_status(&self, chat: &Chat) -> Option<&ChatMemberStatus> {
         match &chat.r#type {
-            ChatType::BasicGroup(t) => self.basic_group_status.get(&t.basic_group_id),
-            ChatType::Supergroup(t) => self.supergroup_status.get(&t.supergroup_id),
+            ChatType::BasicGroup(t) => self.basic_groups.get(&t.basic_group_id).map(|g| &g.status),
+            ChatType::Supergroup(t) => self.supergroups.get(&t.supergroup_id).map(|g| &g.status),
             _ => None,
         }
     }
@@ -319,11 +310,10 @@ impl Store {
         let ChatType::Supergroup(t) = &chat.r#type else {
             return None;
         };
-        matches!(
-            self.supergroup_status.get(&t.supergroup_id),
-            Some(ChatMemberStatus::Left)
-        )
-        .then_some(t.is_channel)
+        self.supergroups
+            .get(&t.supergroup_id)
+            .is_some_and(|group| status_can_join(&group.status))
+            .then_some(t.is_channel)
     }
 
     /// "@username, 1,200 subscribers" line of a search result.
@@ -334,7 +324,11 @@ impl Store {
                 .get(&t.user_id)
                 .and_then(|u| u.usernames.as_ref())
                 .and_then(|u| u.active_usernames.first()),
-            ChatType::Supergroup(t) => self.supergroup_usernames.get(&t.supergroup_id),
+            ChatType::Supergroup(t) => self
+                .supergroups
+                .get(&t.supergroup_id)
+                .and_then(|group| group.usernames.as_ref())
+                .and_then(|u| u.active_usernames.first()),
             _ => None,
         };
         let details = match &chat.r#type {
@@ -413,22 +407,30 @@ impl Store {
                 .get(&t.user_id)
                 .map(user_status)
                 .unwrap_or_default(),
-            ChatType::Supergroup(t) if t.is_channel => self
-                .supergroup_members
-                .get(&t.supergroup_id)
-                .map_or_else(|| "Channel".into(), |&n| count_label(n, "subscriber")),
-            ChatType::Supergroup(t) => {
-                self.group_subtitle(chat.id, self.supergroup_members.get(&t.supergroup_id))
+            ChatType::Supergroup(t) if t.is_channel => {
+                self.supergroups.get(&t.supergroup_id).map_or_else(
+                    || "Channel".into(),
+                    |g| count_label(g.member_count, "subscriber"),
+                )
             }
-            ChatType::BasicGroup(t) => {
-                self.group_subtitle(chat.id, self.basic_group_members.get(&t.basic_group_id))
-            }
+            ChatType::Supergroup(t) => self.group_subtitle(
+                chat.id,
+                self.supergroups
+                    .get(&t.supergroup_id)
+                    .map(|g| g.member_count),
+            ),
+            ChatType::BasicGroup(t) => self.group_subtitle(
+                chat.id,
+                self.basic_groups
+                    .get(&t.basic_group_id)
+                    .map(|g| g.member_count),
+            ),
         }
     }
 
     /// "120 members, 5 online", or "Group" before the count is known.
-    fn group_subtitle(&self, chat_id: i64, members: Option<&i32>) -> String {
-        let Some(&members) = members else {
+    fn group_subtitle(&self, chat_id: i64, members: Option<i32>) -> String {
+        let Some(members) = members else {
             return "Group".into();
         };
         let members = count_label(members, "member");
@@ -498,41 +500,6 @@ pub fn draft_text(chat: &Chat) -> Option<(&str, i32)> {
     };
 
     (!content.text.text.trim().is_empty()).then_some((content.text.text.as_str(), *date))
-}
-
-fn status_can_pin(
-    status: &ChatMemberStatus,
-    permissions: &ChatPermissions,
-    is_channel: bool,
-) -> bool {
-    match status {
-        ChatMemberStatus::Creator(_) => true,
-        // TDLib documents `can_pin_messages` for groups only: channels use `can_edit_messages`.
-        ChatMemberStatus::Administrator(a) if is_channel => a.rights.can_edit_messages,
-        ChatMemberStatus::Administrator(a) => a.rights.can_pin_messages,
-        ChatMemberStatus::Member(_) => !is_channel && permissions.can_pin_messages,
-        ChatMemberStatus::Restricted(r) => !is_channel && r.permissions.can_pin_messages,
-        ChatMemberStatus::Left | ChatMemberStatus::Banned(_) => false,
-    }
-}
-
-fn status_can_send(
-    status: &ChatMemberStatus,
-    permissions: &ChatPermissions,
-    is_channel: bool,
-) -> bool {
-    match status {
-        ChatMemberStatus::Creator(_) => true,
-        ChatMemberStatus::Administrator(a) if is_channel => a.rights.can_post_messages,
-        ChatMemberStatus::Administrator(_) => true,
-        ChatMemberStatus::Member(_) => !is_channel && permissions.can_send_basic_messages,
-        ChatMemberStatus::Restricted(r) => !is_channel && r.permissions.can_send_basic_messages,
-        ChatMemberStatus::Left | ChatMemberStatus::Banned(_) => false,
-    }
-}
-
-fn is_channel(chat: &Chat) -> bool {
-    matches!(&chat.r#type, ChatType::Supergroup(t) if t.is_channel)
 }
 
 pub fn is_muted(chat: &Chat) -> bool {
@@ -751,198 +718,6 @@ fn format_unix(unix_time: i32, today_format: &str, older_format: &str) -> String
         .unwrap_or_default()
 }
 
-#[cfg(test)]
-mod tests {
-    use tdlib_rs::enums::ChatMemberStatus;
-    use tdlib_rs::types::{
-        ChatAdministratorRights, ChatMemberStatusAdministrator, ChatMemberStatusCreator,
-        ChatMemberStatusMember, ChatMemberStatusRestricted, ChatPermissions,
-    };
-
-    use super::{Identity, count_label, identity_of, status_can_pin, status_can_send};
-    use tdlib_rs::types::VerificationStatus;
-
-    fn administrator(rights: ChatAdministratorRights) -> ChatMemberStatus {
-        ChatMemberStatus::Administrator(ChatMemberStatusAdministrator {
-            rights,
-            ..Default::default()
-        })
-    }
-
-    fn member() -> ChatMemberStatus {
-        ChatMemberStatus::Member(ChatMemberStatusMember::default())
-    }
-
-    #[test]
-    fn can_send_follows_status_and_chat_kind() {
-        let open = ChatPermissions {
-            can_send_basic_messages: true,
-            ..Default::default()
-        };
-        let closed = ChatPermissions::default();
-        let poster = ChatAdministratorRights {
-            can_post_messages: true,
-            ..Default::default()
-        };
-        let creator = ChatMemberStatus::Creator(ChatMemberStatusCreator::default());
-        let restricted = |permissions| {
-            ChatMemberStatus::Restricted(ChatMemberStatusRestricted {
-                permissions,
-                ..Default::default()
-            })
-        };
-
-        assert!(status_can_send(&creator, &closed, true));
-        assert!(status_can_send(
-            &administrator(Default::default()),
-            &closed,
-            false
-        ));
-        assert!(status_can_send(
-            &administrator(poster.clone()),
-            &closed,
-            true
-        ));
-        assert!(!status_can_send(
-            &administrator(Default::default()),
-            &closed,
-            true
-        ));
-        assert!(status_can_send(&member(), &open, false));
-        assert!(!status_can_send(&member(), &closed, false));
-        assert!(!status_can_send(&member(), &open, true));
-        assert!(status_can_send(&restricted(open.clone()), &closed, false));
-        assert!(!status_can_send(&restricted(closed.clone()), &open, false));
-        assert!(!status_can_send(&ChatMemberStatus::Left, &open, false));
-    }
-
-    #[test]
-    fn can_pin_uses_edit_rights_in_channels() {
-        let pinner = ChatAdministratorRights {
-            can_pin_messages: true,
-            ..Default::default()
-        };
-        let editor = ChatAdministratorRights {
-            can_edit_messages: true,
-            ..Default::default()
-        };
-        let allowed = ChatPermissions {
-            can_pin_messages: true,
-            ..Default::default()
-        };
-
-        assert!(status_can_pin(
-            &administrator(pinner),
-            &ChatPermissions::default(),
-            false
-        ));
-        assert!(status_can_pin(
-            &administrator(editor.clone()),
-            &ChatPermissions::default(),
-            true
-        ));
-        assert!(!status_can_pin(
-            &administrator(editor),
-            &ChatPermissions::default(),
-            false
-        ));
-        assert!(status_can_pin(&member(), &allowed, false));
-        assert!(!status_can_pin(&member(), &allowed, true));
-        assert!(!status_can_pin(&ChatMemberStatus::Left, &allowed, false));
-    }
-
-    #[test]
-    fn snippet_is_one_short_line() {
-        assert_eq!(super::snippet("  two\n\nlines  "), "two lines");
-        assert_eq!(super::snippet(&"a".repeat(500)).len(), super::SNIPPET_CHARS);
-    }
-
-    #[test]
-    fn groups_thousands_and_pluralizes() {
-        assert_eq!(count_label(1, "member"), "1 member");
-        assert_eq!(count_label(999, "member"), "999 members");
-        assert_eq!(count_label(1234567, "subscriber"), "1,234,567 subscribers");
-    }
-
-    #[test]
-    fn identity_priority_is_fake_scam_premium_verified() {
-        let status = |is_verified, is_scam, is_fake| VerificationStatus {
-            is_verified,
-            is_scam,
-            is_fake,
-            ..Default::default()
-        };
-
-        assert_eq!(identity_of(None, false), None);
-        assert_eq!(identity_of(Some(&status(false, false, false)), false), None);
-        assert_eq!(
-            identity_of(Some(&status(true, true, true)), true),
-            Some(Identity::Fake)
-        );
-        assert_eq!(
-            identity_of(Some(&status(true, true, false)), true),
-            Some(Identity::Scam)
-        );
-        assert_eq!(
-            identity_of(Some(&status(true, false, false)), true),
-            Some(Identity::Premium)
-        );
-        assert_eq!(identity_of(None, true), Some(Identity::Premium));
-        assert_eq!(
-            identity_of(Some(&status(true, false, false)), false),
-            Some(Identity::Verified)
-        );
-    }
-}
-
-/// A chat that isn't shown with its photo and title (Unigram's `ProfilePicture` glyphs).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Special {
-    SavedMessages,
-    Replies,
-    DeletedAccount,
-}
-
-impl Special {
-    pub fn name(self) -> &'static str {
-        match self {
-            Special::SavedMessages => "Saved Messages",
-            Special::Replies => "Replies",
-            Special::DeletedAccount => "Deleted Account",
-        }
-    }
-
-    pub fn icon(self) -> &'static str {
-        match self {
-            Special::SavedMessages => "user-bookmarks-symbolic",
-            Special::Replies => "mail-reply-sender-symbolic",
-            Special::DeletedAccount => "avatar-default-symbolic",
-        }
-    }
-}
-
-/// Mark next to a name, in Unigram's priority order (`IdentityIcon.cs`).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Identity {
-    Fake,
-    Scam,
-    Premium,
-    Verified,
-}
-
-fn identity_of(
-    status: Option<&tdlib_rs::types::VerificationStatus>,
-    is_premium: bool,
-) -> Option<Identity> {
-    match status {
-        Some(s) if s.is_fake => Some(Identity::Fake),
-        Some(s) if s.is_scam => Some(Identity::Scam),
-        _ if is_premium => Some(Identity::Premium),
-        Some(s) if s.is_verified => Some(Identity::Verified),
-        _ => None,
-    }
-}
-
 impl Store {
     pub fn special(&self, chat: &Chat) -> Option<Special> {
         if chat.id == self.my_id && self.my_id != 0 {
@@ -972,8 +747,244 @@ impl Store {
                 let is_premium = user.is_premium && !(in_list && user.id == self.my_id);
                 identity_of(user.verification_status.as_ref(), is_premium)
             }
-            ChatType::Supergroup(t) => self.supergroup_identity.get(&t.supergroup_id).copied(),
+            ChatType::Supergroup(t) => {
+                let group = self.supergroups.get(&t.supergroup_id)?;
+                identity_of(group.verification_status.as_ref(), false)
+            }
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::count_label;
+
+    #[test]
+    fn snippet_is_one_short_line() {
+        assert_eq!(super::snippet("  two\n\nlines  "), "two lines");
+        assert_eq!(super::snippet(&"a".repeat(500)).len(), super::SNIPPET_CHARS);
+    }
+
+    #[test]
+    fn groups_thousands_and_pluralizes() {
+        assert_eq!(count_label(1, "member"), "1 member");
+        assert_eq!(count_label(999, "member"), "999 members");
+        assert_eq!(count_label(1234567, "subscriber"), "1,234,567 subscribers");
+    }
+}
+
+#[cfg(test)]
+mod store_tests {
+    use tdlib_rs::enums::{ChatList, ChatMemberStatus, InputMessageContent, OptionValue, Update};
+    use tdlib_rs::types::{
+        ChatMemberStatusCreator, ChatMemberStatusMember, ChatNotificationSettings, ChatPosition,
+        DraftMessage, FormattedText, InputMessageText, OptionValueInteger, UpdateChatDraftMessage,
+        UpdateChatIsMarkedAsUnread, UpdateChatNotificationSettings, UpdateChatPosition,
+        UpdateChatUnreadMentionCount, UpdateNewChat, UpdateOption, UpdateSupergroup,
+    };
+
+    use super::{Store, draft_text, is_muted, list_order};
+    use crate::bench::fixtures;
+    use crate::modules::identity::Special;
+
+    fn store_with(chat: tdlib_rs::types::Chat) -> Store {
+        let mut store = Store::default();
+        store.apply(Update::NewChat(UpdateNewChat { chat }));
+        store
+    }
+
+    fn creator() -> ChatMemberStatus {
+        ChatMemberStatus::Creator(ChatMemberStatusCreator::default())
+    }
+
+    #[test]
+    fn new_chat_is_cached_and_reported() {
+        let mut store = Store::default();
+        let chat = fixtures::private_chat(5);
+
+        let changed = store.apply(Update::NewChat(UpdateNewChat { chat }));
+
+        assert_eq!(changed, Some(5));
+        assert_eq!(store.chats[&5].title, "Test User 5");
+    }
+
+    #[test]
+    fn updates_for_unknown_chats_change_nothing() {
+        let mut store = Store::default();
+
+        let changed = store.apply(Update::ChatIsMarkedAsUnread(UpdateChatIsMarkedAsUnread {
+            chat_id: 9,
+            is_marked_as_unread: true,
+        }));
+
+        assert_eq!(changed, None);
+    }
+
+    #[test]
+    fn position_updates_move_a_chat_between_lists_and_drop_it_at_order_zero() {
+        let mut store = store_with(fixtures::private_chat(5));
+        let position = |list, order| {
+            Update::ChatPosition(UpdateChatPosition {
+                chat_id: 5,
+                position: ChatPosition {
+                    list,
+                    order,
+                    is_pinned: false,
+                    source: None,
+                },
+            })
+        };
+
+        store.apply(position(ChatList::Archive, 70));
+        assert_eq!(list_order(&store.chats[&5], &ChatList::Archive), 70);
+        assert_eq!(list_order(&store.chats[&5], &ChatList::Main), 1);
+
+        store.apply(position(ChatList::Main, 0));
+        assert_eq!(list_order(&store.chats[&5], &ChatList::Main), 0);
+    }
+
+    #[test]
+    fn draft_update_sets_the_draft_text_and_positions() {
+        let mut store = store_with(fixtures::private_chat(5));
+        let draft = DraftMessage {
+            reply_to: None,
+            date: 40,
+            input_message_text: InputMessageContent::InputMessageText(InputMessageText {
+                text: FormattedText {
+                    text: "see you".into(),
+                    entities: Vec::new(),
+                },
+                link_preview_options: None,
+                clear_draft: false,
+            }),
+            effect_id: 0,
+            suggested_post_info: None,
+        };
+
+        store.apply(Update::ChatDraftMessage(UpdateChatDraftMessage {
+            chat_id: 5,
+            draft_message: Some(draft),
+            positions: Vec::new(),
+        }));
+
+        assert_eq!(draft_text(&store.chats[&5]), Some(("see you", 40)));
+        assert_eq!(list_order(&store.chats[&5], &ChatList::Main), 0);
+    }
+
+    #[test]
+    fn marked_unread_flag_follows_the_update() {
+        let mut store = store_with(fixtures::private_chat(5));
+
+        store.apply(Update::ChatIsMarkedAsUnread(UpdateChatIsMarkedAsUnread {
+            chat_id: 5,
+            is_marked_as_unread: true,
+        }));
+
+        assert!(store.chats[&5].is_marked_as_unread);
+    }
+
+    #[test]
+    fn muting_comes_from_notification_settings() {
+        let mut store = store_with(fixtures::private_chat(5));
+        assert!(!is_muted(&store.chats[&5]));
+
+        store.apply(Update::ChatNotificationSettings(
+            UpdateChatNotificationSettings {
+                chat_id: 5,
+                notification_settings: ChatNotificationSettings {
+                    mute_for: i32::MAX,
+                    ..Default::default()
+                },
+            },
+        ));
+
+        assert!(is_muted(&store.chats[&5]));
+    }
+
+    #[test]
+    fn unread_mentions_follow_the_update() {
+        let mut store = store_with(fixtures::private_chat(5));
+
+        store.apply(Update::ChatUnreadMentionCount(
+            UpdateChatUnreadMentionCount {
+                chat_id: 5,
+                unread_mention_count: 2,
+            },
+        ));
+
+        assert_eq!(store.chats[&5].unread_mention_count, 2);
+    }
+
+    #[test]
+    fn supergroup_status_decides_pin_send_and_join() {
+        let channel = fixtures::supergroup_chat(7, true);
+        let chat_id = channel.id;
+        let mut store = store_with(channel);
+        let set_status = |store: &mut Store, status| {
+            store.apply(Update::Supergroup(UpdateSupergroup {
+                supergroup: fixtures::supergroup(7, true, status),
+            }));
+        };
+
+        set_status(&mut store, ChatMemberStatus::Left);
+        let chat = &store.chats[&chat_id];
+        assert_eq!(store.can_join(chat), Some(true));
+        assert!(!store.can_send(chat));
+        assert!(!store.can_pin(chat));
+
+        set_status(
+            &mut store,
+            ChatMemberStatus::Member(ChatMemberStatusMember::default()),
+        );
+        let chat = &store.chats[&chat_id];
+        assert_eq!(store.can_join(chat), None);
+        assert!(!store.can_send(chat));
+
+        set_status(&mut store, creator());
+        let chat = &store.chats[&chat_id];
+        assert!(store.can_send(chat));
+        assert!(store.can_pin(chat));
+    }
+
+    #[test]
+    fn group_updates_find_their_chat_through_the_reverse_map() {
+        let channel = fixtures::supergroup_chat(7, true);
+        let chat_id = channel.id;
+        let mut store = Store::default();
+        let update = |store: &mut Store| {
+            store.apply(Update::Supergroup(UpdateSupergroup {
+                supergroup: fixtures::supergroup(7, true, ChatMemberStatus::Left),
+            }))
+        };
+
+        assert_eq!(update(&mut store), None);
+
+        store.apply(Update::NewChat(UpdateNewChat { chat: channel }));
+        assert_eq!(update(&mut store), Some(chat_id));
+        assert_eq!(store.can_join(&store.chats[&chat_id]), Some(true));
+    }
+
+    #[test]
+    fn a_group_chat_cannot_be_joined_from_a_basic_group() {
+        let store = store_with(fixtures::basic_group_chat(3));
+
+        assert_eq!(store.can_join(&store.chats[&-3]), None);
+    }
+
+    #[test]
+    fn own_chat_is_saved_messages_once_my_id_is_known() {
+        let mut store = store_with(fixtures::private_chat(5));
+        assert_eq!(store.special(&store.chats[&5]), None);
+
+        let changed = store.apply(Update::Option(UpdateOption {
+            name: "my_id".into(),
+            value: OptionValue::Integer(OptionValueInteger { value: 5 }),
+        }));
+
+        assert_eq!(changed, Some(5));
+        let chat = &store.chats[&5];
+        assert_eq!(store.special(chat), Some(Special::SavedMessages));
+        assert_eq!(store.display_title(chat), "Saved Messages");
     }
 }

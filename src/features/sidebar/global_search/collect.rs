@@ -1,17 +1,13 @@
-//! Sidebar search results: local chats, own chats from the server, public chats and contacts.
+//! Which chats and contacts the results show, and in which section.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use relm4::adw::prelude::*;
-use relm4::{RelmWidgetExt, adw, gtk};
 use tdlib_rs::enums::ChatList as TdChatList;
 
-use crate::badges::{self, IdentityBadge};
 use crate::td::{self, Store};
 
-/// Rows per section.
 const SECTION_LIMIT: usize = 50;
 
 /// One result row. A contact without a chat has only a user id.
@@ -26,21 +22,20 @@ pub struct Found {
 
 pub type Entries = Rc<RefCell<Vec<Found>>>;
 
-/// Ids of the chats in `list` whose title contains `query`, newest first.
 pub fn local_matches(store: &Store, list: &TdChatList, query: &str) -> Vec<i64> {
     let query = query.to_lowercase();
     let mut local: Vec<_> = store
         .chats
         .values()
         .filter(|chat| {
-            td::list_order(chat, list) != 0 && chat.title.to_lowercase().contains(&query)
+            td::list_order(chat, list) != 0
+                && store.display_title(chat).to_lowercase().contains(&query)
         })
         .collect();
     local.sort_by_key(|chat| std::cmp::Reverse(td::list_order(chat, list)));
     local.iter().map(|chat| chat.id).collect()
 }
 
-/// Search answers: ids of chats and contacts, each list in the order TDLib gave it.
 pub struct Answers<'a> {
     pub local: &'a [i64],
     pub known: &'a [i64],
@@ -87,112 +82,6 @@ pub fn collect(a: &Answers, has_chat: impl Fn(i64) -> bool) -> Vec<Found> {
     chats.into_iter().chain(global).collect()
 }
 
-/// The avatar, title and one-line subtitle of a result; `None` when the store lacks it.
-pub fn row(store: &Store, found: Found) -> Option<gtk::ListBoxRow> {
-    let (title, subtitle, photo, special, identity) = if found.is_user {
-        let user = store.users.get(&found.id)?;
-        let username = user
-            .usernames
-            .as_ref()
-            .and_then(|u| u.active_usernames.first())
-            .map_or_else(|| "Contact".to_owned(), |name| format!("@{name}"));
-        (
-            td::user_name(user),
-            username,
-            user.profile_photo.as_ref().map(|p| p.small.clone()),
-            None,
-            None,
-        )
-    } else {
-        let chat = store.chats.get(&found.id)?;
-        (
-            store.display_title(chat),
-            td::snippet(&store.result_subtitle(chat)),
-            td::chat_photo(chat).cloned(),
-            store.special(chat),
-            store.identity(chat, true),
-        )
-    };
-
-    let badge = IdentityBadge::new();
-    badge.set(identity);
-    let badge_root = &badge.root;
-    relm4::view! {
-        row = gtk::ListBoxRow {
-            gtk::Box {
-                set_spacing: 12,
-                set_margin_all: 8,
-
-                #[name = "avatar"]
-                adw::Avatar {
-                    set_size: 40,
-                    set_show_initials: true,
-                },
-
-                gtk::Box {
-                    set_orientation: gtk::Orientation::Vertical,
-                    set_valign: gtk::Align::Center,
-                    set_hexpand: true,
-
-                    gtk::Box {
-                        gtk::Label {
-                            add_css_class: "heading",
-                            set_xalign: 0.0,
-                            set_ellipsize: gtk::pango::EllipsizeMode::End,
-                            set_label: &title,
-                        },
-
-                        #[local_ref]
-                        badge_root -> gtk::Box {},
-                    },
-
-                    gtk::Label {
-                        add_css_class: "dim-label",
-                        set_xalign: 0.0,
-                        set_ellipsize: gtk::pango::EllipsizeMode::End,
-                        set_single_line_mode: true,
-                        set_label: &subtitle,
-                    },
-                },
-            }
-        }
-    }
-    badges::bind_avatar(&avatar, &Rc::default(), &title, photo.as_ref(), special);
-
-    Some(row)
-}
-
-/// Section titles: before the first row of each section.
-pub fn set_headers(results: &gtk::ListBox, entries: &Entries) {
-    let entries = entries.clone();
-    results.set_header_func(move |row, before| {
-        let entries = entries.borrow();
-        let section = |row: &gtk::ListBoxRow| {
-            usize::try_from(row.index())
-                .ok()
-                .and_then(|i| entries.get(i))
-                .map(|found| found.is_global)
-        };
-        let is_global = section(row);
-        if is_global.is_some() && is_global != before.and_then(section) {
-            let title = if is_global == Some(true) {
-                "Global Search"
-            } else {
-                "Chats"
-            };
-            let label = gtk::Label::new(Some(title));
-            label.add_css_class("heading");
-            label.set_xalign(0.0);
-            label.set_margin_start(12);
-            label.set_margin_top(8);
-            label.set_margin_bottom(4);
-            row.set_header(Some(&label));
-        } else {
-            row.set_header(None::<&gtk::Widget>);
-        }
-    });
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,6 +91,31 @@ mod tests {
             .iter()
             .map(|f| (f.id, f.is_user, f.is_global))
             .collect()
+    }
+
+    #[test]
+    fn local_matches_use_the_displayed_title() {
+        let mut store = Store::default();
+        let own_chat = crate::bench::fixtures::private_chat(5);
+        let other_chat = crate::bench::fixtures::private_chat(6);
+        store.apply(tdlib_rs::enums::Update::NewChat(
+            tdlib_rs::types::UpdateNewChat { chat: own_chat },
+        ));
+        store.apply(tdlib_rs::enums::Update::NewChat(
+            tdlib_rs::types::UpdateNewChat { chat: other_chat },
+        ));
+        store.apply(tdlib_rs::enums::Update::Option(
+            tdlib_rs::types::UpdateOption {
+                name: "my_id".into(),
+                value: tdlib_rs::enums::OptionValue::Integer(tdlib_rs::types::OptionValueInteger {
+                    value: 5,
+                }),
+            },
+        ));
+
+        let found = local_matches(&store, &TdChatList::Main, "saved");
+
+        assert_eq!(found, [5]);
     }
 
     const NONE: &[i64] = &[];

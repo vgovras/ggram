@@ -1,0 +1,123 @@
+use relm4::adw::prelude::*;
+use relm4::gtk::{gdk, gio, glib};
+use relm4::{adw, gtk};
+
+pub struct IdAction<M> {
+    pub name: &'static str,
+    pub msg: fn(i64) -> M,
+}
+
+pub struct PlainAction<M> {
+    pub name: &'static str,
+    pub msg: fn() -> M,
+}
+
+pub struct MenuEntry {
+    pub label: &'static str,
+    pub action: &'static str,
+    pub target: Option<i64>,
+    pub is_visible: bool,
+}
+
+pub fn id_actions<M: 'static>(
+    actions: &[IdAction<M>],
+    emit: impl Fn(M) + Clone + 'static,
+) -> gio::SimpleActionGroup {
+    let group = gio::SimpleActionGroup::new();
+
+    for &IdAction { name, msg } in actions {
+        let action = gio::SimpleAction::new(name, Some(glib::VariantTy::INT64));
+        let emit = emit.clone();
+        action.connect_activate(move |_, id| {
+            let Some(id) = id.and_then(|value| value.get::<i64>()) else {
+                return;
+            };
+            emit(msg(id));
+        });
+        group.add_action(&action);
+    }
+    group
+}
+
+pub fn plain_actions<M: 'static>(
+    actions: &[PlainAction<M>],
+    emit: impl Fn(M) + Clone + 'static,
+) -> gio::SimpleActionGroup {
+    let group = gio::SimpleActionGroup::new();
+
+    for &PlainAction { name, msg } in actions {
+        let action = gio::SimpleAction::new(name, None);
+        let emit = emit.clone();
+        action.connect_activate(move |_, _| emit(msg()));
+        group.add_action(&action);
+    }
+    group
+}
+
+pub fn fill_menu(menu: &gio::Menu, entries: &[MenuEntry]) {
+    menu.remove_all();
+
+    for entry in entries.iter().filter(|entry| entry.is_visible) {
+        let item = gio::MenuItem::new(Some(entry.label), None);
+        let target = entry.target.map(|id| id.to_variant());
+        item.set_action_and_target_value(Some(entry.action), target.as_ref());
+        menu.append_item(&item);
+    }
+}
+
+/// Capture phase, so a link label doesn't take the click first.
+pub fn add_context_menu(widget: &impl IsA<gtk::Widget>, menu: &gio::Menu) {
+    let click = gtk::GestureClick::builder()
+        .button(gdk::BUTTON_SECONDARY)
+        .propagation_phase(gtk::PropagationPhase::Capture)
+        .build();
+    let click_menu = menu.clone();
+    click.connect_pressed(move |gesture, _, x, y| {
+        gesture.set_state(gtk::EventSequenceState::Claimed);
+        popup_menu(gesture.widget().as_ref(), &click_menu, x, y);
+    });
+    widget.add_controller(click);
+
+    let long_press = gtk::GestureLongPress::builder().touch_only(true).build();
+    let press_menu = menu.clone();
+    long_press.connect_pressed(move |gesture, x, y| {
+        gesture.set_state(gtk::EventSequenceState::Claimed);
+        popup_menu(gesture.widget().as_ref(), &press_menu, x, y);
+    });
+    widget.add_controller(long_press);
+}
+
+/// A new popover per opening, unparented after it closes. The unparent waits for idle
+/// so the clicked item can still find its actions through the ancestors.
+fn popup_menu(parent: Option<&gtk::Widget>, menu: &gio::Menu, x: f64, y: f64) {
+    let Some(parent) = parent else {
+        return;
+    };
+
+    let popover = gtk::PopoverMenu::from_model(Some(menu));
+    popover.set_parent(parent);
+    popover.set_has_arrow(false);
+    popover.set_halign(gtk::Align::Start);
+    popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+    popover.connect_closed(|popover| {
+        let popover = popover.clone();
+        glib::idle_add_local_once(move || popover.unparent());
+    });
+    popover.popup();
+}
+
+pub fn confirm(
+    parent: &impl IsA<gtk::Widget>,
+    heading: &str,
+    body: &str,
+    accept_label: &str,
+    on_accept: impl Fn() + 'static,
+) {
+    let dialog = adw::AlertDialog::new(Some(heading), Some(body));
+    dialog.add_responses(&[("cancel", "_Cancel"), ("accept", accept_label)]);
+    dialog.set_response_appearance("accept", adw::ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+    dialog.connect_response(Some("accept"), move |_, _| on_accept());
+    dialog.present(Some(parent));
+}

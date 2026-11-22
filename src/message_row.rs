@@ -11,6 +11,7 @@ use relm4::{RelmWidgetExt, adw, gtk};
 use tdlib_rs::enums::MessageContent;
 use tdlib_rs::types::{File, FormattedText};
 
+use crate::libs::widgets::{MenuEntry, add_context_menu, fill_menu};
 use crate::media::{self, Media, MediaKind, MediaState, Watch};
 use crate::{avatars, markup, td};
 
@@ -782,74 +783,31 @@ fn name_color(accent: i32) -> &'static str {
 }
 
 fn fill_message_menu(menu: &gio::Menu, row: &MessageRow) {
-    let id = row.id.to_variant();
     let (pin_label, pin_action) = if row.is_pinned {
         ("Unpin", "msg.unpin")
     } else {
         ("Pin", "msg.pin")
     };
-    let items = [
-        ("Reply", "msg.reply", true),
-        ("Forward", "msg.forward", row.can_forward),
-        ("Copy Text", "msg.copy", !row.plain.is_empty()),
-        (
-            "Edit",
-            "msg.edit",
-            row.is_outgoing && row.formatted.is_some(),
-        ),
-        (pin_label, pin_action, row.can_pin),
-        ("Delete", "msg.delete", true),
-    ];
-
-    menu.remove_all();
-    for (label, action, is_shown) in items {
-        if !is_shown {
-            continue;
-        }
-        let item = gio::MenuItem::new(Some(label), None);
-        item.set_action_and_target_value(Some(action), Some(&id));
-        menu.append_item(&item);
-    }
-}
-
-/// Right click or long press on a bubble. Capture phase, so a link label doesn't take
-/// the click first.
-pub fn add_context_menu(bubble: &impl IsA<gtk::Widget>, menu: &gio::Menu) {
-    let click = gtk::GestureClick::builder()
-        .button(gdk::BUTTON_SECONDARY)
-        .propagation_phase(gtk::PropagationPhase::Capture)
-        .build();
-    let click_menu = menu.clone();
-    click.connect_pressed(move |gesture, _, x, y| {
-        gesture.set_state(gtk::EventSequenceState::Claimed);
-        popup_menu(gesture.widget().as_ref(), &click_menu, x, y);
-    });
-    bubble.add_controller(click);
-
-    let long_press = gtk::GestureLongPress::builder().touch_only(true).build();
-    let press_menu = menu.clone();
-    long_press.connect_pressed(move |gesture, x, y| {
-        gesture.set_state(gtk::EventSequenceState::Claimed);
-        popup_menu(gesture.widget().as_ref(), &press_menu, x, y);
-    });
-    bubble.add_controller(long_press);
-}
-
-/// A new popover per opening, unparented after it closes. The unparent waits for idle
-/// so the clicked item can still find `msg.*` actions through its ancestors.
-fn popup_menu(parent: Option<&gtk::Widget>, menu: &gio::Menu, x: f64, y: f64) {
-    let Some(parent) = parent else {
-        return;
+    let entry = |label, action, is_visible| MenuEntry {
+        label,
+        action,
+        target: Some(row.id),
+        is_visible,
     };
 
-    let popover = gtk::PopoverMenu::from_model(Some(menu));
-    popover.set_parent(parent);
-    popover.set_has_arrow(false);
-    popover.set_halign(gtk::Align::Start);
-    popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
-    popover.connect_closed(|popover| {
-        let popover = popover.clone();
-        glib::idle_add_local_once(move || popover.unparent());
-    });
-    popover.popup();
+    fill_menu(
+        menu,
+        &[
+            entry("Reply", "msg.reply", true),
+            entry("Forward", "msg.forward", row.can_forward),
+            entry("Copy Text", "msg.copy", !row.plain.is_empty()),
+            entry(
+                "Edit",
+                "msg.edit",
+                row.is_outgoing && row.formatted.is_some(),
+            ),
+            entry(pin_label, pin_action, row.can_pin),
+            entry("Delete", "msg.delete", true),
+        ],
+    );
 }
