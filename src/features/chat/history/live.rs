@@ -9,6 +9,9 @@ impl MessageHistory {
             Update::MessageSendSucceeded(u) => {
                 self.replace_message(u.old_message_id, &u.message, sender)
             }
+            Update::MessageSendFailed(u) if self.chat_id == Some(u.message.chat_id) => {
+                self.replace_message(u.old_message_id, &u.message, sender)
+            }
             Update::MessageContent(u) if self.chat_id == Some(u.chat_id) => {
                 self.update_row(u.message_id, |row| row.set_content(&u.new_content));
             }
@@ -290,6 +293,12 @@ impl MessageHistory {
             Update::DeleteMessages(u) => rows.retain(|row| !u.message_ids.contains(&row.id)),
             // The sent message comes back with the network page under its new id.
             Update::MessageSendSucceeded(u) => rows.retain(|row| row.id != u.old_message_id),
+            Update::MessageSendFailed(u) => {
+                if let Some(row) = rows.iter_mut().find(|row| row.id == u.old_message_id) {
+                    row.id = u.message.id;
+                    row.receipt = message_body::RECEIPT_FAILED;
+                }
+            }
             _ => {}
         }
     }
@@ -303,6 +312,7 @@ fn chat_of(update: &Update) -> Option<i64> {
         Update::MessageIsPinned(u) => Some(u.chat_id),
         Update::DeleteMessages(u) if u.is_permanent => Some(u.chat_id),
         Update::MessageSendSucceeded(u) => Some(u.message.chat_id),
+        Update::MessageSendFailed(u) => Some(u.message.chat_id),
         _ => None,
     }
 }

@@ -659,6 +659,11 @@ pub(super) enum AroundKind {
 }
 
 /// Latest index first, so inserting one run doesn't shift the next. `loaded` is ascending.
+/// A history that answered with no messages and has nothing more to load.
+pub(super) fn answered_empty(row_count: u32, is_loading: bool, has_more: bool) -> bool {
+    row_count == 0 && !is_loading && !has_more
+}
+
 pub(super) fn middle_runs(loaded: &[i64], middle: &[i64]) -> Vec<(usize, Vec<i64>)> {
     let mut runs: Vec<(usize, Vec<i64>)> = Vec::new();
 
@@ -718,7 +723,15 @@ pub(super) fn mark_read(chat_id: i64, message_ids: Vec<i64>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Missing, middle_runs, overlaps, split_missing};
+    use super::{Missing, answered_empty, middle_runs, overlaps, split_missing};
+
+    #[test]
+    fn an_empty_history_counts_as_answered_only_when_nothing_is_pending() {
+        assert!(answered_empty(0, false, false));
+        assert!(!answered_empty(0, true, false));
+        assert!(!answered_empty(0, false, true));
+        assert!(!answered_empty(1, false, false));
+    }
 
     #[test]
     fn a_page_entirely_newer_than_the_loaded_rows_does_not_overlap() {

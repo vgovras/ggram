@@ -14,7 +14,7 @@ use super::menu::fill_message_menu;
 use crate::features::media::content::MediaContent;
 use crate::features::media::{self, Media, MediaKind};
 use crate::libs::widgets::add_context_menu;
-use crate::modules::message_body::MessageBody;
+use crate::modules::message_body::{self, MessageBody};
 use crate::modules::{avatars, markup};
 
 /// Messages from one sender closer together than this form one visual group.
@@ -130,9 +130,13 @@ impl MessageRow {
 
     fn date_label(&self) -> String {
         let edited = if self.is_edited { "edited " } else { "" };
-        format!("{edited}{} {}", self.time, self.receipt)
-            .trim()
-            .to_owned()
+        // A failed message shows its mark as the retry button beside the bubble.
+        let receipt = if self.is_failed() { "" } else { self.receipt };
+        format!("{edited}{} {receipt}", self.time).trim().to_owned()
+    }
+
+    fn is_failed(&self) -> bool {
+        self.receipt == message_body::RECEIPT_FAILED
     }
 
     /// `continued` / `followed` tighten the sender-side corners next to the same sender's
@@ -179,6 +183,7 @@ pub struct MessageRowWidgets {
     avatar: adw::Avatar,
     avatar_file: Rc<Cell<i32>>,
     bubble: gtk::Box,
+    retry: gtk::Button,
     author: gtk::Label,
     forward: gtk::Label,
     reply: gtk::Label,
@@ -222,6 +227,18 @@ impl RelmListItem for MessageRow {
                             set_size: 32,
                             set_show_initials: true,
                             set_valign: gtk::Align::End,
+                        },
+
+                        #[name = "retry"]
+                        gtk::Button {
+                            set_label: "!",
+                            set_tooltip_text: Some("Retry"),
+                            update_property: &[gtk::accessible::Property::Label("Retry")],
+                            set_action_name: Some("msg.retry"),
+                            add_css_class: "circular",
+                            add_css_class: "destructive-action",
+                            set_valign: gtk::Align::End,
+                            set_visible: false,
                         },
 
                         #[name = "bubble"]
@@ -302,6 +319,7 @@ impl RelmListItem for MessageRow {
                 avatar,
                 avatar_file: Rc::default(),
                 bubble,
+                retry,
                 author,
                 forward,
                 reply,
@@ -362,6 +380,11 @@ impl RelmListItem for MessageRow {
         if let Some(reply) = &self.reply {
             widgets.reply.set_markup(&Self::reply_markup(reply));
         }
+
+        widgets.retry.set_visible(self.is_failed());
+        widgets
+            .retry
+            .set_action_target_value(Some(&glib::Variant::from(self.id)));
 
         widgets.text.set_markup(&self.markup);
         widgets.text.set_visible(!self.plain.is_empty());

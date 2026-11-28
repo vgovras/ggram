@@ -78,6 +78,10 @@ pub(super) const MESSAGE_ACTIONS: &[IdAction<HistoryMsg>] = &[
         msg: HistoryMsg::Edit,
     },
     IdAction {
+        name: "retry",
+        msg: HistoryMsg::Retry,
+    },
+    IdAction {
         name: "copy",
         msg: HistoryMsg::Copy,
     },

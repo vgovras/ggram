@@ -29,6 +29,7 @@ impl App {
             }
             Update::File(u) => media::downloads::file_updated(u.file),
             Update::MessageSendSucceeded(_)
+            | Update::MessageSendFailed(_)
             | Update::MessageIsPinned(_)
             | Update::MessageContent(_)
             | Update::MessageEdited(_)

@@ -16,7 +16,7 @@ Source: `telegram-gtk-design.zip` in the repo root, unpacked to `/tmp/ggram-desi
 | # | Work | Size | Status |
 |---|---|---|---|
 | P1 | Tokens and strings: design look via Adwaita variables (`data/base.css`, feature CSS), outgoing bubble gradient from accent shades, "ggram" texts | S | done |
-| P2 | Bubbles: edited mark, failed state + Retry (`resendMessages`), empty-chat greeting 👋 | M | |
+| P2 | Bubbles: edited mark, failed state + Retry (`resendMessages`), empty-chat greeting 👋 | M | done |
 | P3 | Typing dots, send spring animation, skeleton rows instead of the spinner, delete with Undo toast (delayed `deleteMessages`) | M | |
 | P4 | Login polish: QR numbered steps + countdown, SMS resend timer (`resendAuthenticationCode`) | S | |
 | P5 | Reactions: strip under the bubble, reaction row in the context menu (`getMessageAvailableReactions`, `addMessageReaction`, `removeMessageReaction`, `updateMessageInteractionInfo`) — `features/reactions/` | M | |

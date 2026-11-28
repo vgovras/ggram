@@ -450,6 +450,10 @@ pub fn is_muted(chat: &Chat) -> bool {
     chat.notification_settings.mute_for > 0
 }
 
+pub fn is_private(chat: &Chat) -> bool {
+    matches!(chat.r#type, ChatType::Private(_))
+}
+
 pub fn is_group(chat: &Chat) -> bool {
     match &chat.r#type {
         ChatType::BasicGroup(_) => true,

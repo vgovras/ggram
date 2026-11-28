@@ -5,9 +5,9 @@ use relm4::adw::prelude::*;
 use relm4::gtk::{gio, glib};
 use relm4::typed_view::list::TypedListView;
 use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, adw, gtk};
-use tdlib_rs::enums::{self, MessageReplyTo, Messages, Update};
+use tdlib_rs::enums::{self, InputMessageContent, MessageReplyTo, Messages, Update};
 use tdlib_rs::functions;
-use tdlib_rs::types::{FormattedText, Message};
+use tdlib_rs::types::{FormattedText, InputMessageText, Message};
 
 use crate::bench;
 use crate::features::forward;
@@ -31,6 +31,8 @@ mod source;
 
 /// A chat TDLib answers from its database at once never flashes the spinner.
 const SPINNER_DELAY: Duration = Duration::from_millis(300);
+/// The one-tap greeting an empty private chat offers.
+const GREETING: &str = "👋";
 
 pub struct MessageHistory {
     store: SharedStore,
@@ -83,6 +85,9 @@ pub enum HistoryMsg {
     Copy(i64),
     Delete(i64),
     ConfirmDelete(i64),
+    /// Sends a failed outgoing message again.
+    Retry(i64),
+    SendGreeting,
 }
 
 #[derive(Debug)]
@@ -198,6 +203,21 @@ impl Component for MessageHistory {
         add_overlay = &adw::Spinner {
             #[watch]
             set_visible: model.shows_spinner && model.messages.is_empty(),
+        },
+
+        add_overlay = &adw::StatusPage {
+            set_title: "No Messages Yet",
+            set_description: Some("Say hello to start the conversation"),
+            #[watch]
+            set_visible: model.shows_greeting(),
+
+            gtk::Button {
+                set_label: GREETING,
+                set_tooltip_text: Some("Say Hello"),
+                update_property: &[gtk::accessible::Property::Label("Say Hello")],
+                add_css_class: "pill",
+                connect_clicked => HistoryMsg::SendGreeting,
+            },
         },
 
         add_overlay = &gtk::Overlay {
@@ -329,6 +349,8 @@ impl Component for MessageHistory {
                 );
             }
             HistoryMsg::ConfirmDelete(message_id) => self.delete(message_id, &sender),
+            HistoryMsg::Retry(message_id) => self.retry(message_id, &sender),
+            HistoryMsg::SendGreeting => self.send_greeting(&sender),
         }
 
         self.update_view(widgets, sender);
@@ -526,6 +548,46 @@ impl MessageHistory {
         run(sender, async move {
             functions::delete_messages(chat_id, vec![message_id], true, tdlib::client_id()).await
         });
+    }
+
+    fn retry(&self, message_id: i64, sender: &ComponentSender<Self>) {
+        let Some(chat_id) = self.chat_id else {
+            return;
+        };
+
+        run(sender, async move {
+            functions::resend_messages(chat_id, vec![message_id], None, 0, tdlib::client_id()).await
+        });
+    }
+
+    fn send_greeting(&self, sender: &ComponentSender<Self>) {
+        let Some(chat_id) = self.chat_id else {
+            return;
+        };
+        let content = InputMessageContent::InputMessageText(InputMessageText {
+            text: FormattedText {
+                text: GREETING.into(),
+                entities: Vec::new(),
+            },
+            link_preview_options: None,
+            clear_draft: false,
+        });
+
+        run(sender, async move {
+            functions::send_message(chat_id, None, None, None, content, tdlib::client_id()).await
+        });
+    }
+
+    /// An empty private chat, answered by TDLib: the greeting replaces the spinner.
+    fn shows_greeting(&self) -> bool {
+        let is_private = self.chat_id.is_some_and(|id| {
+            self.store
+                .borrow()
+                .chats
+                .get(&id)
+                .is_some_and(store::is_private)
+        });
+        is_private && paging::answered_empty(self.messages.len(), self.is_loading, self.has_more)
     }
 }
 

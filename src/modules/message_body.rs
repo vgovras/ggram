@@ -4,6 +4,7 @@ use tdlib_rs::types::{Chat, FormattedText, Message};
 pub const RECEIPT_PENDING: &str = "🕓";
 pub const RECEIPT_SENT: &str = "✓";
 pub const RECEIPT_READ: &str = "✓✓";
+pub const RECEIPT_FAILED: &str = "!";
 
 /// Delivery mark for an outgoing message, empty for incoming ones.
 pub fn receipt(chat: &Chat, message: &Message) -> &'static str {
@@ -13,7 +14,7 @@ pub fn receipt(chat: &Chat, message: &Message) -> &'static str {
 
     match message.sending_state {
         Some(MessageSendingState::Pending(_)) => RECEIPT_PENDING,
-        Some(MessageSendingState::Failed(_)) => "!",
+        Some(MessageSendingState::Failed(_)) => RECEIPT_FAILED,
         None if message.id <= chat.last_read_outbox_message_id => RECEIPT_READ,
         None => RECEIPT_SENT,
     }
