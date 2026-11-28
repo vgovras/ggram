@@ -37,13 +37,13 @@ lint: ## clippy, warnings are errors
 	$(RUN) sh -c 'cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings'
 
 test: ## Unit tests
-	$(RUN) cargo test --features bench
+	$(RUN) sh -c 'cargo test && cargo test && cargo test --features bench'
 
 fast-check: ## fmt-check and lint, no tests
 	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings'
 
 check: ## fmt-check, lint, test
-	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings && cargo test --features bench'
+	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings && cargo test && cargo test --features bench'
 
 appimage: ## Release build packed as dist/ggram-x86_64.AppImage (API_ID/API_HASH from .env are baked in)
 	$(RUN) scripts/appimage.sh

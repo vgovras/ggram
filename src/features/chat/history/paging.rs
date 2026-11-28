@@ -144,7 +144,12 @@ impl MessageHistory {
         self.has_more = !page.is_empty();
         let was_at_bottom = self.is_at_bottom();
 
-        if self.merge_page(&page, sender) && was_at_bottom {
+        let page_ids: Vec<i64> = page.iter().map(|message| message.id).collect();
+        if !overlaps(&self.message_ids(), &page_ids) {
+            self.messages.clear();
+            self.insert_messages(0, &page, true, sender);
+            self.scroll_to_bottom();
+        } else if self.merge_page(&page, sender) && was_at_bottom {
             self.scroll_to_bottom();
         }
         if self.has_more && self.messages.len() < MIN_LOADED {
@@ -665,6 +670,16 @@ pub(super) fn middle_runs(loaded: &[i64], middle: &[i64]) -> Vec<(usize, Vec<i64
     runs
 }
 
+/// Whether a network page reaches back to the loaded rows (both ascending ids for
+/// `loaded`). More messages than one page arrived while a cached chat was closed would
+/// otherwise leave a hole that paging from the oldest row never fills.
+pub(super) fn overlaps(loaded: &[i64], page: &[i64]) -> bool {
+    let (Some(&newest_loaded), Some(&oldest_page)) = (loaded.last(), page.iter().min()) else {
+        return true;
+    };
+    oldest_page <= newest_loaded
+}
+
 #[derive(Debug, Default, PartialEq)]
 pub(super) struct Missing {
     pub(super) older: Vec<i64>,
@@ -700,7 +715,15 @@ pub(super) fn mark_read(chat_id: i64, message_ids: Vec<i64>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Missing, middle_runs, split_missing};
+    use super::{Missing, middle_runs, overlaps, split_missing};
+
+    #[test]
+    fn a_page_entirely_newer_than_the_loaded_rows_does_not_overlap() {
+        assert!(!overlaps(&[1, 2, 3], &[9, 8, 7]));
+        assert!(overlaps(&[1, 2, 3], &[5, 4, 3]));
+        assert!(overlaps(&[], &[9, 8]));
+        assert!(overlaps(&[1, 2], &[]));
+    }
 
     #[test]
     pub(super) fn network_page_adds_only_the_missing_messages_where_they_belong() {

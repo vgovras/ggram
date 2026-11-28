@@ -397,8 +397,9 @@ impl MessageHistory {
             return;
         };
 
-        // A range away from the latest message would leave a gap above the next sync page.
-        if !self.has_newer {
+        // A range away from the latest message would leave a gap above the next sync page;
+        // a quote still loading would stay a placeholder, its answer finds no open row.
+        if !self.has_newer && !self.has_pending_reply() {
             let rows = (0..self.messages.len())
                 .filter_map(|position| self.row_at(position))
                 .map(|row| MessageRow {
@@ -409,6 +410,12 @@ impl MessageHistory {
             self.cache.put(chat_id, rows);
         }
         self.reset_history();
+    }
+
+    fn has_pending_reply(&self) -> bool {
+        (0..self.messages.len())
+            .filter_map(|position| self.row_at(position))
+            .any(|row| row.reply.is_some_and(|reply| reply.author.is_empty()))
     }
 
     fn media_of(&self, message_id: i64) -> Option<Media> {
