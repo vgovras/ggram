@@ -40,6 +40,8 @@ pub struct ChatPage {
 pub enum ChatPageMsg {
     Open(i64),
     Close,
+    /// Log out: also drops the cached history.
+    Reset,
     SetCollapsed(bool),
     Back,
     Td(Box<Update>),
@@ -180,6 +182,10 @@ impl Component for ChatPage {
         match msg {
             ChatPageMsg::Open(chat_id) => self.open(chat_id),
             ChatPageMsg::Close => self.close(),
+            ChatPageMsg::Reset => {
+                self.close();
+                self.history.emit(HistoryMsg::Reset);
+            }
             ChatPageMsg::SetCollapsed(is_collapsed) => {
                 self.header.emit(HeaderMsg::SetCollapsed(is_collapsed));
             }

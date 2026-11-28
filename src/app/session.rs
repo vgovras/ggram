@@ -16,7 +16,7 @@ impl App {
         avatars::clear();
         media::clear();
         last_chat::forget();
-        self.chat_page.emit(ChatPageMsg::Close);
+        self.chat_page.emit(ChatPageMsg::Reset);
         self.sidebar.emit(SidebarMsg::Clear);
         window.change_action_state("archived", &false.to_variant());
         tdlib::create_client();

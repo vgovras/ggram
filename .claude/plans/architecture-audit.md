@@ -579,4 +579,8 @@ Uncommitted on `feature/media-search-visual`; `make check` clean, 52 tests.
 | B1 `libs/tdlib` (client id, receive loop), B-store `modules/store`, `modules/message_body` (`td.rs` removed) | done |
 | D-C `features/chat/mod.rs` `ChatPage` (`chat_view.rs` removed); history split into `paging`, `live`, `source` (`HistorySource`, P1), `menu` (`MESSAGE_ACTIONS`) as `impl ChatPage` blocks | done |
 | D-C3 `MessageHistory` component under `features/chat/history` (own state, list widget, `msg.*` actions; `HistoryOutput` to `ChatPage`); bench unchanged | done |
-| Next: C3 history LRU; M8 `MessageBody` enum; `media/content.rs` out of `history/row.rs`; bench behind a cargo feature; final comment sweep | open |
+| `media/content.rs` (`MediaContent`) out of `history/row.rs` | done |
+| Bench behind the `bench` cargo feature; `make check` lints both ways | done |
+| M8 `MessageBody` (Text, Media, Service) | done |
+| C3 `HistoryCache`: last 8 chats, 100 rows, updated while closed | done |
+| Next: final comment sweep | open |

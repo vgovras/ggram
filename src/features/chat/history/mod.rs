@@ -18,9 +18,11 @@ use crate::libs::widgets::{confirm, id_actions};
 use crate::modules::message_body;
 use crate::modules::store;
 use crate::modules::store::SharedStore;
+use cache::HistoryCache;
 use menu::MESSAGE_ACTIONS;
 use row::{MessageRow, Reply};
 
+mod cache;
 mod live;
 pub mod menu;
 mod paging;
@@ -48,12 +50,15 @@ pub struct MessageHistory {
     unseen_count: u32,
     /// Day of the topmost visible message, pinned over the list while scrolled.
     sticky_day: String,
+    cache: HistoryCache<MessageRow>,
 }
 
 #[derive(Debug)]
 pub enum HistoryMsg {
     Open(i64),
     Close,
+    /// Log out: close and forget the cached history of every chat.
+    Reset,
     Td(Box<Update>),
     /// Read state of the open chat changed in the store.
     ChatChanged,
@@ -247,6 +252,7 @@ impl Component for MessageHistory {
             is_at_bottom: true,
             unseen_count: 0,
             sticky_day: String::new(),
+            cache: HistoryCache::default(),
         };
         let message_list = &model.messages.view;
         let widgets = view_output!();
@@ -283,6 +289,10 @@ impl Component for MessageHistory {
         match msg {
             HistoryMsg::Open(chat_id) => self.open(chat_id, &sender),
             HistoryMsg::Close => self.close(),
+            HistoryMsg::Reset => {
+                self.close();
+                self.cache.clear();
+            }
             HistoryMsg::Td(update) => self.apply(*update, &sender),
             HistoryMsg::ChatChanged => self.refresh_receipts(),
             HistoryMsg::Scrolled => {}
@@ -385,9 +395,22 @@ impl MessageHistory {
     }
 
     fn close(&mut self) {
-        if self.chat_id.take().is_some() {
-            self.reset_history();
+        let Some(chat_id) = self.chat_id.take() else {
+            return;
+        };
+
+        // A range away from the latest message would leave a gap above the next sync page.
+        if !self.has_newer {
+            let rows = (0..self.messages.len())
+                .filter_map(|position| self.row_at(position))
+                .map(|row| MessageRow {
+                    is_new: false,
+                    ..row
+                })
+                .collect();
+            self.cache.put(chat_id, rows);
         }
+        self.reset_history();
     }
 
     fn media_of(&self, message_id: i64) -> Option<Media> {

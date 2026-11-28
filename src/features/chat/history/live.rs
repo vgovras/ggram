@@ -3,6 +3,7 @@ use super::*;
 
 impl MessageHistory {
     pub(super) fn apply(&mut self, update: Update, sender: &ComponentSender<Self>) {
+        self.apply_to_cache(&update);
         match update {
             Update::NewMessage(u) => self.append_message(&u.message, sender),
             Update::MessageSendSucceeded(u) => {
@@ -235,5 +236,53 @@ impl MessageHistory {
         if row.regroup(previous.as_ref(), next.as_ref()) {
             self.set_row(position, row);
         }
+    }
+
+    /// Keeps a closed chat's cached rows current. New messages are left to the network
+    /// page that runs when the chat opens again.
+    fn apply_to_cache(&mut self, update: &Update) {
+        let Some(chat_id) = chat_of(update) else {
+            return;
+        };
+        if self.chat_id == Some(chat_id) {
+            return;
+        }
+        let Some(rows) = self.cache.rows_mut(chat_id) else {
+            return;
+        };
+
+        match update {
+            Update::MessageContent(u) => {
+                if let Some(row) = rows.iter_mut().find(|row| row.id == u.message_id) {
+                    row.set_content(&u.new_content);
+                }
+            }
+            Update::MessageEdited(u) => {
+                if let Some(row) = rows.iter_mut().find(|row| row.id == u.message_id) {
+                    row.is_edited = true;
+                }
+            }
+            Update::MessageIsPinned(u) => {
+                if let Some(row) = rows.iter_mut().find(|row| row.id == u.message_id) {
+                    row.is_pinned = u.is_pinned;
+                }
+            }
+            Update::DeleteMessages(u) => rows.retain(|row| !u.message_ids.contains(&row.id)),
+            // The sent message comes back with the network page under its new id.
+            Update::MessageSendSucceeded(u) => rows.retain(|row| row.id != u.old_message_id),
+            _ => {}
+        }
+    }
+}
+
+/// The chat of an update that changes messages already shown.
+fn chat_of(update: &Update) -> Option<i64> {
+    match update {
+        Update::MessageContent(u) => Some(u.chat_id),
+        Update::MessageEdited(u) => Some(u.chat_id),
+        Update::MessageIsPinned(u) => Some(u.chat_id),
+        Update::DeleteMessages(u) if u.is_permanent => Some(u.chat_id),
+        Update::MessageSendSucceeded(u) => Some(u.message.chat_id),
+        _ => None,
     }
 }

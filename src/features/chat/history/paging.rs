@@ -7,6 +7,7 @@ pub(super) const MIN_LOADED: u32 = 30;
 
 impl MessageHistory {
     pub(super) fn open_history(&mut self, chat_id: i64, sender: &ComponentSender<Self>) {
+        let cached = self.cache.take(chat_id);
         let (unread_count, last_read_id) = self
             .store
             .borrow()
@@ -21,6 +22,10 @@ impl MessageHistory {
             self.reveals_unread = Some(unread_count);
             return;
         }
+        if let Some(rows) = cached {
+            self.show_cached(chat_id, rows, sender);
+            return;
+        }
         if HistorySource::current() == HistorySource::Synthetic {
             self.load_older(sender);
             return;
@@ -28,6 +33,21 @@ impl MessageHistory {
 
         self.begin_loading(sender);
         self.request_local_page(chat_id, 0, sender);
+    }
+
+    /// Rows kept from the last visit, in one splice; the network page merges what is new.
+    fn show_cached(
+        &mut self,
+        chat_id: i64,
+        mut rows: Vec<MessageRow>,
+        sender: &ComponentSender<Self>,
+    ) {
+        group_rows(&mut rows, None, None);
+        splice_rows(&self.messages, 0, 0, rows);
+        self.refresh_receipts();
+        self.scroll_to_bottom();
+        self.begin_loading(sender);
+        self.request_sync_page(chat_id, sender);
     }
 
     pub(super) fn begin_loading(&mut self, sender: &ComponentSender<Self>) {
