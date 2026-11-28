@@ -106,7 +106,6 @@ pub enum HistoryOutput {
 
 #[derive(Debug)]
 pub enum HistoryCmd {
-    /// An older page, newest first.
     History {
         chat_id: i64,
         messages: Vec<Message>,
@@ -147,7 +146,6 @@ pub enum HistoryCmd {
         message_id: i64,
         replied: Box<Message>,
     },
-    /// A one-off result for a toast.
     Notice(String),
     Failed(String),
     Done,

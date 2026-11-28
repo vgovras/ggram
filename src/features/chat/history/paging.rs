@@ -418,8 +418,6 @@ impl MessageHistory {
         true
     }
 
-    /// Inserts a TDLib page (newest first) at `position`, oldest first so replies inside
-    /// the page find the message they quote, then regroups the touched range.
     /// Inserts a TDLib page (newest first) at `position` with one `items-changed`: rows are
     /// built oldest first (so replies find quotes inside the page), grouped, then spliced
     /// in. Only the two neighbours outside the page are regrouped afterwards.
@@ -644,8 +642,6 @@ pub(super) fn splice_rows(
         rows.into_iter().map(glib::BoxedAnyObject::new).collect();
     store.splice(position, removed, &objects);
 }
-
-/// `get_chat_history` page from `from_message_id`; a negative `offset` reaches newer messages.
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum AroundKind {

@@ -25,7 +25,7 @@ pub struct ChatSearch {
 
 pub struct ChatSearchInit {
     pub store: SharedStore,
-    /// Where the results page goes: the chat view's stack shows it in place of the history.
+    /// Where the results page goes: the chat page's stack shows it in place of the history.
     pub results_page: gtk::Box,
 }
 
@@ -41,7 +41,6 @@ pub enum ChatSearchMsg {
 #[derive(Debug)]
 pub enum ChatSearchOutput {
     JumpTo(i64),
-    /// The user closed the search bar.
     Closed,
     /// The results page has rows to show.
     HasResults(bool),

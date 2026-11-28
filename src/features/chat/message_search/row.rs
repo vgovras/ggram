@@ -2,7 +2,6 @@ use relm4::adw::prelude::*;
 use relm4::typed_view::list::RelmListItem;
 use relm4::{RelmWidgetExt, gtk};
 
-/// One in-chat search hit.
 pub struct SearchResultRow {
     pub message_id: i64,
     pub author: String,

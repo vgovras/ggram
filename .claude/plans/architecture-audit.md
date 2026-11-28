@@ -583,4 +583,4 @@ Uncommitted on `feature/media-search-visual`; `make check` clean, 52 tests.
 | Bench behind the `bench` cargo feature; `make check` lints both ways | done |
 | M8 `MessageBody` (Text, Media, Service) | done |
 | C3 `HistoryCache`: last 8 chats, 100 rows, updated while closed | done |
-| Next: final comment sweep | open |
+| Final comment sweep (duplicated and orphaned doc blocks from the split, name restatements, stale "chat view" references) | done |

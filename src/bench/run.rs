@@ -25,7 +25,7 @@ const GROUP_MEMBER_IDS: std::ops::Range<i64> = 201..207;
 const WINDOW_HEIGHT: i32 = 1000;
 /// Pixels per frame of a simulated drag.
 const RESIZE_STEP: usize = 12;
-/// `MESSAGE_COUNT` in pages of the chat view's 50.
+/// `MESSAGE_COUNT` in pages of the history's 50.
 const HISTORY_PAGES: usize = 4;
 /// How long TDLib takes to answer a history request from its local database.
 pub const HISTORY_LATENCY: Duration = Duration::from_millis(15);

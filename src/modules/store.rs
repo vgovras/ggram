@@ -257,7 +257,6 @@ impl Store {
         }
     }
 
-    /// Whether the user may pin and unpin messages in the chat.
     pub fn can_pin(&self, chat: &Chat) -> bool {
         match &chat.r#type {
             ChatType::Private(_) | ChatType::Secret(_) => true,
@@ -316,7 +315,6 @@ impl Store {
         }
     }
 
-    /// Who a forwarded message came from.
     pub fn origin_name(&self, origin: &MessageOrigin) -> String {
         let name = match origin {
             MessageOrigin::User(o) => self.users.get(&o.sender_user_id).map(user_name),
@@ -428,7 +426,6 @@ pub fn main_list_order(chat: &Chat) -> i64 {
     list_order(chat, &ChatList::Main)
 }
 
-/// Pinned to the top of `list`.
 pub fn is_pinned(chat: &Chat, list: &ChatList) -> bool {
     chat.positions
         .iter()

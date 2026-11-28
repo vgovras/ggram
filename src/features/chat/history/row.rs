@@ -310,7 +310,7 @@ impl RelmListItem for MessageRow {
     }
 
     fn bind(&mut self, widgets: &mut MessageRowWidgets, root: &mut gtk::Box) {
-        // Read back by the chat view's sticky day header.
+        // Read back by the history's sticky day header.
         root.set_widget_name(&self.day);
         widgets.day.set_label(&self.day);
         widgets.day.set_visible(self.starts_day);

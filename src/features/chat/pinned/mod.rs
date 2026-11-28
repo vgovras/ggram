@@ -69,7 +69,7 @@ pub enum PinnedCmd {
     Done,
 }
 
-/// The entry of the message menu that pins or unpins; its actions live in the chat view.
+/// The entry of the message menu that pins or unpins; its actions live in the history.
 pub fn menu_entry(message_id: i64, is_pinned: bool, can_pin: bool) -> Option<MenuEntry> {
     let (label, action) = if is_pinned {
         ("Unpin", "msg.unpin")
