@@ -8,8 +8,9 @@ use std::time::Duration;
 use relm4::adw::prelude::*;
 use relm4::gtk::glib;
 use relm4::{ComponentParts, ComponentSender, SimpleComponent, adw, gtk};
-use tdlib_rs::enums::{self, ChatList};
+use tdlib_rs::enums::{self, ChatList, FoundMessages, SearchMessagesFilter};
 use tdlib_rs::functions;
+use tdlib_rs::types::Message;
 
 use crate::libs::tdlib;
 use crate::libs::tdlib::call;
@@ -24,15 +25,65 @@ pub struct GlobalSearch {
     store: SharedStore,
     list: ChatList,
     query: String,
-    /// Bumped by every query and by `Clear`: answers for an older id are dropped.
+    /// Bumped by every query, tab change and `Clear`: answers for an older id are dropped.
     search_id: u64,
     pending: u8,
+    tab: SearchTab,
     found_local: Vec<i64>,
     found_server: Vec<i64>,
     found_public: Vec<i64>,
     found_contacts: Vec<i64>,
+    /// Messages of a message tab, one per result row.
+    hits: Vec<Message>,
+    /// Offset of the next page of messages; empty once the last page is loaded.
+    next_offset: String,
     results: gtk::ListBox,
     entries: Entries,
+}
+
+/// The tabs above the results: the chat search, or a global message search with a filter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchTab {
+    Chats,
+    Messages,
+    Media,
+    Links,
+    Files,
+    Voice,
+}
+
+impl SearchTab {
+    pub const ALL: [SearchTab; 6] = [
+        SearchTab::Chats,
+        SearchTab::Messages,
+        SearchTab::Media,
+        SearchTab::Links,
+        SearchTab::Files,
+        SearchTab::Voice,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            SearchTab::Chats => "Chats",
+            SearchTab::Messages => "Messages",
+            SearchTab::Media => "Media",
+            SearchTab::Links => "Links",
+            SearchTab::Files => "Files",
+            SearchTab::Voice => "Voice",
+        }
+    }
+
+    /// The `searchMessages` filter of a message tab; `None` for the chat search.
+    fn filter(self) -> Option<SearchMessagesFilter> {
+        match self {
+            SearchTab::Chats => None,
+            SearchTab::Messages => Some(SearchMessagesFilter::Empty),
+            SearchTab::Media => Some(SearchMessagesFilter::PhotoAndVideo),
+            SearchTab::Links => Some(SearchMessagesFilter::Url),
+            SearchTab::Files => Some(SearchMessagesFilter::Document),
+            SearchTab::Voice => Some(SearchMessagesFilter::VoiceNote),
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -43,11 +94,23 @@ pub enum GlobalSearchMsg {
     Clear,
     Activate,
     FocusFirst,
+    SetTab(SearchTab),
+    /// The results reached their end: the next page of messages, if any.
+    LoadMore,
     Run(u64),
     Found {
         id: u64,
         kind: Kind,
         ids: Vec<i64>,
+    },
+    Messages {
+        id: u64,
+        messages: Vec<Message>,
+        next_offset: String,
+    },
+    MessagesFailed {
+        id: u64,
+        error: String,
     },
     OpenResult(usize),
 }
@@ -63,6 +126,11 @@ pub enum Kind {
 #[derive(Debug)]
 pub enum GlobalSearchOutput {
     Open(i64),
+    /// Open the chat and jump to the message.
+    OpenMessage {
+        chat_id: i64,
+        message_id: i64,
+    },
     Toast(String),
 }
 
@@ -73,37 +141,64 @@ impl SimpleComponent for GlobalSearch {
     type Output = GlobalSearchOutput;
 
     view! {
-        gtk::Overlay {
+        gtk::Box {
+            set_orientation: gtk::Orientation::Vertical,
             set_hexpand: true,
             set_vexpand: true,
 
-            gtk::ScrolledWindow {
-                set_hscrollbar_policy: gtk::PolicyType::Never,
-
-                #[local_ref]
-                results -> gtk::ListBox {
-                    add_css_class: "navigation-sidebar",
-                    set_selection_mode: gtk::SelectionMode::Single,
-                    connect_row_activated[sender] => move |_, row| {
-                        if let Ok(index) = usize::try_from(row.index()) {
-                            sender.input(GlobalSearchMsg::OpenResult(index));
-                        }
-                    },
+            #[local_ref]
+            tabs -> adw::ToggleGroup {
+                set_can_shrink: true,
+                set_margin_start: 12,
+                set_margin_end: 12,
+                set_margin_top: 4,
+                set_margin_bottom: 8,
+                connect_active_notify[sender] => move |group| {
+                    let tab = usize::try_from(group.active())
+                        .ok()
+                        .and_then(|index| SearchTab::ALL.get(index));
+                    if let Some(&tab) = tab {
+                        sender.input(GlobalSearchMsg::SetTab(tab));
+                    }
                 },
             },
 
-            add_overlay = &adw::StatusPage {
-                set_icon_name: Some("system-search-symbolic"),
-                set_title: "No Results Found",
-                set_description: Some("Try a different search"),
-                add_css_class: "compact",
-                #[watch]
-                set_visible: model.is_empty(),
-            },
+            gtk::Overlay {
+                set_vexpand: true,
 
-            add_overlay = &adw::Spinner {
-                #[watch]
-                set_visible: model.is_loading(),
+                gtk::ScrolledWindow {
+                    set_hscrollbar_policy: gtk::PolicyType::Never,
+                    connect_edge_reached[sender] => move |_, edge| {
+                        if edge == gtk::PositionType::Bottom {
+                            sender.input(GlobalSearchMsg::LoadMore);
+                        }
+                    },
+
+                    #[local_ref]
+                    results -> gtk::ListBox {
+                        add_css_class: "navigation-sidebar",
+                        set_selection_mode: gtk::SelectionMode::Single,
+                        connect_row_activated[sender] => move |_, row| {
+                            if let Ok(index) = usize::try_from(row.index()) {
+                                sender.input(GlobalSearchMsg::OpenResult(index));
+                            }
+                        },
+                    },
+                },
+
+                add_overlay = &adw::StatusPage {
+                    set_icon_name: Some("system-search-symbolic"),
+                    set_title: "No Results Found",
+                    set_description: Some("Try a different search"),
+                    add_css_class: "compact",
+                    #[watch]
+                    set_visible: model.is_empty(),
+                },
+
+                add_overlay = &adw::Spinner {
+                    #[watch]
+                    set_visible: model.is_loading(),
+                },
             },
         }
     }
@@ -113,6 +208,11 @@ impl SimpleComponent for GlobalSearch {
         root: Self::Root,
         sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
+        let tabs = adw::ToggleGroup::new();
+        for tab in SearchTab::ALL {
+            tabs.add(adw::Toggle::builder().label(tab.label()).build());
+        }
+
         let results = gtk::ListBox::new();
         let entries = Entries::default();
         row::set_headers(&results, &entries);
@@ -123,10 +223,13 @@ impl SimpleComponent for GlobalSearch {
             query: String::new(),
             search_id: 0,
             pending: 0,
+            tab: SearchTab::Chats,
             found_local: Vec::new(),
             found_server: Vec::new(),
             found_public: Vec::new(),
             found_contacts: Vec::new(),
+            hits: Vec::new(),
+            next_offset: String::new(),
             results: results.clone(),
             entries,
         };
@@ -149,6 +252,8 @@ impl SimpleComponent for GlobalSearch {
                     row.grab_focus();
                 }
             }
+            GlobalSearchMsg::SetTab(tab) => self.set_tab(tab, &sender),
+            GlobalSearchMsg::LoadMore => self.load_more(&sender),
             GlobalSearchMsg::Run(id) => self.run(id, &sender),
             GlobalSearchMsg::Found { id, kind, ids } => {
                 if id != self.search_id {
@@ -164,18 +269,42 @@ impl SimpleComponent for GlobalSearch {
                 }
                 self.fill();
             }
+            GlobalSearchMsg::Messages {
+                id,
+                messages,
+                next_offset,
+            } => {
+                if id != self.search_id {
+                    return;
+                }
+
+                self.pending = 0;
+                self.append_messages(messages, next_offset);
+            }
+            GlobalSearchMsg::MessagesFailed { id, error } => {
+                if id != self.search_id {
+                    return;
+                }
+
+                self.pending = 0;
+                let _ = sender.output(GlobalSearchOutput::Toast(error));
+            }
             GlobalSearchMsg::OpenResult(index) => self.open_result(index, &sender),
         }
     }
 }
 
 impl GlobalSearch {
+    fn has_rows(&self) -> bool {
+        !self.entries.borrow().is_empty() || !self.hits.is_empty()
+    }
+
     fn is_empty(&self) -> bool {
-        !self.query.is_empty() && self.pending == 0 && self.entries.borrow().is_empty()
+        !self.query.is_empty() && self.pending == 0 && !self.has_rows()
     }
 
     fn is_loading(&self) -> bool {
-        self.pending > 0 && self.entries.borrow().is_empty()
+        self.pending > 0 && !self.has_rows()
     }
 
     fn reset(&mut self) {
@@ -185,6 +314,8 @@ impl GlobalSearch {
         self.found_server.clear();
         self.found_public.clear();
         self.found_contacts.clear();
+        self.hits.clear();
+        self.next_offset.clear();
         self.entries.borrow_mut().clear();
         self.results.remove_all();
     }
@@ -202,11 +333,34 @@ impl GlobalSearch {
         glib::timeout_add_local_once(DEBOUNCE, move || sender.input(GlobalSearchMsg::Run(id)));
     }
 
+    /// A new tab runs the query again at once; the previous tab's answers are dropped.
+    fn set_tab(&mut self, tab: SearchTab, sender: &ComponentSender<Self>) {
+        if self.tab == tab {
+            return;
+        }
+
+        self.tab = tab;
+        self.reset();
+        if self.query.is_empty() {
+            return;
+        }
+
+        self.fill();
+        sender.input(GlobalSearchMsg::Run(self.search_id));
+    }
+
     fn run(&mut self, id: u64, sender: &ComponentSender<Self>) {
         if id != self.search_id || self.query.is_empty() {
             return;
         }
 
+        match self.tab.filter() {
+            Some(filter) => self.request_messages(id, filter, sender),
+            None => self.run_chats(id, sender),
+        }
+    }
+
+    fn run_chats(&mut self, id: u64, sender: &ComponentSender<Self>) {
         self.pending = SEARCH_REQUESTS;
         let query = self.query.clone();
         let spawn_request = |kind: Kind, request: Pin<Box<dyn Future<Output = Vec<i64>>>>| {
@@ -251,7 +405,75 @@ impl GlobalSearch {
         );
     }
 
+    /// One page of messages across all chats, from `next_offset`.
+    fn request_messages(
+        &mut self,
+        id: u64,
+        filter: SearchMessagesFilter,
+        sender: &ComponentSender<Self>,
+    ) {
+        self.pending = 1;
+        let query = self.query.clone();
+        let offset = self.next_offset.clone();
+        let sender = sender.clone();
+        relm4::spawn_local(async move {
+            let found = call(functions::search_messages(
+                None,
+                query,
+                offset,
+                SEARCH_LIMIT,
+                Some(filter),
+                None,
+                0,
+                0,
+                tdlib::client_id(),
+            ))
+            .await;
+            match found {
+                Ok(FoundMessages::FoundMessages(found)) => {
+                    sender.input(GlobalSearchMsg::Messages {
+                        id,
+                        messages: found.messages,
+                        next_offset: found.next_offset,
+                    })
+                }
+                Err(error) => sender.input(GlobalSearchMsg::MessagesFailed {
+                    id,
+                    error: error.to_string(),
+                }),
+            }
+        });
+    }
+
+    fn load_more(&mut self, sender: &ComponentSender<Self>) {
+        let Some(filter) = self.tab.filter() else {
+            return;
+        };
+        if self.pending > 0 || self.next_offset.is_empty() || self.query.is_empty() {
+            return;
+        }
+
+        let id = self.search_id;
+        self.request_messages(id, filter, sender);
+    }
+
+    fn append_messages(&mut self, messages: Vec<Message>, next_offset: String) {
+        let store = self.store.borrow();
+        for message in messages {
+            let Some(row) = row::message_row(&store, &message, &self.query) else {
+                continue;
+            };
+            self.results.append(&row);
+            self.hits.push(message);
+        }
+        self.next_offset = next_offset;
+    }
+
     fn fill(&mut self) {
+        if self.tab != SearchTab::Chats {
+            return;
+        }
+
         let store = self.store.borrow();
         let local = collect::local_matches(&store, &self.list, &self.query);
         let found = collect::collect(
@@ -277,6 +499,16 @@ impl GlobalSearch {
     }
 
     fn open_result(&self, index: usize, sender: &ComponentSender<Self>) {
+        if self.tab != SearchTab::Chats {
+            if let Some(message) = self.hits.get(index) {
+                let _ = sender.output(GlobalSearchOutput::OpenMessage {
+                    chat_id: message.chat_id,
+                    message_id: message.id,
+                });
+            }
+            return;
+        }
+
         let Some(&Found { id, is_user, .. }) = self.entries.borrow().get(index) else {
             return;
         };
@@ -303,5 +535,35 @@ impl GlobalSearch {
                 }
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn message_tabs_map_to_search_filters() {
+        assert!(SearchTab::Chats.filter().is_none());
+        assert!(matches!(
+            SearchTab::Messages.filter(),
+            Some(SearchMessagesFilter::Empty)
+        ));
+        assert!(matches!(
+            SearchTab::Media.filter(),
+            Some(SearchMessagesFilter::PhotoAndVideo)
+        ));
+        assert!(matches!(
+            SearchTab::Links.filter(),
+            Some(SearchMessagesFilter::Url)
+        ));
+        assert!(matches!(
+            SearchTab::Files.filter(),
+            Some(SearchMessagesFilter::Document)
+        ));
+        assert!(matches!(
+            SearchTab::Voice.filter(),
+            Some(SearchMessagesFilter::VoiceNote)
+        ));
     }
 }

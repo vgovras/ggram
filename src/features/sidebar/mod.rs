@@ -43,12 +43,14 @@ pub enum SidebarMsg {
     SetSearching(bool),
     Search(String),
     OpenFound(i64),
+    OpenMessage { chat_id: i64, message_id: i64 },
     Toast(String),
 }
 
 #[derive(Debug)]
 pub enum SidebarOutput {
     Open(i64),
+    OpenMessage { chat_id: i64, message_id: i64 },
     Restore(i64),
     Toast(String),
 }
@@ -157,6 +159,13 @@ impl SimpleComponent for Sidebar {
                 .launch(store)
                 .forward(sender.input_sender(), |output| match output {
                     GlobalSearchOutput::Open(chat_id) => SidebarMsg::OpenFound(chat_id),
+                    GlobalSearchOutput::OpenMessage {
+                        chat_id,
+                        message_id,
+                    } => SidebarMsg::OpenMessage {
+                        chat_id,
+                        message_id,
+                    },
                     GlobalSearchOutput::Toast(text) => SidebarMsg::Toast(text),
                 });
 
@@ -225,6 +234,15 @@ impl SimpleComponent for Sidebar {
                 self.search.emit(GlobalSearchMsg::Query(text));
             }
             SidebarMsg::OpenFound(chat_id) => self.chat_list.emit(ChatListMsg::OpenChat(chat_id)),
+            SidebarMsg::OpenMessage {
+                chat_id,
+                message_id,
+            } => {
+                let _ = sender.output(SidebarOutput::OpenMessage {
+                    chat_id,
+                    message_id,
+                });
+            }
             SidebarMsg::Toast(text) => {
                 let _ = sender.output(SidebarOutput::Toast(text));
             }

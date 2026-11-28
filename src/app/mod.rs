@@ -100,6 +100,11 @@ pub struct App {
 pub enum AppMsg {
     Td(Box<Update>),
     OpenChat(i64),
+    /// A message found by a global search: its chat opens and jumps to the message.
+    OpenMessage {
+        chat_id: i64,
+        message_id: i64,
+    },
     /// The startup chat: opened without leaving the list on narrow windows.
     RestoreChat(i64),
     ChatsLoaded,
@@ -188,6 +193,13 @@ impl Component for App {
             sender.input_sender(),
             |out| match out {
                 SidebarOutput::Open(chat_id) => AppMsg::OpenChat(chat_id),
+                SidebarOutput::OpenMessage {
+                    chat_id,
+                    message_id,
+                } => AppMsg::OpenMessage {
+                    chat_id,
+                    message_id,
+                },
                 SidebarOutput::Restore(chat_id) => AppMsg::RestoreChat(chat_id),
                 SidebarOutput::Toast(text) => AppMsg::Toast(text),
             },
@@ -246,12 +258,15 @@ impl Component for App {
     ) {
         match msg {
             AppMsg::Td(update) => self.route(*update, root, &sender),
-            AppMsg::OpenChat(chat_id) => {
-                self.open_chat(chat_id);
-                self.shows_chat = true;
-                if widgets.split_view.is_collapsed() {
-                    widgets.split_view.set_show_sidebar(false);
-                }
+            AppMsg::OpenChat(chat_id) => self.show_chat(chat_id, &widgets.split_view),
+            AppMsg::OpenMessage {
+                chat_id,
+                message_id,
+            } => {
+                self.show_chat(chat_id, &widgets.split_view);
+                self.chat_page.emit(ChatPageMsg::JumpTo(message_id));
+                // Selects the row. The list's `Open` that follows finds the chat open already.
+                self.sidebar.emit(SidebarMsg::Show(chat_id));
             }
             AppMsg::RestoreChat(chat_id) => self.open_chat(chat_id),
             AppMsg::ChatsLoaded => self.sidebar.emit(SidebarMsg::Loaded),
@@ -310,6 +325,15 @@ impl App {
             self.sidebar.emit(SidebarMsg::Changed(chat_id));
         }
         bench::start(window, sender.input_sender(), &chat_ids);
+    }
+
+    /// The narrow layout shows the chat instead of the list.
+    fn show_chat(&mut self, chat_id: i64, split_view: &adw::OverlaySplitView) {
+        self.open_chat(chat_id);
+        self.shows_chat = true;
+        if split_view.is_collapsed() {
+            split_view.set_show_sidebar(false);
+        }
     }
 
     /// A chat switch deletes a pending message (`ChatPage::close`), so its Undo toast goes too.
