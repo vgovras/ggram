@@ -24,7 +24,7 @@ pub mod fixtures;
 mod synthetic;
 
 use crate::app::AppMsg;
-use crate::td::Store;
+use crate::modules::store::Store;
 use synthetic::SyntheticHistory;
 
 const CHAT_COUNT: i64 = 100;
@@ -38,10 +38,6 @@ const HISTORY_PAGES: usize = 4;
 /// How long TDLib takes to answer a history request from its local database.
 pub const HISTORY_LATENCY: Duration = Duration::from_millis(15);
 
-#[expect(
-    dead_code,
-    reason = "called by HistorySource::Synthetic once chat_view uses it"
-)]
 pub fn simulate_history_latency() {
     std::thread::sleep(HISTORY_LATENCY);
 }

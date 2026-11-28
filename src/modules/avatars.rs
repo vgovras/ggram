@@ -7,9 +7,9 @@ use tdlib_rs::enums;
 use tdlib_rs::functions;
 use tdlib_rs::types::File;
 
+use crate::libs::tdlib;
 use crate::libs::tdlib::PRIORITY_PREFETCH;
 use crate::libs::textures::{self, TextureCache};
-use crate::td;
 
 /// The largest avatar is 96 px; twice that keeps it sharp on HiDPI screens.
 const DECODE_SIZE: (i32, i32) = (192, 192);
@@ -70,7 +70,7 @@ pub fn clear() {
 
 async fn download(file_id: i32) -> Option<String> {
     let result =
-        functions::download_file(file_id, PRIORITY_PREFETCH, 0, 0, true, td::client_id()).await;
+        functions::download_file(file_id, PRIORITY_PREFETCH, 0, 0, true, tdlib::client_id()).await;
     let Ok(enums::File::File(file)) = result else {
         return None;
     };

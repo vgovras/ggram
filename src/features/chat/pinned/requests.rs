@@ -2,7 +2,7 @@ use tdlib_rs::enums::{FoundChatMessages, SearchMessagesFilter};
 use tdlib_rs::functions;
 use tdlib_rs::types::{Error, Message};
 
-use crate::td;
+use crate::libs::tdlib;
 
 const PINNED_LIMIT: i32 = 100;
 
@@ -17,7 +17,7 @@ pub async fn load(chat_id: i64) -> Vec<Message> {
         0,
         PINNED_LIMIT,
         Some(SearchMessagesFilter::Pinned),
-        td::client_id(),
+        tdlib::client_id(),
     )
     .await;
 
@@ -28,13 +28,13 @@ pub async fn load(chat_id: i64) -> Vec<Message> {
 }
 
 pub async fn pin(chat_id: i64, message_id: i64) -> Result<(), Error> {
-    functions::pin_chat_message(chat_id, message_id, false, false, td::client_id()).await
+    functions::pin_chat_message(chat_id, message_id, false, false, tdlib::client_id()).await
 }
 
 pub async fn unpin(chat_id: i64, message_id: i64) -> Result<(), Error> {
-    functions::unpin_chat_message(chat_id, message_id, td::client_id()).await
+    functions::unpin_chat_message(chat_id, message_id, tdlib::client_id()).await
 }
 
 pub async fn unpin_all(chat_id: i64) -> Result<(), Error> {
-    functions::unpin_all_chat_messages(chat_id, td::client_id()).await
+    functions::unpin_all_chat_messages(chat_id, tdlib::client_id()).await
 }

@@ -576,4 +576,6 @@ Uncommitted on `feature/media-search-visual`; `make check` clean, 52 tests.
 | P3 one playback entry point (`media::open_stream`) | done |
 | D-S2 `features/sidebar/row_actions` | done |
 | D-C1 `features/chat/composer` (`ComposerState`, drafts, typing, attach, join) | done |
-| Next: D-S3 Sidebar container + `chat_list` move; D-C2…C5 pinned, history (+ `HistorySource`, C3 LRU), message_search, header → `ChatPage`; B1 `libs/tdlib` (`TdError`, `fire` / `call`), B2 `libs/format`, M8 `message_body`; media / forward / chat_info / auth moves; `app/` (router, notifications, last_chat, session); per-feature CSS; bench behind a cargo feature; final comment sweep | open |
+| B1 `libs/tdlib` (client id, receive loop), B-store `modules/store`, `modules/message_body` (`td.rs` removed) | done |
+| D-C `features/chat/mod.rs` `ChatPage` (`chat_view.rs` removed); history split into `paging`, `live`, `source` (`HistorySource`, P1), `menu` (`MESSAGE_ACTIONS`) as `impl ChatPage` blocks | done |
+| Next: `MessageHistory` as its own component (state still on `ChatPage`); C3 history LRU; M8 `MessageBody` enum; `media/content.rs` out of `history/row.rs`; bench behind a cargo feature; final comment sweep | open |

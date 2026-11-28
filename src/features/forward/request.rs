@@ -3,8 +3,8 @@ use std::fmt;
 use tdlib_rs::enums::Messages;
 use tdlib_rs::functions;
 
+use crate::libs::tdlib;
 use crate::libs::tdlib::{TdError, call};
-use crate::td;
 
 pub enum ForwardError {
     /// TDLib answers with `null` for a message it can't forward.
@@ -34,7 +34,7 @@ pub async fn forward_message(
         None,
         false,
         false,
-        td::client_id(),
+        tdlib::client_id(),
     ))
     .await
     .map_err(ForwardError::Td)?;

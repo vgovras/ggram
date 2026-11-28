@@ -11,8 +11,9 @@ use relm4::{ComponentParts, ComponentSender, SimpleComponent, adw, gtk};
 use tdlib_rs::enums::{self, ChatList};
 use tdlib_rs::functions;
 
+use crate::libs::tdlib;
 use crate::libs::tdlib::call;
-use crate::td::{self, SharedStore};
+use crate::modules::store::SharedStore;
 use collect::{Answers, Entries, Found};
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
@@ -216,7 +217,7 @@ impl GlobalSearch {
             });
         };
 
-        let client_id = td::client_id();
+        let client_id = tdlib::client_id();
         let q = query.clone();
         spawn_request(
             Kind::Local,
@@ -287,7 +288,13 @@ impl GlobalSearch {
 
         let sender = sender.clone();
         relm4::spawn(async move {
-            match call(functions::create_private_chat(id, false, td::client_id())).await {
+            match call(functions::create_private_chat(
+                id,
+                false,
+                tdlib::client_id(),
+            ))
+            .await
+            {
                 Ok(enums::Chat::Chat(chat)) => {
                     let _ = sender.output(GlobalSearchOutput::Open(chat.id));
                 }

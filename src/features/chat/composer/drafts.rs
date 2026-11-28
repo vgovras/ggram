@@ -4,7 +4,7 @@ use tdlib_rs::types::{
     DraftMessage, Error, FormattedText, InputMessageReplyToMessage, InputMessageText,
 };
 
-use crate::td;
+use crate::libs::tdlib;
 
 pub enum DraftChange {
     Clear,
@@ -75,7 +75,7 @@ pub fn restore_of(draft: DraftMessage) -> Option<Restore> {
 
 /// The text goes through the Markdown parser, so other Telegram clients see its formatting.
 pub async fn store_draft(chat_id: i64, change: DraftChange) -> Result<(), Error> {
-    let id = td::client_id();
+    let id = tdlib::client_id();
     let draft = match change {
         DraftChange::Clear => None,
         DraftChange::Set {
@@ -120,7 +120,7 @@ pub async fn parse_markdown(text: String, client_id: i32) -> FormattedText {
 
 pub async fn markdown_source(formatted: FormattedText) -> Result<String, Error> {
     let enums::FormattedText::FormattedText(markdown) =
-        functions::get_markdown_text(formatted, td::client_id()).await?;
+        functions::get_markdown_text(formatted, tdlib::client_id()).await?;
     Ok(markdown.text)
 }
 

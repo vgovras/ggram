@@ -3,7 +3,9 @@ use relm4::{RelmWidgetExt, gtk};
 
 use super::collect::{Entries, Found};
 use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
-use crate::td::{self, Store};
+use crate::modules::message_body;
+use crate::modules::store;
+use crate::modules::store::Store;
 
 pub fn row(store: &Store, found: Found) -> Option<gtk::ListBoxRow> {
     let data = if found.is_user {
@@ -14,7 +16,7 @@ pub fn row(store: &Store, found: Found) -> Option<gtk::ListBoxRow> {
             .and_then(|u| u.active_usernames.first())
             .map_or_else(|| "Contact".to_owned(), |name| format!("@{name}"));
         ChatTileData {
-            title: td::user_name(user),
+            title: store::user_name(user),
             subtitle: username,
             photo: user.profile_photo.as_ref().map(|p| p.small.clone()),
             special: None,
@@ -24,7 +26,7 @@ pub fn row(store: &Store, found: Found) -> Option<gtk::ListBoxRow> {
     } else {
         let chat = store.chats.get(&found.id)?;
         ChatTileData {
-            subtitle: td::snippet(&store.result_subtitle(chat)),
+            subtitle: message_body::snippet(&store.result_subtitle(chat)),
             ..ChatTileData::from_chat(store, chat, true)
         }
     };

@@ -1,9 +1,10 @@
 use relm4::gtk::gio;
 
 use super::row::MessageRow;
+use crate::features::chat::ChatPageMsg;
 use crate::features::chat::pinned;
 use crate::features::forward;
-use crate::libs::widgets::{MenuEntry, fill_menu};
+use crate::libs::widgets::{IdAction, MenuEntry, fill_menu};
 
 type EntryOf = fn(&MessageRow) -> Option<MenuEntry>;
 
@@ -46,3 +47,42 @@ fn pin(row: &MessageRow) -> Option<MenuEntry> {
 fn delete(row: &MessageRow) -> Option<MenuEntry> {
     item("Delete", "msg.delete", row)
 }
+
+pub(in crate::features::chat) const MESSAGE_ACTIONS: &[IdAction<ChatPageMsg>] = &[
+    IdAction {
+        name: "reply",
+        msg: ChatPageMsg::Reply,
+    },
+    IdAction {
+        name: "open-media",
+        msg: ChatPageMsg::OpenMedia,
+    },
+    IdAction {
+        name: "media-action",
+        msg: ChatPageMsg::MediaAction,
+    },
+    IdAction {
+        name: "forward",
+        msg: ChatPageMsg::Forward,
+    },
+    IdAction {
+        name: "pin",
+        msg: ChatPageMsg::Pin,
+    },
+    IdAction {
+        name: "unpin",
+        msg: ChatPageMsg::Unpin,
+    },
+    IdAction {
+        name: "edit",
+        msg: ChatPageMsg::Edit,
+    },
+    IdAction {
+        name: "copy",
+        msg: ChatPageMsg::Copy,
+    },
+    IdAction {
+        name: "delete",
+        msg: ChatPageMsg::Delete,
+    },
+];

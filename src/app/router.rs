@@ -3,7 +3,7 @@ use relm4::{ComponentController, ComponentSender, adw};
 use tdlib_rs::enums::{ConnectionState, Update};
 
 use super::App;
-use crate::chat_view::ChatViewMsg;
+use crate::features::chat::ChatPageMsg;
 use crate::features::media;
 use crate::features::sidebar::SidebarMsg;
 
@@ -25,7 +25,7 @@ impl App {
                 if !window.is_active() {
                     self.notify(&u.message);
                 }
-                self.chat_view.emit(ChatViewMsg::Td(Box::new(update)));
+                self.chat_page.emit(ChatPageMsg::Td(Box::new(update)));
             }
             Update::File(u) => media::downloads::file_updated(u.file),
             Update::MessageSendSucceeded(_)
@@ -33,14 +33,14 @@ impl App {
             | Update::MessageContent(_)
             | Update::MessageEdited(_)
             | Update::DeleteMessages(_) => {
-                self.chat_view.emit(ChatViewMsg::Td(Box::new(update)));
+                self.chat_page.emit(ChatPageMsg::Td(Box::new(update)));
             }
             _ => {
                 let Some(chat_id) = self.store.borrow_mut().apply(update) else {
                     return;
                 };
                 self.sidebar.emit(SidebarMsg::Changed(chat_id));
-                self.chat_view.emit(ChatViewMsg::ChatChanged(chat_id));
+                self.chat_page.emit(ChatPageMsg::ChatChanged(chat_id));
             }
         }
     }

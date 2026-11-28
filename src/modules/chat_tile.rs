@@ -7,7 +7,7 @@ use tdlib_rs::types::{Chat, File};
 
 use crate::modules::avatars;
 use crate::modules::identity::{Identity, Special};
-use crate::td::Store;
+use crate::modules::store::Store;
 
 #[derive(Clone, Copy)]
 pub struct TileLayout {
@@ -34,7 +34,7 @@ impl ChatTileData {
         Self {
             title: store.display_title(chat),
             subtitle: String::new(),
-            photo: crate::td::chat_photo(chat).cloned(),
+            photo: crate::modules::store::chat_photo(chat).cloned(),
             special: store.special(chat),
             identity: store.identity(chat, in_list),
             is_online: store.is_online(chat),

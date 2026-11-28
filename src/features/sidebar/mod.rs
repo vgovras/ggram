@@ -10,7 +10,7 @@ use relm4::{
 };
 use tdlib_rs::enums::ChatList as TdChatList;
 
-use crate::td::SharedStore;
+use crate::modules::store::SharedStore;
 use chat_list::{ChatList, ChatListMsg, ChatListOutput};
 use global_search::{GlobalSearch, GlobalSearchMsg, GlobalSearchOutput};
 

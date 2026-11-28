@@ -1,7 +1,9 @@
 use std::fmt;
 use std::future::Future;
+use std::sync::atomic::{AtomicI32, Ordering};
 
 use relm4::gtk::glib;
+use tdlib_rs::enums::Update;
 
 /// TDLib treats a mute longer than 366 days as "forever".
 pub const MUTE_FOREVER_S: i32 = i32::MAX;
@@ -74,6 +76,39 @@ where
     E: Into<TdError> + Send + 'static,
 {
     glib::spawn_future(run(request));
+}
+
+static CLIENT_ID: AtomicI32 = AtomicI32::new(-1);
+
+pub fn client_id() -> i32 {
+    CLIENT_ID.load(Ordering::Relaxed)
+}
+
+/// Creates a TDLib client and sends the first request, which starts its update stream.
+pub fn create_client() {
+    let id = tdlib_rs::create_client();
+    CLIENT_ID.store(id, Ordering::Relaxed);
+
+    relm4::spawn(async move {
+        let _ = tdlib_rs::functions::set_log_verbosity_level(1, id).await;
+    });
+}
+
+/// Runs `tdlib_rs::receive` on its own thread. It also resolves pending request futures.
+pub fn spawn_receiver(on_update: impl Fn(Update) + Send + 'static) {
+    std::thread::spawn(move || {
+        loop {
+            let Some((update, id)) = tdlib_rs::receive() else {
+                continue;
+            };
+
+            if id != client_id() {
+                continue;
+            }
+
+            on_update(update);
+        }
+    });
 }
 
 #[cfg(test)]

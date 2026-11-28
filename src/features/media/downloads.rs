@@ -6,8 +6,8 @@ use tdlib_rs::enums;
 use tdlib_rs::functions;
 use tdlib_rs::types::File;
 
+use crate::libs::tdlib;
 use crate::libs::tdlib::{PRIORITY_PREFETCH, PRIORITY_USER, fire};
-use crate::td;
 
 type Watcher = Rc<dyn Fn(&File)>;
 
@@ -82,7 +82,7 @@ impl Drop for Watch {
         fire(functions::cancel_download_file(
             file_id,
             true,
-            td::client_id(),
+            tdlib::client_id(),
         ));
     }
 }
@@ -111,14 +111,18 @@ pub fn download(file: &File) {
         0,
         0,
         false,
-        td::client_id(),
+        tdlib::client_id(),
     ));
 }
 
 pub fn cancel(file: &File) {
     let id = file.id;
     REQUESTED.with_borrow_mut(|requested| requested.remove(&id));
-    fire(functions::cancel_download_file(id, false, td::client_id()));
+    fire(functions::cancel_download_file(
+        id,
+        false,
+        tdlib::client_id(),
+    ));
 }
 
 pub fn clear() {
@@ -129,7 +133,7 @@ pub fn clear() {
 
 pub(super) async fn download_now(file_id: i32) -> Option<String> {
     let result =
-        functions::download_file(file_id, PRIORITY_PREFETCH, 0, 0, true, td::client_id()).await;
+        functions::download_file(file_id, PRIORITY_PREFETCH, 0, 0, true, tdlib::client_id()).await;
     let Ok(enums::File::File(file)) = result else {
         return None;
     };

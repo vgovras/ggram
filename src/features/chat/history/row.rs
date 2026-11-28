@@ -15,8 +15,8 @@ use crate::features::media::downloads::{self, Watch};
 use crate::features::media::{self, Media, MediaKind, MediaState};
 use crate::libs::format;
 use crate::libs::widgets::add_context_menu;
+use crate::modules::message_body;
 use crate::modules::{avatars, markup};
-use crate::td;
 
 /// Messages from one sender closer together than this form one visual group.
 const GROUP_GAP_SECONDS: i32 = 300;
@@ -89,10 +89,10 @@ pub struct Reply {
 
 impl MessageRow {
     pub fn set_content(&mut self, content: &MessageContent) {
-        self.summary = td::message_text(content);
+        self.summary = message_body::message_text(content);
         self.media = media::media_of(content);
         if self.media.is_some() {
-            let caption = td::caption_of(content);
+            let caption = message_body::caption_of(content);
             self.markup = caption.map(markup::formatted).unwrap_or_default();
             self.plain = caption.map(|c| c.text.clone()).unwrap_or_default();
             self.formatted = None;

@@ -1,7 +1,8 @@
 use tdlib_rs::functions;
 use tdlib_rs::types::Error;
 
-use crate::td::{self, Store};
+use crate::libs::tdlib;
+use crate::modules::store::Store;
 
 /// `Some(is_channel)` while the chat is a public channel or group the user hasn't joined.
 pub fn can_join(store: &Store, chat_id: Option<i64>) -> Option<bool> {
@@ -9,5 +10,5 @@ pub fn can_join(store: &Store, chat_id: Option<i64>) -> Option<bool> {
 }
 
 pub async fn join(chat_id: i64) -> Result<(), Error> {
-    functions::join_chat(chat_id, td::client_id()).await
+    functions::join_chat(chat_id, tdlib::client_id()).await
 }

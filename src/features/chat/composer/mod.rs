@@ -16,7 +16,9 @@ use tdlib_rs::enums::InputMessageContent;
 use tdlib_rs::functions;
 use tdlib_rs::types::{Error, FormattedText, InputMessageText, Message};
 
-use crate::td::{self, SharedStore};
+use crate::libs::tdlib;
+use crate::modules::message_body;
+use crate::modules::store::SharedStore;
 use drafts::{DraftChange, DraftState, draft_change, markdown_source, parse_markdown, reply_to};
 use state::{ComposeTarget, ComposerState, Event};
 use typing::Typing;
@@ -342,7 +344,7 @@ impl Component for Composer {
                 self.set_state(Event::Reply(ComposeTarget {
                     message_id,
                     title: format!("Reply to {author}"),
-                    text: td::snippet(&summary),
+                    text: message_body::snippet(&summary),
                 }));
                 widgets.composer_view.grab_focus();
             }
@@ -507,7 +509,7 @@ impl Composer {
             }));
             sender.oneshot_command(async move {
                 let replied =
-                    match functions::get_message(chat_id, message_id, td::client_id()).await {
+                    match functions::get_message(chat_id, message_id, tdlib::client_id()).await {
                         Ok(tdlib_rs::enums::Message::Message(replied)) => Some(Box::new(replied)),
                         Err(_) => None,
                     };
@@ -530,7 +532,7 @@ impl Composer {
         self.set_state(Event::ReplyLoaded(ComposeTarget {
             message_id,
             title: format!("Reply to {author}"),
-            text: td::snippet(&td::message_text(&replied.content)),
+            text: message_body::snippet(&message_body::message_text(&replied.content)),
         }));
     }
 
@@ -556,7 +558,7 @@ impl Composer {
         self.set_state(Event::Edit(ComposeTarget {
             message_id,
             title: "Edit Message".into(),
-            text: td::snippet(plain),
+            text: message_body::snippet(plain),
         }));
 
         sender.oneshot_command(async move {
@@ -590,7 +592,7 @@ impl Composer {
         self.set_state(Event::Sent);
 
         run(sender, async move {
-            let id = td::client_id();
+            let id = tdlib::client_id();
             let content = text_content(parse_markdown(text, id).await);
 
             match state {
@@ -629,7 +631,7 @@ impl Composer {
             self.set_state(Event::Sent);
         }
         run(sender, async move {
-            functions::send_message(chat_id, None, reply, None, content, td::client_id())
+            functions::send_message(chat_id, None, reply, None, content, tdlib::client_id())
                 .await
                 .map(drop)
         });

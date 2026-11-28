@@ -4,7 +4,8 @@ use relm4::gtk::{gio, glib};
 use tdlib_rs::types::Message;
 
 use super::{App, AppMsg};
-use crate::td;
+use crate::modules::message_body;
+use crate::modules::store;
 
 impl App {
     /// One per chat: its id replaces the previous notification.
@@ -13,14 +14,14 @@ impl App {
         let Some(chat) = store.chats.get(&message.chat_id) else {
             return;
         };
-        let is_muted = td::is_muted(chat);
+        let is_muted = store::is_muted(chat);
 
-        if message.is_outgoing || is_muted || td::main_list_order(chat) == 0 {
+        if message.is_outgoing || is_muted || store::main_list_order(chat) == 0 {
             return;
         }
 
-        let text = td::message_text(&message.content);
-        let body = if td::is_group(chat) {
+        let text = message_body::message_text(&message.content);
+        let body = if store::is_group(chat) {
             format!("{}: {text}", store.sender_name(&message.sender_id))
         } else {
             text

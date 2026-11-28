@@ -11,7 +11,8 @@ use relm4::{adw, gtk};
 
 use crate::libs::widgets::MenuEntry;
 use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
-use crate::td::{self, Store};
+use crate::modules::store;
+use crate::modules::store::Store;
 
 const DIALOG_WIDTH: i32 = 360;
 const DIALOG_HEIGHT: i32 = 480;
@@ -56,9 +57,9 @@ pub fn present(parent: &impl IsA<gtk::Widget>, store: &Store, on_pick: impl Fn(i
     let mut chats: Vec<_> = store
         .chats
         .values()
-        .filter(|chat| td::main_list_order(chat) != 0 && store.can_send(chat))
+        .filter(|chat| store::main_list_order(chat) != 0 && store.can_send(chat))
         .collect();
-    chats.sort_by_key(|chat| Reverse(td::main_list_order(chat)));
+    chats.sort_by_key(|chat| Reverse(store::main_list_order(chat)));
 
     let query = Rc::new(RefCell::new(String::new()));
     let filter_query = query.clone();

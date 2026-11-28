@@ -4,7 +4,8 @@ use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 
 use crate::features::chat_info;
 use crate::modules::avatars;
-use crate::td::{self, SharedStore};
+use crate::modules::store;
+use crate::modules::store::SharedStore;
 
 pub struct Header {
     store: SharedStore,
@@ -190,7 +191,7 @@ impl Header {
             .chat_activity(chat)
             .unwrap_or_else(|| store.chat_subtitle(chat));
         let sender = sender.clone();
-        self.avatar = td::chat_photo(chat)
+        self.avatar = store::chat_photo(chat)
             .and_then(|file| avatars::get(file, move || sender.input(HeaderMsg::ChatChanged)));
     }
 

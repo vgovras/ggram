@@ -4,7 +4,8 @@ use std::rc::Rc;
 
 use tdlib_rs::enums::ChatList as TdChatList;
 
-use crate::td::{self, Store};
+use crate::modules::store;
+use crate::modules::store::Store;
 
 const SECTION_LIMIT: usize = 50;
 
@@ -24,11 +25,11 @@ pub fn local_matches(store: &Store, list: &TdChatList, query: &str) -> Vec<i64> 
         .chats
         .values()
         .filter(|chat| {
-            td::list_order(chat, list) != 0
+            store::list_order(chat, list) != 0
                 && store.display_title(chat).to_lowercase().contains(&query)
         })
         .collect();
-    local.sort_by_key(|chat| std::cmp::Reverse(td::list_order(chat, list)));
+    local.sort_by_key(|chat| std::cmp::Reverse(store::list_order(chat, list)));
     local.iter().map(|chat| chat.id).collect()
 }
 

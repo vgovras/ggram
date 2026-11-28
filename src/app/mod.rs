@@ -11,11 +11,12 @@ use relm4::{
 use tdlib_rs::enums::{AuthorizationState, Update};
 
 use crate::bench;
-use crate::chat_view::{ChatView, ChatViewMsg, ChatViewOutput};
 use crate::features::auth::{AuthMsg, AuthOutput, AuthPage};
+use crate::features::chat::{ChatPage, ChatPageMsg, ChatPageOutput};
 use crate::features::sidebar::{SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
+use crate::libs::tdlib;
 use crate::libs::tdlib::{fire, run};
-use crate::td::{self, SharedStore};
+use crate::modules::store::SharedStore;
 
 const SIDEBAR_WIDTH: f64 = 320.0;
 const COLLAPSED_SIDEBAR_MAX_WIDTH: f64 = 10_000.0;
@@ -83,7 +84,7 @@ pub struct App {
     store: SharedStore,
     auth: Controller<AuthPage>,
     sidebar: Controller<Sidebar>,
-    chat_view: Controller<ChatView>,
+    chat_page: Controller<ChatPage>,
     is_ready: bool,
     /// Quit requested: the next `Closed` ends the app instead of starting a new client.
     is_quitting: bool,
@@ -147,7 +148,7 @@ impl Component for App {
                         // Swiping the list away would only reveal an empty chat pane.
                         set_enable_hide_gesture: false,
                         set_sidebar: Some(model.sidebar.widget()),
-                        set_content: Some(model.chat_view.widget()),
+                        set_content: Some(model.chat_page.widget()),
                         // Pinned, the list stays up when the window collapses; unpinned,
                         // collapsing shows the open chat. Neither case animates.
                         #[watch]
@@ -186,12 +187,12 @@ impl Component for App {
                 SidebarOutput::Toast(text) => AppMsg::Toast(text),
             },
         );
-        let chat_view = ChatView::builder().launch(store.clone()).forward(
+        let chat_page = ChatPage::builder().launch(store.clone()).forward(
             sender.input_sender(),
             |out| match out {
-                ChatViewOutput::Toast(text) => AppMsg::Toast(text),
-                ChatViewOutput::Back => AppMsg::CloseChat,
-                ChatViewOutput::DraftSaved => AppMsg::DraftSaved,
+                ChatPageOutput::Toast(text) => AppMsg::Toast(text),
+                ChatPageOutput::Back => AppMsg::CloseChat,
+                ChatPageOutput::DraftSaved => AppMsg::DraftSaved,
             },
         );
 
@@ -199,7 +200,7 @@ impl Component for App {
             store,
             auth,
             sidebar,
-            chat_view,
+            chat_page,
             // The benchmark has no login: its synthetic chats show at once.
             is_ready: bench::is_enabled(),
             is_quitting: false,
@@ -222,8 +223,8 @@ impl Component for App {
         }
 
         let input = sender.input_sender().clone();
-        td::spawn_receiver(move |update| input.emit(AppMsg::Td(Box::new(update))));
-        td::create_client();
+        tdlib::spawn_receiver(move |update| input.emit(AppMsg::Td(Box::new(update))));
+        tdlib::create_client();
 
         ComponentParts { model, widgets }
     }
@@ -251,13 +252,13 @@ impl Component for App {
                 self.sidebar.emit(SidebarMsg::Show(chat_id));
             }
             AppMsg::CloseChat => {
-                self.chat_view.emit(ChatViewMsg::Close);
+                self.chat_page.emit(ChatPageMsg::Close);
                 self.sidebar.emit(SidebarMsg::Unselect);
                 self.shows_chat = false;
                 widgets.split_view.set_show_sidebar(true);
             }
             AppMsg::Collapsed(is_collapsed) => {
-                self.chat_view.emit(ChatViewMsg::SetCollapsed(is_collapsed));
+                self.chat_page.emit(ChatPageMsg::SetCollapsed(is_collapsed));
             }
             AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
             AppMsg::Search => self.sidebar.emit(SidebarMsg::SetSearching(true)),
@@ -267,7 +268,7 @@ impl Component for App {
             AppMsg::ShowShortcuts => shortcuts_dialog().present(Some(root)),
             AppMsg::ShowAbout => about_dialog().present(Some(root)),
             AppMsg::LogOut => {
-                fire(tdlib_rs::functions::log_out(td::client_id()));
+                fire(tdlib_rs::functions::log_out(tdlib::client_id()));
             }
             AppMsg::Quit => self.quit(),
         }
@@ -286,7 +287,7 @@ impl App {
         }
 
         self.is_quitting = true;
-        self.chat_view.emit(ChatViewMsg::FlushDraft);
+        self.chat_page.emit(ChatPageMsg::FlushDraft);
         glib::timeout_add_local_once(QUIT_TIMEOUT, || relm4::main_application().quit());
     }
 
@@ -299,7 +300,7 @@ impl App {
     }
 
     fn open_chat(&self, chat_id: i64) {
-        self.chat_view.emit(ChatViewMsg::Open(chat_id));
+        self.chat_page.emit(ChatPageMsg::Open(chat_id));
         last_chat::save(chat_id);
         relm4::main_application().withdraw_notification(&chat_id.to_string());
     }
@@ -326,7 +327,7 @@ impl App {
 }
 
 fn close_client() {
-    fire(tdlib_rs::functions::close(td::client_id()));
+    fire(tdlib_rs::functions::close(tdlib::client_id()));
 }
 
 fn load_main_chat_list(sender: &ComponentSender<App>) {
@@ -336,7 +337,7 @@ fn load_main_chat_list(sender: &ComponentSender<App>) {
         run(tdlib_rs::functions::load_chats(
             chat_list,
             100,
-            td::client_id(),
+            tdlib::client_id(),
         ))
         .await;
         sender.input(AppMsg::ChatsLoaded);

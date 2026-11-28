@@ -5,7 +5,8 @@ use std::rc::Rc;
 use crate::libs::tdlib::TdError;
 use crate::libs::widgets::{IdAction, MenuEntry, fill_menu, id_actions};
 use crate::modules::chats;
-use crate::td::{self, SharedStore};
+use crate::modules::store;
+use crate::modules::store::SharedStore;
 use relm4::gtk::gio;
 use tdlib_rs::enums::ChatList;
 
@@ -102,7 +103,7 @@ fn run(
             let Some(chat) = store.chats.get(&chat_id) else {
                 return;
             };
-            let is_pinned = td::is_pinned(chat, list);
+            let is_pinned = store::is_pinned(chat, list);
             spawn(
                 chats::set_pinned(list.clone(), chat_id, !is_pinned),
                 on_error,
@@ -114,7 +115,7 @@ fn run(
             };
             let settings = chat.notification_settings.clone();
             spawn(
-                chats::set_muted(chat_id, settings, !td::is_muted(chat)),
+                chats::set_muted(chat_id, settings, !store::is_muted(chat)),
                 on_error,
             );
         }
@@ -149,7 +150,7 @@ fn run(
             let Some(chat) = store.chats.get(&chat_id) else {
                 return;
             };
-            let is_archived = td::list_order(chat, &ChatList::Archive) != 0;
+            let is_archived = store::list_order(chat, &ChatList::Archive) != 0;
             spawn(chats::set_archived(chat_id, !is_archived), on_error);
         }
     }

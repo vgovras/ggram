@@ -14,7 +14,8 @@ use tdlib_rs::types::{Error, Message};
 use crate::libs::widgets::{
     MenuEntry, PlainAction, add_context_menu, confirm, fill_menu, plain_actions,
 };
-use crate::td::{self, SharedStore};
+use crate::modules::message_body;
+use crate::modules::store::SharedStore;
 use geometry::{LINE_HEIGHT, LINE_WIDTH, draw_line, next_pinned_index, pinned_title};
 
 pub struct PinnedBar {
@@ -346,7 +347,12 @@ impl PinnedBar {
         let current_id = self.messages.get(self.index).map(|(id, _)| *id);
         self.messages = messages
             .iter()
-            .map(|m| (m.id, td::snippet(&td::message_text(&m.content))))
+            .map(|m| {
+                (
+                    m.id,
+                    message_body::snippet(&message_body::message_text(&m.content)),
+                )
+            })
             .collect();
         self.index = current_id
             .and_then(|id| {

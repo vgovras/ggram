@@ -1,8 +1,8 @@
 use tdlib_rs::enums::PhoneNumberInfo;
 use tdlib_rs::functions;
 
+use crate::libs::tdlib;
 use crate::libs::tdlib::call;
-use crate::td;
 
 pub struct NumberInfo {
     pub country_code: Option<String>,
@@ -13,7 +13,7 @@ pub struct NumberInfo {
 pub async fn info(prefix: &str) -> Option<NumberInfo> {
     let PhoneNumberInfo::PhoneNumberInfo(info) = call(functions::get_phone_number_info(
         prefix.to_owned(),
-        td::client_id(),
+        tdlib::client_id(),
     ))
     .await
     .ok()?;

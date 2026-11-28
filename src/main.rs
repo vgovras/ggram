@@ -1,10 +1,8 @@
 mod app;
 mod bench;
-mod chat_view;
 mod features;
 mod libs;
 mod modules;
-mod td;
 
 use relm4::gtk::{gdk, glib};
 

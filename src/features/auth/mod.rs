@@ -10,9 +10,9 @@ use tdlib_rs::enums::{self, AuthorizationState};
 use tdlib_rs::functions;
 use tdlib_rs::types::CountryInfo;
 
+use crate::libs::tdlib;
 use crate::libs::tdlib::TdError;
 use crate::modules::phone;
-use crate::td;
 use countries::{country_label, digits};
 use qr::render_qr;
 
@@ -234,7 +234,7 @@ impl Component for AuthPage {
         let countries_sender = sender.clone();
         relm4::spawn(async move {
             if let Ok(enums::Countries::Countries(list)) =
-                functions::get_countries(td::client_id()).await
+                functions::get_countries(tdlib::client_id()).await
             {
                 countries_sender.input(AuthMsg::Countries(list.countries));
             }
@@ -388,7 +388,7 @@ impl AuthPage {
         }
 
         let step = self.step;
-        let id = td::client_id();
+        let id = tdlib::client_id();
         self.is_busy = true;
 
         sender.oneshot_command(async move {
@@ -406,7 +406,7 @@ impl AuthPage {
     /// like Unigram, log out, and the new client starts at the phone step.
     fn switch_method(&mut self, sender: &ComponentSender<Self>) {
         let is_qr = self.step == Step::Qr;
-        let id = td::client_id();
+        let id = tdlib::client_id();
         self.is_busy = true;
 
         sender.oneshot_command(async move {
@@ -422,7 +422,7 @@ impl AuthPage {
 
 fn send_tdlib_parameters(sender: &ComponentSender<AuthPage>) {
     let database = gtk::glib::user_data_dir().join("ggram");
-    let id = td::client_id();
+    let id = tdlib::client_id();
 
     sender.oneshot_command(async move {
         let result = functions::set_tdlib_parameters(

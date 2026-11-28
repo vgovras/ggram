@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use tdlib_rs::enums::ChatAction;
 use tdlib_rs::functions;
 
-use crate::td;
+use crate::libs::tdlib;
 
 /// TDLib expects a repeated "typing" action while the user keeps typing.
 const TYPING_REPEAT: Duration = Duration::from_secs(5);
@@ -61,7 +61,7 @@ fn typing_action(
 
 fn send(chat_id: i64, action: Option<ChatAction>) {
     relm4::spawn(async move {
-        let _ = functions::send_chat_action(chat_id, None, action, td::client_id()).await;
+        let _ = functions::send_chat_action(chat_id, None, action, tdlib::client_id()).await;
     });
 }
 

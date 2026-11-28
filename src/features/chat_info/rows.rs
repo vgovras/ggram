@@ -7,14 +7,15 @@ use tdlib_rs::enums::{self, ChatType};
 use tdlib_rs::functions;
 use tdlib_rs::types::Chat;
 
+use crate::libs::tdlib;
 use crate::libs::tdlib::fire;
+use crate::modules::store;
 use crate::modules::{chats, phone};
-use crate::td;
 
 pub(super) fn notifications_row(chat: &Chat) -> adw::SwitchRow {
     let row = adw::SwitchRow::builder()
         .title("Notifications")
-        .active(!td::is_muted(chat))
+        .active(!store::is_muted(chat))
         .build();
     let (chat_id, settings) = (chat.id, chat.notification_settings.clone());
     row.connect_active_notify(move |row| {
@@ -56,7 +57,7 @@ pub(super) fn copy_row(
 pub(super) type AboutRequest = Pin<Box<dyn Future<Output = Option<String>>>>;
 
 pub(super) fn about_request(chat_type: &ChatType) -> Option<(&'static str, AboutRequest)> {
-    let client_id = td::client_id();
+    let client_id = tdlib::client_id();
 
     match *chat_type {
         ChatType::Private(ref t) => {

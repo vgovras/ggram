@@ -8,7 +8,9 @@ use tdlib_rs::functions;
 use tdlib_rs::types::Message;
 
 use crate::libs::format;
-use crate::td::{self, SharedStore};
+use crate::libs::tdlib;
+use crate::modules::message_body;
+use crate::modules::store::SharedStore;
 use row::SearchResultRow;
 
 const SEARCH_LIMIT: i32 = 50;
@@ -207,7 +209,7 @@ impl ChatSearch {
                 0,
                 SEARCH_LIMIT,
                 None,
-                td::client_id(),
+                tdlib::client_id(),
             )
             .await;
             match result {
@@ -232,7 +234,7 @@ impl ChatSearch {
                     format::format_day(message.date),
                     format::format_time(message.date)
                 ),
-                text: td::snippet(&td::message_text(&message.content)),
+                text: message_body::snippet(&message_body::message_text(&message.content)),
             })
             .collect();
         drop(store);

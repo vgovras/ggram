@@ -15,9 +15,12 @@ use tdlib_rs::functions;
 use super::SelectDirection;
 use super::row_actions::{ShownList, row_actions};
 use crate::libs::format::format_date;
+use crate::libs::tdlib;
 use crate::libs::tdlib::{TdError, call};
 use crate::modules::chat_tile::ChatTileData;
-use crate::td::{self, SharedStore};
+use crate::modules::message_body;
+use crate::modules::store;
+use crate::modules::store::SharedStore;
 use row::ChatRow;
 
 const CHATS_PAGE_SIZE: i32 = 50;
@@ -300,7 +303,7 @@ impl ChatList {
             let result = call(functions::load_chats(
                 Some(list.clone()),
                 CHATS_PAGE_SIZE,
-                td::client_id(),
+                tdlib::client_id(),
             ))
             .await;
             let has_all_chats = result == Err(TdError::NotFound);
@@ -330,7 +333,7 @@ impl ChatList {
         let store = self.store.borrow();
         let chat = store.chats.get(&chat_id)?;
         let list = self.shown_list();
-        let order = td::list_order(chat, &list);
+        let order = store::list_order(chat, &list);
 
         if order == 0 {
             return None;
@@ -338,18 +341,19 @@ impl ChatList {
 
         let last_message = chat.last_message.as_ref();
         let activity = store.chat_activity(chat);
-        let draft = td::draft_text(chat).filter(|_| activity.is_none());
+        let draft = store::draft_text(chat).filter(|_| activity.is_none());
         let (preview_author, preview, date) = match draft {
             Some((text, date)) => (
                 Some("Draft".to_owned()),
-                Some(td::snippet(text)),
+                Some(message_body::snippet(text)),
                 format_date(date),
             ),
             None => (
                 last_message.and_then(|m| store.preview_author(chat, m)),
-                last_message.map(|m| td::snippet(&td::message_text(&m.content))),
                 last_message
-                    .map(|m| format!("{} {}", td::receipt(chat, m), format_date(m.date)))
+                    .map(|m| message_body::snippet(&message_body::message_text(&m.content))),
+                last_message
+                    .map(|m| format!("{} {}", message_body::receipt(chat, m), format_date(m.date)))
                     .unwrap_or_default(),
             ),
         };
@@ -369,9 +373,9 @@ impl ChatList {
             preview_author,
             date: date.trim().to_owned(),
             unread_count: chat.unread_count,
-            is_muted: td::is_muted(chat),
-            is_pinned: td::is_pinned(chat, &list),
-            is_archived: td::list_order(chat, &TdChatList::Archive) != 0,
+            is_muted: store::is_muted(chat),
+            is_pinned: store::is_pinned(chat, &list),
+            is_archived: store::list_order(chat, &TdChatList::Archive) != 0,
             is_marked_unread: chat.is_marked_as_unread,
         })
     }

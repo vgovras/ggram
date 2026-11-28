@@ -6,12 +6,12 @@ use relm4::gtk::glib;
 use tdlib_rs::enums::{MessageContent, TextEntityType};
 use tdlib_rs::types::{FormattedText, TextEntity};
 
-use crate::td;
+use crate::modules::message_body;
 
 pub fn content(content: &MessageContent) -> String {
     match content {
         MessageContent::MessageText(m) => formatted(&m.text),
-        other => glib::markup_escape_text(&td::message_text(other)).into(),
+        other => glib::markup_escape_text(&message_body::message_text(other)).into(),
     }
 }
 

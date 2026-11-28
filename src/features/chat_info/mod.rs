@@ -7,7 +7,7 @@ use tdlib_rs::types::Chat;
 
 use crate::modules::chat_tile::IdentityBadge;
 use crate::modules::identity::Special;
-use crate::td::Store;
+use crate::modules::store::Store;
 use rows::{about_request, copy_row, notifications_row, spawn_phone_format};
 
 /// Shows the dialog at once; the bio or description row appears when TDLib answers.
