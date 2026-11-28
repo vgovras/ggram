@@ -42,6 +42,7 @@ impl MessageHistory {
         mut rows: Vec<MessageRow>,
         sender: &ComponentSender<Self>,
     ) {
+        self.refresh_senders(&mut rows);
         group_rows(&mut rows, None, None);
         splice_rows(&self.messages, 0, 0, rows);
         self.refresh_receipts();

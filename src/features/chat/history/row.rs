@@ -7,7 +7,7 @@ use relm4::adw::prelude::*;
 use relm4::gtk::{gio, glib};
 use relm4::typed_view::list::RelmListItem;
 use relm4::{adw, gtk};
-use tdlib_rs::enums::MessageContent;
+use tdlib_rs::enums::{MessageContent, MessageSender};
 use tdlib_rs::types::{File, FormattedText};
 
 use super::menu::fill_message_menu;
@@ -38,6 +38,7 @@ pub struct MessageRow {
     pub id: i64,
     pub is_outgoing: bool,
     pub sender_key: i64,
+    pub sender: MessageSender,
     /// Sender name, or "You".
     pub author: String,
     /// Group chats show the author's name and avatar next to incoming bubbles.

@@ -143,6 +143,7 @@ pub enum HistoryCmd {
         messages: Vec<Message>,
     },
     ReplyLoaded {
+        chat_id: i64,
         message_id: i64,
         replied: Box<Message>,
     },
@@ -369,9 +370,10 @@ impl Component for MessageHistory {
                 messages,
             } => self.merge_around(chat_id, generation, messages, &sender),
             HistoryCmd::ReplyLoaded {
+                chat_id,
                 message_id,
                 replied,
-            } => self.set_reply(message_id, &replied),
+            } => self.set_reply(chat_id, message_id, &replied),
             HistoryCmd::Notice(text) => {
                 let _ = sender.output(HistoryOutput::Toast(text));
             }

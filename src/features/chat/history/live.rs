@@ -87,7 +87,10 @@ impl MessageHistory {
         self.regroup(position);
     }
 
-    pub(super) fn set_reply(&mut self, message_id: i64, replied: &Message) {
+    pub(super) fn set_reply(&mut self, chat_id: i64, message_id: i64, replied: &Message) {
+        if self.chat_id != Some(chat_id) {
+            return;
+        }
         let reply = Reply {
             author: self.store.borrow().message_author(replied),
             text: message_body::snippet(&message_body::message_text(&replied.content)),
@@ -120,6 +123,7 @@ impl MessageHistory {
             id: message.id,
             is_outgoing: message.is_outgoing,
             sender_key: message_body::sender_key(&message.sender_id),
+            sender: message.sender_id.clone(),
             author: store.message_author(message),
             shows_author,
             reply,
@@ -175,6 +179,7 @@ impl MessageHistory {
         sender.oneshot_command(async move {
             match functions::get_replied_message(chat_id, message_id, tdlib::client_id()).await {
                 Ok(enums::Message::Message(replied)) => HistoryCmd::ReplyLoaded {
+                    chat_id,
                     message_id,
                     replied: Box::new(replied),
                 },
@@ -235,6 +240,21 @@ impl MessageHistory {
 
         if row.regroup(previous.as_ref(), next.as_ref()) {
             self.set_row(position, row);
+        }
+    }
+
+    /// Names, photos and colors of cached rows as the store has them now: users and chats
+    /// change while the chat is closed.
+    pub(super) fn refresh_senders(&self, rows: &mut [MessageRow]) {
+        let store = self.store.borrow();
+        for row in rows {
+            if !row.is_outgoing {
+                row.author = store.sender_name(&row.sender);
+            }
+            if row.shows_author {
+                row.photo = store.sender_photo(&row.sender).cloned();
+            }
+            row.accent = store.sender_accent(&row.sender);
         }
     }
 
