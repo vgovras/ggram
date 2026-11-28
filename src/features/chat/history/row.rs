@@ -85,6 +85,8 @@ pub struct MessageRow {
     pub reactions: Vec<Reaction>,
     /// The chat allows reactions: the context menu offers a quick row.
     pub can_react: bool,
+    /// Picked in selection mode: ringed, with a check beside it.
+    pub is_selected: bool,
 }
 
 #[derive(Clone)]
@@ -180,6 +182,7 @@ impl MessageRow {
             (!self.starts_group, "continued"),
             (!self.ends_group, "followed"),
             (self.is_new, "appear"),
+            (self.is_selected, "selected"),
             (self.is_sticker(), "sticker"),
         ];
 
@@ -209,6 +212,7 @@ impl MessageRow {
 pub struct MessageRowWidgets {
     day: gtk::Label,
     row: gtk::Box,
+    check: gtk::Image,
     avatar: adw::Avatar,
     avatar_file: Rc<Cell<i32>>,
     bubble: gtk::Box,
@@ -223,6 +227,7 @@ pub struct MessageRowWidgets {
     pills: reactions::Pills,
     /// (chat, message) of the bound message when it takes reactions, read on each menu opening.
     reaction_target: Rc<Cell<Option<(i64, i64)>>>,
+    message_id: Rc<Cell<i64>>,
     /// Context menu items; refilled for each bound message.
     menu: gio::Menu,
     spring: Option<adw::SpringAnimation>,
@@ -256,6 +261,15 @@ impl RelmListItem for MessageRow {
                     #[name = "row"]
                     gtk::Box {
                         set_spacing: 8,
+
+                        #[name = "check"]
+                        gtk::Image {
+                            add_css_class: "selection-check",
+                            set_icon_name: Some("object-select-symbolic"),
+                            set_pixel_size: 14,
+                            set_valign: gtk::Align::Center,
+                            set_visible: false,
+                        },
 
                         #[name = "avatar"]
                         adw::Avatar {
@@ -358,11 +372,14 @@ impl RelmListItem for MessageRow {
             let reaction_target = reaction_target.clone();
             move |popover| reactions::open_quick_row(popover, reaction_target.get())
         });
+        let message_id: Rc<Cell<i64>> = Rc::default();
+        add_select_click(&bubble, message_id.clone());
         (
             root,
             MessageRowWidgets {
                 day,
                 row,
+                check,
                 avatar,
                 avatar_file: Rc::default(),
                 bubble,
@@ -376,6 +393,7 @@ impl RelmListItem for MessageRow {
                 media,
                 pills,
                 reaction_target,
+                message_id,
                 menu,
                 spring: None,
             },
@@ -395,6 +413,8 @@ impl RelmListItem for MessageRow {
         };
         widgets.row.set_halign(align);
         widgets.bubble.set_halign(align);
+        widgets.check.set_visible(self.is_selected);
+        widgets.message_id.set(self.id);
         self.place_row(widgets, start, end);
         widgets
             .row
@@ -457,6 +477,18 @@ impl RelmListItem for MessageRow {
     fn unbind(&mut self, widgets: &mut MessageRowWidgets, _root: &mut gtk::Box) {
         widgets.media.unbind();
     }
+}
+
+/// A click on the bubble toggles its selection; the history ignores it outside selection mode.
+fn add_select_click(bubble: &gtk::Box, message_id: Rc<Cell<i64>>) {
+    let click = gtk::GestureClick::new();
+    click.connect_pressed(move |gesture, _, _, _| {
+        if let Some(widget) = gesture.widget() {
+            let target = glib::Variant::from(message_id.get());
+            let _ = widget.activate_action("msg.toggle-select", Some(&target));
+        }
+    });
+    bubble.add_controller(click);
 }
 
 /// Damping 0.75 and stiffness 380 are the design's send spring.

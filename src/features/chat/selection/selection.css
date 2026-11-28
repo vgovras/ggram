@@ -1,0 +1,14 @@
+/* A picked bubble is ringed in the accent color, with a check beside it. */
+.bubble.selected {
+  outline-style: solid;
+  outline-width: 3px;
+  outline-offset: 2px;
+  outline-color: color-mix(in srgb, var(--accent-bg-color) 14%, transparent);
+}
+
+.selection-check {
+  padding: 5px;
+  border-radius: 999px;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}

@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::future::Future;
 use std::time::Duration;
 
@@ -10,6 +11,7 @@ use tdlib_rs::functions;
 use tdlib_rs::types::{FormattedText, InputMessageText, Message};
 
 use crate::bench;
+use crate::features::chat::selection::{self, Summary};
 use crate::features::forward;
 use crate::features::media::{self, Media, MediaKind, MediaState, viewer};
 use crate::features::reactions::{self, Pick};
@@ -56,6 +58,10 @@ pub struct MessageHistory {
     cache: HistoryCache<MessageRow>,
     /// Deleted from the list, deleted in TDLib once the Undo toast ends.
     pending_delete: Option<PendingDelete>,
+    /// Selection mode: the picked message ids. `None` outside selection mode.
+    selection: Option<HashSet<i64>>,
+    /// The selection summary the page was last told about.
+    announced_selection: Option<Summary>,
 }
 
 struct PendingDelete {
@@ -81,7 +87,7 @@ pub enum HistoryMsg {
     Forward(i64),
     ForwardTo {
         from_chat_id: i64,
-        message_id: i64,
+        message_ids: Vec<i64>,
         to_chat_id: i64,
     },
     Pin(i64),
@@ -103,6 +109,15 @@ pub enum HistoryMsg {
     SendGreeting,
     /// A pill or a quick reaction: adds the reaction, or removes it when chosen.
     React(Pick),
+    /// The message menu's Select: enters selection mode with the message picked.
+    Select(i64),
+    /// A click on a bubble: toggles it in selection mode, ignored elsewhere.
+    ToggleSelect(i64),
+    CancelSelection,
+    ForwardSelected,
+    CopySelected,
+    DeleteSelected,
+    ConfirmDeleteSelected,
 }
 
 #[derive(Debug)]
@@ -124,6 +139,8 @@ pub enum HistoryOutput {
     Unpin(i64),
     PinChanged,
     PinnedDeleted(Vec<i64>),
+    /// `None` once selection mode ends.
+    Selection(Option<Summary>),
 }
 
 #[derive(Debug)]
@@ -323,6 +340,8 @@ impl Component for MessageHistory {
             sticky_day: String::new(),
             cache: HistoryCache::default(),
             pending_delete: None,
+            selection: None,
+            announced_selection: None,
         };
         let message_list = &model.messages.view;
         let widgets = view_output!();
@@ -380,12 +399,17 @@ impl Component for MessageHistory {
             HistoryMsg::ScrollToBottom => self.jump_to_latest(&sender),
             HistoryMsg::Reply(message_id) => self.start_reply(message_id, &sender),
             HistoryMsg::Edit(message_id) => self.start_edit(message_id, &sender),
-            HistoryMsg::Forward(message_id) => self.pick_forward_target(message_id, root, &sender),
+            HistoryMsg::Forward(message_id) => {
+                self.pick_forward_target(vec![message_id], root, &sender)
+            }
             HistoryMsg::ForwardTo {
                 from_chat_id,
-                message_id,
+                message_ids,
                 to_chat_id,
-            } => forward(from_chat_id, message_id, to_chat_id, &sender),
+            } => {
+                self.end_selection();
+                forward(from_chat_id, message_ids, to_chat_id, &sender);
+            }
             HistoryMsg::Pin(message_id) => {
                 let _ = sender.output(HistoryOutput::Pin(message_id));
             }
@@ -412,8 +436,34 @@ impl Component for MessageHistory {
             HistoryMsg::Retry(message_id) => self.retry(message_id, &sender),
             HistoryMsg::SendGreeting => self.send_greeting(&sender),
             HistoryMsg::React(pick) => self.react(pick, &sender),
+            HistoryMsg::Select(message_id) => self.select(message_id),
+            HistoryMsg::ToggleSelect(message_id) => self.toggle_select(message_id),
+            HistoryMsg::CancelSelection => self.end_selection(),
+            HistoryMsg::ForwardSelected => {
+                self.pick_forward_target(self.picked_ids(), root, &sender)
+            }
+            HistoryMsg::CopySelected => {
+                self.copy_selected(root, &sender);
+                self.end_selection();
+            }
+            HistoryMsg::DeleteSelected => {
+                let heading = format!(
+                    "Delete {}?",
+                    format::count_label(self.picked_ids().len() as i32, "Message")
+                );
+                let sender = sender.clone();
+                confirm(
+                    root,
+                    &heading,
+                    "The messages will be deleted for everyone in this chat",
+                    "_Delete",
+                    move || sender.input(HistoryMsg::ConfirmDeleteSelected),
+                );
+            }
+            HistoryMsg::ConfirmDeleteSelected => self.delete_selected(&sender),
         }
 
+        self.announce_selection(&sender);
         self.update_view(widgets, sender);
     }
 
@@ -479,6 +529,7 @@ impl MessageHistory {
 
     fn close(&mut self, sender: &ComponentSender<Self>) {
         self.finish_delete(sender);
+        self.end_selection();
         let Some(chat_id) = self.chat_id.take() else {
             return;
         };
@@ -510,6 +561,9 @@ impl MessageHistory {
 
     /// A click on a picture: photos and videos open in the viewer.
     fn open_media(&self, message_id: i64, root: &gtk::Overlay) {
+        if self.selection.is_some() {
+            return;
+        }
         let Some(media) = self.media_of(message_id) else {
             return;
         };
@@ -575,7 +629,7 @@ impl MessageHistory {
 
     fn pick_forward_target(
         &self,
-        message_id: i64,
+        message_ids: Vec<i64>,
         root: &gtk::Overlay,
         sender: &ComponentSender<Self>,
     ) {
@@ -587,7 +641,7 @@ impl MessageHistory {
         forward::present(root, &self.store.borrow(), move |to_chat_id| {
             sender.input(HistoryMsg::ForwardTo {
                 from_chat_id,
-                message_id,
+                message_ids: message_ids.clone(),
                 to_chat_id,
             });
         });
@@ -600,6 +654,84 @@ impl MessageHistory {
 
         root.clipboard().set_text(&row.plain);
         let _ = sender.output(HistoryOutput::Toast("Message copied".into()));
+    }
+
+    fn select(&mut self, message_id: i64) {
+        self.selection.get_or_insert_default().insert(message_id);
+        self.update_row(message_id, |row| row.is_selected = true);
+    }
+
+    fn toggle_select(&mut self, message_id: i64) {
+        let Some(picked) = self.selection.as_mut() else {
+            return;
+        };
+        let is_selected = selection::toggle(picked, message_id);
+        self.update_row(message_id, |row| row.is_selected = is_selected);
+    }
+
+    fn end_selection(&mut self) {
+        let Some(picked) = self.selection.take() else {
+            return;
+        };
+        for message_id in picked {
+            self.update_row(message_id, |row| row.is_selected = false);
+        }
+    }
+
+    /// The picked rows in list order, which is chronological.
+    fn picked_rows(&self) -> Vec<MessageRow> {
+        let Some(picked) = &self.selection else {
+            return Vec::new();
+        };
+        (0..self.messages.len())
+            .filter_map(|position| self.row_at(position))
+            .filter(|row| picked.contains(&row.id))
+            .collect()
+    }
+
+    fn picked_ids(&self) -> Vec<i64> {
+        self.picked_rows().iter().map(|row| row.id).collect()
+    }
+
+    fn selection_summary(&self) -> Option<Summary> {
+        self.selection.as_ref()?;
+        let rows = self.picked_rows();
+        Some(Summary {
+            count: rows.len(),
+            can_forward: !rows.is_empty() && rows.iter().all(|row| row.can_forward),
+            can_copy: rows.iter().any(|row| !row.plain.is_empty()),
+        })
+    }
+
+    fn announce_selection(&mut self, sender: &ComponentSender<Self>) {
+        let summary = self.selection_summary();
+        if summary != self.announced_selection {
+            self.announced_selection = summary;
+            let _ = sender.output(HistoryOutput::Selection(summary));
+        }
+    }
+
+    fn copy_selected(&self, root: &gtk::Overlay, sender: &ComponentSender<Self>) {
+        let rows = self.picked_rows();
+        let text = selection::join_texts(rows.iter().map(|row| row.plain.as_str()));
+        root.clipboard().set_text(&text);
+        let _ = sender.output(HistoryOutput::Toast("Messages copied".into()));
+    }
+
+    fn delete_selected(&mut self, sender: &ComponentSender<Self>) {
+        let Some(chat_id) = self.chat_id else {
+            return;
+        };
+
+        self.finish_delete(sender);
+        let message_ids = self.picked_ids();
+        self.end_selection();
+        message_ids
+            .iter()
+            .for_each(|&message_id| self.remove_message(message_id));
+        run(sender, async move {
+            functions::delete_messages(chat_id, message_ids, true, tdlib::client_id()).await
+        });
     }
 
     fn retry(&self, message_id: i64, sender: &ComponentSender<Self>) {
@@ -679,13 +811,18 @@ fn run<T: Send + 'static>(
 
 fn forward(
     from_chat_id: i64,
-    message_id: i64,
+    message_ids: Vec<i64>,
     to_chat_id: i64,
     sender: &ComponentSender<MessageHistory>,
 ) {
+    let notice = if message_ids.len() == 1 {
+        "Message forwarded"
+    } else {
+        "Messages forwarded"
+    };
     sender.oneshot_command(async move {
-        match forward::request::forward_message(from_chat_id, message_id, to_chat_id).await {
-            Ok(()) => HistoryCmd::Notice("Message forwarded".into()),
+        match forward::request::forward_messages(from_chat_id, message_ids, to_chat_id).await {
+            Ok(()) => HistoryCmd::Notice(notice.into()),
             Err(error) => HistoryCmd::Failed(error.to_string()),
         }
     });

@@ -19,6 +19,8 @@ pub struct Header {
     /// The window shows one pane at a time: the header gets a back button.
     is_collapsed: bool,
     is_searching: bool,
+    /// The selection bar replaces the header.
+    is_selecting: bool,
 }
 
 #[derive(Debug)]
@@ -29,6 +31,7 @@ pub enum HeaderMsg {
     ChatChanged,
     SetCollapsed(bool),
     SetSearching(bool),
+    SetSelecting(bool),
     ShowProfile,
     Back,
     SearchToggled(bool),
@@ -51,6 +54,8 @@ impl Component for Header {
         // Chat identity sits at the start, left-aligned, like other messengers.
         adw::HeaderBar {
             set_show_title: false,
+            #[watch]
+            set_visible: !model.is_selecting,
 
             pack_start = &gtk::Button {
                 set_icon_name: "go-previous-symbolic",
@@ -168,6 +173,7 @@ impl Component for Header {
             avatar: None,
             is_collapsed: false,
             is_searching: false,
+            is_selecting: false,
         };
         let widgets = view_output!();
 
@@ -196,6 +202,7 @@ impl Component for Header {
             HeaderMsg::ChatChanged => self.refresh(&sender),
             HeaderMsg::SetCollapsed(is_collapsed) => self.is_collapsed = is_collapsed,
             HeaderMsg::SetSearching(is_searching) => self.is_searching = is_searching,
+            HeaderMsg::SetSelecting(is_selecting) => self.is_selecting = is_selecting,
             HeaderMsg::ShowProfile => self.show_profile(root),
             HeaderMsg::Back => {
                 let _ = sender.output(HeaderOutput::Back);

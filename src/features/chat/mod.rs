@@ -1,4 +1,5 @@
 use relm4::adw::prelude::*;
+use relm4::gtk::gio;
 use relm4::{
     Component, ComponentController, ComponentParts, ComponentSender, Controller, adw, gtk,
 };
@@ -12,12 +13,14 @@ use header::{Header, HeaderMsg, HeaderOutput};
 use history::{HistoryMsg, HistoryOutput, MessageHistory};
 use message_search::{ChatSearch, ChatSearchInit, ChatSearchMsg, ChatSearchOutput};
 use pinned::{PinnedBar, PinnedMsg, PinnedOutput};
+use selection::{SelectionBar, SelectionMsg, SelectionOutput, Summary};
 
 pub mod composer;
 pub mod header;
 pub mod history;
 pub mod message_search;
 pub mod pinned;
+pub mod selection;
 
 /// Chat switch and page fade duration, within the 150–200 ms the design asks for.
 const FADE_MS: u32 = 180;
@@ -34,6 +37,9 @@ pub struct ChatPage {
     has_search_results: bool,
     composer: Controller<Composer>,
     pinned: Controller<PinnedBar>,
+    selection: Controller<SelectionBar>,
+    /// Escape leaves selection mode; disabled elsewhere, so Escape reaches the window.
+    leave_selection: gio::SimpleAction,
 }
 
 #[derive(Debug)]
@@ -59,6 +65,7 @@ pub enum ChatPageMsg {
     UndoDelete(i64),
     FinishDelete(i64),
     DraftSaved,
+    Selection(SelectionOutput),
 }
 
 #[derive(Debug)]
@@ -87,6 +94,7 @@ impl Component for ChatPage {
             set_bottom_bar_style: adw::ToolbarStyle::Flat,
 
             add_top_bar: model.header.widget(),
+            add_top_bar: model.selection.widget(),
             add_top_bar: model.search.widget(),
 
             add_top_bar = &gtk::Box {
@@ -166,6 +174,16 @@ impl Component for ChatPage {
             .launch(store.clone())
             .forward(sender.input_sender(), ChatPageMsg::History);
 
+        let selection = SelectionBar::builder()
+            .launch(())
+            .forward(sender.input_sender(), ChatPageMsg::Selection);
+        let leave_selection = gio::SimpleAction::new("cancel", None);
+        leave_selection.set_enabled(false);
+        let input = sender.input_sender().clone();
+        leave_selection.connect_activate(move |_, _| {
+            input.emit(ChatPageMsg::Selection(SelectionOutput::Cancel));
+        });
+
         let model = ChatPage {
             store,
             chat_id: None,
@@ -176,8 +194,21 @@ impl Component for ChatPage {
             has_search_results: false,
             composer,
             pinned,
+            selection,
+            leave_selection: leave_selection.clone(),
         };
         let widgets = view_output!();
+
+        let actions = gio::SimpleActionGroup::new();
+        actions.add_action(&leave_selection);
+        root.insert_action_group("selection", Some(&actions));
+        let escape = gtk::Shortcut::new(
+            gtk::ShortcutTrigger::parse_string("Escape"),
+            Some(gtk::NamedAction::new("selection.cancel")),
+        );
+        let controller = gtk::ShortcutController::new();
+        controller.add_shortcut(escape);
+        root.add_controller(controller);
 
         ComponentParts { model, widgets }
     }
@@ -232,6 +263,12 @@ impl Component for ChatPage {
                 self.end_search();
                 self.history.emit(HistoryMsg::JumpTo(message_id));
             }
+            ChatPageMsg::Selection(output) => self.history.emit(match output {
+                SelectionOutput::Cancel => HistoryMsg::CancelSelection,
+                SelectionOutput::Forward => HistoryMsg::ForwardSelected,
+                SelectionOutput::Copy => HistoryMsg::CopySelected,
+                SelectionOutput::Delete => HistoryMsg::DeleteSelected,
+            }),
         }
     }
 }
@@ -310,7 +347,14 @@ impl ChatPage {
             HistoryOutput::Unpin(message_id) => self.pinned.emit(PinnedMsg::Unpin(message_id)),
             HistoryOutput::PinChanged => self.pinned.emit(PinnedMsg::PinChanged),
             HistoryOutput::PinnedDeleted(ids) => self.pinned.emit(PinnedMsg::Deleted(ids)),
+            HistoryOutput::Selection(summary) => self.show_selection(summary),
         }
+    }
+
+    fn show_selection(&self, summary: Option<Summary>) {
+        self.selection.emit(SelectionMsg::Set(summary));
+        self.header.emit(HeaderMsg::SetSelecting(summary.is_some()));
+        self.leave_selection.set_enabled(summary.is_some());
     }
 
     fn end_search(&mut self) {

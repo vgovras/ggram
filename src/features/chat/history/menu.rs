@@ -2,7 +2,7 @@ use relm4::gtk::gio;
 
 use super::HistoryMsg;
 use super::row::MessageRow;
-use crate::features::chat::pinned;
+use crate::features::chat::{pinned, selection};
 use crate::features::forward;
 use crate::features::reactions;
 use crate::libs::widgets::{IdAction, MenuEntry, fill_menu};
@@ -10,7 +10,7 @@ use crate::libs::widgets::{IdAction, MenuEntry, fill_menu};
 type EntryOf = fn(&MessageRow) -> Option<MenuEntry>;
 
 /// The message context menu, top to bottom. A feature adds its item with one line here.
-const ENTRIES: &[EntryOf] = &[reactions, reply, forward, copy, edit, pin, delete];
+const ENTRIES: &[EntryOf] = &[reactions, reply, forward, copy, edit, pin, select, delete];
 
 pub fn fill_message_menu(menu: &gio::Menu, row: &MessageRow) {
     let entries: Vec<MenuEntry> = ENTRIES.iter().filter_map(|entry| entry(row)).collect();
@@ -48,6 +48,10 @@ fn edit(row: &MessageRow) -> Option<MenuEntry> {
 
 fn pin(row: &MessageRow) -> Option<MenuEntry> {
     pinned::menu_entry(row.id, row.is_pinned, row.can_pin)
+}
+
+fn select(row: &MessageRow) -> Option<MenuEntry> {
+    Some(selection::menu_entry(row.id))
 }
 
 fn delete(row: &MessageRow) -> Option<MenuEntry> {
@@ -94,5 +98,13 @@ pub(super) const MESSAGE_ACTIONS: &[IdAction<HistoryMsg>] = &[
     IdAction {
         name: "delete",
         msg: HistoryMsg::Delete,
+    },
+    IdAction {
+        name: "select",
+        msg: HistoryMsg::Select,
+    },
+    IdAction {
+        name: "toggle-select",
+        msg: HistoryMsg::ToggleSelect,
     },
 ];

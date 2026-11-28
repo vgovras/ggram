@@ -18,6 +18,8 @@ const STYLES: &str = concat!(
     "\n",
     include_str!("features/chat/history/history.css"),
     "\n",
+    include_str!("features/chat/selection/selection.css"),
+    "\n",
     include_str!("features/chat/composer/composer.css"),
     "\n",
     include_str!("features/chat/pinned/pinned.css"),

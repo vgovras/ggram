@@ -71,6 +71,13 @@ impl MessageHistory {
             return;
         };
 
+        let is_selected = self.selection.as_mut().is_some_and(|picked| {
+            let was_picked = picked.remove(&old_id);
+            if was_picked {
+                picked.insert(message.id);
+            }
+            was_picked
+        });
         let row = self.build_row(message, sender, false, &[]);
         self.set_row(
             position,
@@ -78,12 +85,16 @@ impl MessageHistory {
                 starts_day: old.starts_day,
                 starts_group: old.starts_group,
                 ends_group: old.ends_group,
+                is_selected,
                 ..row
             },
         );
     }
 
     pub(super) fn remove_message(&mut self, id: i64) {
+        if let Some(picked) = self.selection.as_mut() {
+            picked.remove(&id);
+        }
         let Some(position) = self.messages.find(|row| row.id == id) else {
             return;
         };
@@ -106,6 +117,10 @@ impl MessageHistory {
 
         self.finish_delete(sender);
         self.remove_message(message_id);
+        let row = MessageRow {
+            is_selected: false,
+            ..row
+        };
         self.pending_delete = Some(PendingDelete { chat_id, row });
         let _ = sender.output(HistoryOutput::DeletePending(message_id));
     }
@@ -219,6 +234,7 @@ impl MessageHistory {
             reactions: reactions::from_info(message.interaction_info.as_ref()),
             can_react: chat.is_some_and(reactions::allowed_in),
             chat_id: message.chat_id,
+            is_selected: false,
         };
         row.set_content(&message.content);
         row
