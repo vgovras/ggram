@@ -14,7 +14,7 @@ use super::menu::fill_message_menu;
 use crate::features::media::content::MediaContent;
 use crate::features::media::{self, Media, MediaKind};
 use crate::libs::widgets::add_context_menu;
-use crate::modules::message_body;
+use crate::modules::message_body::MessageBody;
 use crate::modules::{avatars, markup};
 
 /// Messages from one sender closer together than this form one visual group.
@@ -88,10 +88,11 @@ pub struct Reply {
 
 impl MessageRow {
     pub fn set_content(&mut self, content: &MessageContent) {
-        self.summary = message_body::message_text(content);
+        let body = MessageBody::of(content);
+        self.summary = body.summary();
         self.media = media::media_of(content);
         if self.media.is_some() {
-            let caption = message_body::caption_of(content);
+            let caption = body.caption();
             self.markup = caption.map(markup::formatted).unwrap_or_default();
             self.plain = caption.map(|c| c.text.clone()).unwrap_or_default();
             self.formatted = None;
@@ -100,8 +101,8 @@ impl MessageRow {
 
         self.markup = markup::content(content);
         self.plain = self.summary.clone();
-        self.formatted = match content {
-            MessageContent::MessageText(m) => Some(m.text.clone()),
+        self.formatted = match body {
+            MessageBody::Text(text) => Some(text.clone()),
             _ => None,
         };
     }

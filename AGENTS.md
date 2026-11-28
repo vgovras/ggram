@@ -57,7 +57,7 @@ Rules:
 | `src/app/session.rs` | `App::reset_session`: everything a log out resets | — |
 | `src/libs/tdlib.rs` | Client id, receive thread, `call` / `fire`, `TdError`, TDLib constants | `Td/*` |
 | `src/modules/store.rs` | `Store` cache of chats, users, groups and typing actions; chat helpers (`list_order`, `is_muted`, `draft_text`) | `ClientService` caches |
-| `src/modules/message_body.rs` | One-line message text, captions, `snippet`, receipts, `sender_key` | — |
+| `src/modules/message_body.rs` | `MessageBody::of(&MessageContent)` (Text, Media with caption, Service): the one mapping of content that previews, captions, notifications and rows use; `snippet`, receipts, `sender_key` | — |
 | `src/features/auth/` | `AuthPage`: login steps from `AuthorizationState`, country picker and phone formatting; `qr.rs` renders the QR link to a `gdk::MemoryTexture`, `countries.rs` the country rows | `Views/Authorization` |
 | `src/features/sidebar/mod.rs` | `Sidebar` component: header, search entry, connection banner, stack «chats \| results»; launches `ChatList` and `GlobalSearch`, routes `SidebarMsg` to them and their outputs to `App` | `MainPage` |
 | `src/features/sidebar/chat_list/` | `ChatList`: sorted `TypedListView`, coalesced row flush, paging; `row.rs` the list row (`ChatRow`), `archive.rs` the Archived Chats switch | `ChatListViewModel` |

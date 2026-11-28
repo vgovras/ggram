@@ -19,29 +19,56 @@ pub fn receipt(chat: &Chat, message: &Message) -> &'static str {
     }
 }
 
-/// The caption of a media message.
-pub fn caption_of(content: &MessageContent) -> Option<&FormattedText> {
-    match content {
-        MessageContent::MessagePhoto(m) => Some(&m.caption),
-        MessageContent::MessageVideo(m) => Some(&m.caption),
-        MessageContent::MessageAnimation(m) => Some(&m.caption),
-        MessageContent::MessageDocument(m) => Some(&m.caption),
-        MessageContent::MessageAudio(m) => Some(&m.caption),
-        MessageContent::MessageVoiceNote(m) => Some(&m.caption),
-        _ => None,
+/// What a message says, mapped once from its content: previews, captions, notifications
+/// and rows all derive from it.
+pub enum MessageBody<'a> {
+    Text(&'a FormattedText),
+    Media {
+        label: &'static str,
+        caption: &'a FormattedText,
+    },
+    Service(String),
+}
+
+impl<'a> MessageBody<'a> {
+    pub fn of(content: &'a MessageContent) -> Self {
+        let media = |label, caption| MessageBody::Media { label, caption };
+        match content {
+            MessageContent::MessageText(m) => MessageBody::Text(&m.text),
+            MessageContent::MessagePhoto(m) => media("Photo", &m.caption),
+            MessageContent::MessageVideo(m) => media("Video", &m.caption),
+            MessageContent::MessageDocument(m) => media("File", &m.caption),
+            MessageContent::MessageAnimation(m) => media("GIF", &m.caption),
+            MessageContent::MessageAudio(m) => media("Audio", &m.caption),
+            MessageContent::MessageVoiceNote(m) => media("Voice message", &m.caption),
+            other => MessageBody::Service(service_text(other)),
+        }
+    }
+
+    /// One line: the text, the media kind with its caption, or the service text.
+    pub fn summary(&self) -> String {
+        match self {
+            MessageBody::Text(text) => text.text.clone(),
+            MessageBody::Media { label, caption } if caption.text.is_empty() => (*label).into(),
+            MessageBody::Media { label, caption } => format!("{label}, {}", caption.text),
+            MessageBody::Service(text) => text.clone(),
+        }
+    }
+
+    pub fn caption(&self) -> Option<&'a FormattedText> {
+        match self {
+            MessageBody::Media { caption, .. } => Some(caption),
+            _ => None,
+        }
     }
 }
 
-/// One-line text for a message: its text or caption, or the media kind.
 pub fn message_text(content: &MessageContent) -> String {
+    MessageBody::of(content).summary()
+}
+
+fn service_text(content: &MessageContent) -> String {
     match content {
-        MessageContent::MessageText(m) => m.text.text.clone(),
-        MessageContent::MessagePhoto(m) => with_caption("Photo", &m.caption.text),
-        MessageContent::MessageVideo(m) => with_caption("Video", &m.caption.text),
-        MessageContent::MessageDocument(m) => with_caption("File", &m.caption.text),
-        MessageContent::MessageAnimation(m) => with_caption("GIF", &m.caption.text),
-        MessageContent::MessageAudio(m) => with_caption("Audio", &m.caption.text),
-        MessageContent::MessageVoiceNote(_) => "Voice message".into(),
         MessageContent::MessageVideoNote(_) => "Video message".into(),
         MessageContent::MessageSticker(m) => format!("{} Sticker", m.sticker.emoji),
         MessageContent::MessageLocation(_) => "Location".into(),
@@ -96,14 +123,6 @@ pub fn snippet(text: &str) -> String {
     line.chars().take(SNIPPET_CHARS).collect()
 }
 
-fn with_caption(kind: &str, caption: &str) -> String {
-    if caption.is_empty() {
-        return kind.into();
-    }
-
-    format!("{kind}, {caption}")
-}
-
 /// Stable id of a message author, a user or a chat (channel posts, anonymous admins).
 pub fn sender_key(sender: &MessageSender) -> i64 {
     match sender {
@@ -114,6 +133,56 @@ pub fn sender_key(sender: &MessageSender) -> i64 {
 
 #[cfg(test)]
 mod tests {
+    use tdlib_rs::enums::MessageContent;
+    use tdlib_rs::types::{FormattedText, MessagePhoto, MessageText};
+
+    use super::{MessageBody, message_text};
+
+    fn text(value: &str) -> FormattedText {
+        FormattedText {
+            text: value.into(),
+            entities: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn media_summary_adds_the_caption_when_there_is_one() {
+        let photo = |caption| {
+            MessageContent::MessagePhoto(MessagePhoto {
+                caption: text(caption),
+                ..Default::default()
+            })
+        };
+
+        assert_eq!(message_text(&photo("")), "Photo");
+        assert_eq!(message_text(&photo("beach")), "Photo, beach");
+        assert_eq!(
+            MessageBody::of(&photo("beach"))
+                .caption()
+                .map(|c| c.text.as_str()),
+            Some("beach")
+        );
+    }
+
+    #[test]
+    fn text_has_no_caption_and_keeps_its_text() {
+        let content = MessageContent::MessageText(MessageText {
+            text: text("hi"),
+            link_preview: None,
+            link_preview_options: None,
+        });
+
+        assert_eq!(message_text(&content), "hi");
+        assert!(MessageBody::of(&content).caption().is_none());
+    }
+
+    #[test]
+    fn service_messages_are_one_line_of_text() {
+        assert_eq!(
+            message_text(&MessageContent::MessageContactRegistered),
+            "Joined Telegram"
+        );
+    }
     #[test]
     fn snippet_is_one_short_line() {
         assert_eq!(super::snippet("  two\n\nlines  "), "two lines");
