@@ -128,6 +128,7 @@ Rules:
   - Profile with `make profile` (window close stops it), then `make profile-report`.
 - Performance:
   - The chat list pages in `CHATS_PAGE_SIZE` chats when scrolled to the end, until TDLib answers 404.
+  - History pages hold 25 messages (`PAGE_SIZE`) and the first load stops at 20 rows (`MIN_LOADED`): every alive row is measured on a chat opening, so a smaller first page opens faster.
   - History prefetches a screen before the top (`on_scroll`).
   - `Scrolled` re-renders only when the jump button or unseen count changes.
   - `Store::apply` returns an id only for chats that exist, so user updates for contacts without a chat don't touch the list.
