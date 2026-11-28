@@ -13,7 +13,8 @@ use tdlib_rs::types::{File, FormattedText};
 use super::menu::fill_message_menu;
 use crate::features::media::content::MediaContent;
 use crate::features::media::{self, Media, MediaKind};
-use crate::libs::widgets::{add_context_menu, animations_enabled};
+use crate::features::reactions::{self, Reaction};
+use crate::libs::widgets::{add_context_menu_with, animations_enabled};
 use crate::modules::message_body::{self, MessageBody};
 use crate::modules::{avatars, markup};
 
@@ -38,6 +39,7 @@ const NAME_COLORS: [&str; 7] = [
 #[derive(Clone)]
 pub struct MessageRow {
     pub id: i64,
+    pub chat_id: i64,
     pub is_outgoing: bool,
     pub sender_key: i64,
     pub sender: MessageSender,
@@ -80,6 +82,9 @@ pub struct MessageRow {
     pub accent: i32,
     /// Arrived live (not from history): fades in, and an outgoing one springs in.
     pub is_new: bool,
+    pub reactions: Vec<Reaction>,
+    /// The chat allows reactions: the context menu offers a quick row.
+    pub can_react: bool,
 }
 
 #[derive(Clone)]
@@ -215,6 +220,9 @@ pub struct MessageRowWidgets {
     text: gtk::Label,
     date: gtk::Label,
     media: MediaContent,
+    pills: reactions::Pills,
+    /// (chat, message) of the bound message when it takes reactions, read on each menu opening.
+    reaction_target: Rc<Cell<Option<(i64, i64)>>>,
     /// Context menu items; refilled for each bound message.
     menu: gio::Menu,
     spring: Option<adw::SpringAnimation>,
@@ -227,6 +235,8 @@ impl RelmListItem for MessageRow {
     fn setup(item: &gtk::ListItem) -> (gtk::Box, MessageRowWidgets) {
         let media = MediaContent::new();
         let (picture_box, card) = (&media.picture_box, &media.card);
+        let pills = reactions::Pills::new();
+        let pills_root = &pills.root;
         item.set_activatable(false);
         item.set_focusable(false);
 
@@ -266,76 +276,88 @@ impl RelmListItem for MessageRow {
                             set_visible: false,
                         },
 
-                        #[name = "bubble"]
+                        #[name = "column"]
                         gtk::Box {
                             set_orientation: gtk::Orientation::Vertical,
-                            set_spacing: 4,
 
-                            #[name = "author"]
-                            gtk::Label {
-                                set_xalign: 0.0,
-                                set_ellipsize: gtk::pango::EllipsizeMode::End,
-                            },
-
-                            #[name = "forward"]
-                            gtk::Label {
-                                add_css_class: "forwarded",
-                                add_css_class: "dim-label",
-                                set_xalign: 0.0,
-                                set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                set_single_line_mode: true,
-                                set_max_width_chars: 40,
-                            },
-
-                            #[name = "reply"]
-                            gtk::Label {
-                                add_css_class: "reply-quote",
-                                set_xalign: 0.0,
-                                set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                set_single_line_mode: true,
-                                set_max_width_chars: 40,
-                            },
-
-                            #[local_ref]
-                            picture_box -> gtk::Overlay {},
-
-                            #[local_ref]
-                            card -> gtk::Box {},
-
-                            #[name = "text_row"]
+                            #[name = "bubble"]
                             gtk::Box {
-                                set_spacing: 8,
+                                set_orientation: gtk::Orientation::Vertical,
+                                set_spacing: 4,
 
-                                #[name = "text"]
+                                #[name = "author"]
                                 gtk::Label {
-                                    add_css_class: "message-text",
                                     set_xalign: 0.0,
-                                    set_wrap: true,
-                                    set_wrap_mode: gtk::pango::WrapMode::WordChar,
-                                    // ~432 px, Unigram's MessageMaxWidth. Not selectable: no caret
-                                    // in bubbles, copying goes through the context menu.
-                                    set_max_width_chars: 50,
-                                    // The minimum-width pass lays the text out at this width; at
-                                    // the default 0 that is one word per line. 10 halved chat
-                                    // opening (make bench: 63 → 28 ms p95); 5 keeps most of the cost.
-                                    set_width_chars: 10,
+                                    set_ellipsize: gtk::pango::EllipsizeMode::End,
                                 },
 
-                                #[name = "date"]
+                                #[name = "forward"]
                                 gtk::Label {
-                                    add_css_class: "message-meta",
-                                    add_css_class: "numeric",
-                                    set_halign: gtk::Align::End,
-                                    set_valign: gtk::Align::End,
+                                    add_css_class: "forwarded",
+                                    add_css_class: "dim-label",
+                                    set_xalign: 0.0,
+                                    set_ellipsize: gtk::pango::EllipsizeMode::End,
+                                    set_single_line_mode: true,
+                                    set_max_width_chars: 40,
+                                },
+
+                                #[name = "reply"]
+                                gtk::Label {
+                                    add_css_class: "reply-quote",
+                                    set_xalign: 0.0,
+                                    set_ellipsize: gtk::pango::EllipsizeMode::End,
+                                    set_single_line_mode: true,
+                                    set_max_width_chars: 40,
+                                },
+
+                                #[local_ref]
+                                picture_box -> gtk::Overlay {},
+
+                                #[local_ref]
+                                card -> gtk::Box {},
+
+                                #[name = "text_row"]
+                                gtk::Box {
+                                    set_spacing: 8,
+
+                                    #[name = "text"]
+                                    gtk::Label {
+                                        add_css_class: "message-text",
+                                        set_xalign: 0.0,
+                                        set_wrap: true,
+                                        set_wrap_mode: gtk::pango::WrapMode::WordChar,
+                                        // ~432 px, Unigram's MessageMaxWidth. Not selectable: no caret
+                                        // in bubbles, copying goes through the context menu.
+                                        set_max_width_chars: 50,
+                                        // The minimum-width pass lays the text out at this width; at
+                                        // the default 0 that is one word per line. 10 halved chat
+                                        // opening (make bench: 63 → 28 ms p95); 5 keeps most of the cost.
+                                        set_width_chars: 10,
+                                    },
+
+                                    #[name = "date"]
+                                    gtk::Label {
+                                        add_css_class: "message-meta",
+                                        add_css_class: "numeric",
+                                        set_halign: gtk::Align::End,
+                                        set_valign: gtk::Align::End,
+                                    },
                                 },
                             },
+
+                            #[local_ref]
+                            pills_root -> gtk::Box {},
                         },
                     },
             }
         }
 
         let menu = gio::Menu::new();
-        add_context_menu(&bubble, &menu);
+        let reaction_target: Rc<Cell<Option<(i64, i64)>>> = Rc::default();
+        add_context_menu_with(&bubble, &menu, {
+            let reaction_target = reaction_target.clone();
+            move |popover| reactions::open_quick_row(popover, reaction_target.get())
+        });
         (
             root,
             MessageRowWidgets {
@@ -352,6 +374,8 @@ impl RelmListItem for MessageRow {
                 text,
                 date,
                 media,
+                pills,
+                reaction_target,
                 menu,
                 spring: None,
             },
@@ -370,6 +394,7 @@ impl RelmListItem for MessageRow {
             (gtk::Align::Start, BUBBLE_NEAR_MARGIN, BUBBLE_FAR_MARGIN)
         };
         widgets.row.set_halign(align);
+        widgets.bubble.set_halign(align);
         self.place_row(widgets, start, end);
         widgets
             .row
@@ -422,6 +447,10 @@ impl RelmListItem for MessageRow {
             &self.date_label(),
         );
         widgets.text_row.set_visible(!has_stamp);
+        widgets.pills.bind(self.id, &self.reactions, align);
+        widgets
+            .reaction_target
+            .set(self.can_react.then_some((self.chat_id, self.id)));
         fill_message_menu(&widgets.menu, self);
     }
 

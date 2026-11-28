@@ -1,0 +1,23 @@
+/* The design's .rx pills: 28 px high, the user's own reaction takes the accent. */
+.reaction-pill {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background-color: var(--card-bg-color);
+  color: var(--view-fg-color);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.reaction-pill.chosen {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
+.reaction-quick {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 20px;
+}

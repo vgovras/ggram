@@ -7,11 +7,13 @@ use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, gdk_pixbuf, glib};
 use relm4::{adw, gtk};
 use tdlib_rs::enums::{
-    ChatList, MessageContent, MessageReplyTo, MessageSender, TextEntityType, UserStatus,
+    ChatList, MessageContent, MessageReplyTo, MessageSender, ReactionType, TextEntityType,
+    UserStatus,
 };
 use tdlib_rs::types::{
-    Chat, ChatPosition, FormattedText, Message, MessageReplyToMessage, MessageSenderUser,
-    MessageText, TextEntity, User,
+    Chat, ChatPosition, FormattedText, Message, MessageInteractionInfo, MessageReaction,
+    MessageReactions, MessageReplyToMessage, MessageSenderUser, MessageText, ReactionTypeEmoji,
+    TextEntity, User,
 };
 
 use super::fixtures;
@@ -239,6 +241,9 @@ pub(super) fn history(chat_id: i64) -> Vec<Message> {
             if id % MEDIA_EVERY == 0 && has_media() {
                 message.content = media_content(chat_id, id, &mut dice);
             }
+            if id % REACTION_EVERY == 0 {
+                message.interaction_info = Some(synthetic_interactions(&mut dice));
+            }
             message
         })
         .collect()
@@ -246,6 +251,9 @@ pub(super) fn history(chat_id: i64) -> Vec<Message> {
 
 /// Every this many messages is a photo, video, sticker, document or voice note (25%).
 const MEDIA_EVERY: i64 = 4;
+/// Every this many messages carries one to three reaction pills.
+const REACTION_EVERY: i64 = 3;
+const REACTION_EMOJIS: [&str; 6] = ["🔥", "😍", "👍", "❤️", "😂", "🎉"];
 
 /// `GGRAM_BENCH_MEDIA=0` runs the same history without media, for comparing.
 fn has_media() -> bool {
@@ -511,6 +519,29 @@ struct MessageSeed {
     date: i32,
     reply_to: Option<MessageReplyTo>,
     text: FormattedText,
+}
+
+fn synthetic_interactions(dice: &mut Dice) -> MessageInteractionInfo {
+    let first = dice.roll(REACTION_EMOJIS.len() as u64);
+    let reactions = (0..1 + dice.roll(3))
+        .map(|index| MessageReaction {
+            r#type: ReactionType::Emoji(ReactionTypeEmoji {
+                emoji: REACTION_EMOJIS[(first + index) % REACTION_EMOJIS.len()].into(),
+            }),
+            total_count: 1 + dice.roll(9) as i32,
+            is_chosen: index == 0 && dice.roll(4) == 0,
+            used_sender_id: None,
+            recent_sender_ids: Vec::new(),
+        })
+        .collect();
+
+    MessageInteractionInfo {
+        reactions: Some(MessageReactions {
+            reactions,
+            ..Default::default()
+        }),
+        ..Default::default()
+    }
 }
 
 fn synthetic_message(seed: MessageSeed) -> Message {

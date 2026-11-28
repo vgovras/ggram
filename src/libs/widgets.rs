@@ -16,6 +16,8 @@ pub struct MenuEntry {
     pub label: &'static str,
     pub action: &'static str,
     pub target: Option<i64>,
+    /// A custom popover child with this id, shown at the item's place; see `add_context_menu_with`.
+    pub custom: Option<&'static str>,
 }
 
 pub fn id_actions<M: 'static>(
@@ -57,23 +59,44 @@ pub fn fill_menu(menu: &gio::Menu, entries: &[MenuEntry]) {
     menu.remove_all();
 
     for entry in entries {
-        let item = gio::MenuItem::new(Some(entry.label), None);
-        let target = entry.target.map(|id| id.to_variant());
-        item.set_action_and_target_value(Some(entry.action), target.as_ref());
+        let item = match entry.custom {
+            Some(id) => {
+                let item = gio::MenuItem::new(None, None);
+                item.set_attribute_value("custom", Some(&id.to_variant()));
+                item
+            }
+            None => {
+                let item = gio::MenuItem::new(Some(entry.label), None);
+                let target = entry.target.map(|id| id.to_variant());
+                item.set_action_and_target_value(Some(entry.action), target.as_ref());
+                item
+            }
+        };
         menu.append_item(&item);
     }
 }
 
 /// Capture phase, so a link label doesn't take the click first.
 pub fn add_context_menu(widget: &impl IsA<gtk::Widget>, menu: &gio::Menu) {
+    add_context_menu_with(widget, menu, |_| {});
+}
+
+/// `on_open` runs at each opening, before the popover shows, to add the popover's custom
+/// children that the menu names.
+pub fn add_context_menu_with(
+    widget: &impl IsA<gtk::Widget>,
+    menu: &gio::Menu,
+    on_open: impl Fn(&gtk::PopoverMenu) + Clone + 'static,
+) {
     let click = gtk::GestureClick::builder()
         .button(gdk::BUTTON_SECONDARY)
         .propagation_phase(gtk::PropagationPhase::Capture)
         .build();
     let click_menu = menu.clone();
+    let click_open = on_open.clone();
     click.connect_pressed(move |gesture, _, x, y| {
         gesture.set_state(gtk::EventSequenceState::Claimed);
-        popup_menu(gesture.widget().as_ref(), &click_menu, x, y);
+        popup_menu(gesture.widget().as_ref(), &click_menu, x, y, &click_open);
     });
     widget.add_controller(click);
 
@@ -81,14 +104,20 @@ pub fn add_context_menu(widget: &impl IsA<gtk::Widget>, menu: &gio::Menu) {
     let press_menu = menu.clone();
     long_press.connect_pressed(move |gesture, x, y| {
         gesture.set_state(gtk::EventSequenceState::Claimed);
-        popup_menu(gesture.widget().as_ref(), &press_menu, x, y);
+        popup_menu(gesture.widget().as_ref(), &press_menu, x, y, &on_open);
     });
     widget.add_controller(long_press);
 }
 
 /// A new popover per opening, unparented after it closes. The unparent waits for idle
 /// so the clicked item can still find its actions through the ancestors.
-fn popup_menu(parent: Option<&gtk::Widget>, menu: &gio::Menu, x: f64, y: f64) {
+fn popup_menu(
+    parent: Option<&gtk::Widget>,
+    menu: &gio::Menu,
+    x: f64,
+    y: f64,
+    on_open: &impl Fn(&gtk::PopoverMenu),
+) {
     let Some(parent) = parent else {
         return;
     };
@@ -102,6 +131,7 @@ fn popup_menu(parent: Option<&gtk::Widget>, menu: &gio::Menu, x: f64, y: f64) {
         let popover = popover.clone();
         glib::idle_add_local_once(move || popover.unparent());
     });
+    on_open(&popover);
     popover.popup();
 }
 

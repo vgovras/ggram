@@ -31,6 +31,7 @@ impl App {
             Update::MessageSendSucceeded(_)
             | Update::MessageSendFailed(_)
             | Update::MessageIsPinned(_)
+            | Update::MessageInteractionInfo(_)
             | Update::MessageContent(_)
             | Update::MessageEdited(_)
             | Update::DeleteMessages(_) => {

@@ -12,6 +12,7 @@ use tdlib_rs::types::{FormattedText, InputMessageText, Message};
 use crate::bench;
 use crate::features::forward;
 use crate::features::media::{self, Media, MediaKind, MediaState, viewer};
+use crate::features::reactions::{self, Pick};
 use crate::libs::format;
 use crate::libs::tdlib;
 use crate::libs::widgets::{confirm, id_actions};
@@ -100,6 +101,8 @@ pub enum HistoryMsg {
     /// Sends a failed outgoing message again.
     Retry(i64),
     SendGreeting,
+    /// A pill or a quick reaction: adds the reaction, or removes it when chosen.
+    React(Pick),
 }
 
 #[derive(Debug)]
@@ -334,6 +337,12 @@ impl Component for MessageHistory {
             move |msg| sender.input(msg)
         };
         root.insert_action_group("msg", Some(&id_actions(MESSAGE_ACTIONS, emit)));
+        root.insert_action_group(
+            "reaction",
+            Some(&reactions::actions(move |pick| {
+                sender.input(HistoryMsg::React(pick))
+            })),
+        );
 
         ComponentParts { model, widgets }
     }
@@ -402,6 +411,7 @@ impl Component for MessageHistory {
             HistoryMsg::FlushDelete => self.finish_delete(&sender),
             HistoryMsg::Retry(message_id) => self.retry(message_id, &sender),
             HistoryMsg::SendGreeting => self.send_greeting(&sender),
+            HistoryMsg::React(pick) => self.react(pick, &sender),
         }
 
         self.update_view(widgets, sender);
@@ -600,6 +610,14 @@ impl MessageHistory {
         run(sender, async move {
             functions::resend_messages(chat_id, vec![message_id], None, 0, tdlib::client_id()).await
         });
+    }
+
+    fn react(&self, pick: Pick, sender: &ComponentSender<Self>) {
+        let Some(chat_id) = self.chat_id else {
+            return;
+        };
+
+        run(sender, reactions::toggle(chat_id, pick));
     }
 
     fn send_greeting(&self, sender: &ComponentSender<Self>) {

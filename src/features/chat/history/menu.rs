@@ -4,12 +4,13 @@ use super::HistoryMsg;
 use super::row::MessageRow;
 use crate::features::chat::pinned;
 use crate::features::forward;
+use crate::features::reactions;
 use crate::libs::widgets::{IdAction, MenuEntry, fill_menu};
 
 type EntryOf = fn(&MessageRow) -> Option<MenuEntry>;
 
 /// The message context menu, top to bottom. A feature adds its item with one line here.
-const ENTRIES: &[EntryOf] = &[reply, forward, copy, edit, pin, delete];
+const ENTRIES: &[EntryOf] = &[reactions, reply, forward, copy, edit, pin, delete];
 
 pub fn fill_message_menu(menu: &gio::Menu, row: &MessageRow) {
     let entries: Vec<MenuEntry> = ENTRIES.iter().filter_map(|entry| entry(row)).collect();
@@ -21,7 +22,12 @@ fn item(label: &'static str, action: &'static str, row: &MessageRow) -> Option<M
         label,
         action,
         target: Some(row.id),
+        custom: None,
     })
+}
+
+fn reactions(row: &MessageRow) -> Option<MenuEntry> {
+    reactions::menu_entry(row.can_react)
 }
 
 fn reply(row: &MessageRow) -> Option<MenuEntry> {

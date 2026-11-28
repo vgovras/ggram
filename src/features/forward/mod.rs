@@ -48,6 +48,7 @@ pub fn menu_entry(message_id: i64, can_forward: bool) -> Option<MenuEntry> {
         label: "Forward",
         action: "msg.forward",
         target: Some(message_id),
+        custom: None,
     })
 }
 

@@ -19,7 +19,7 @@ Source: `telegram-gtk-design.zip` in the repo root, unpacked to `/tmp/ggram-desi
 | P2 | Bubbles: edited mark, failed state + Retry (`resendMessages`), empty-chat greeting 👋 | M | done |
 | P3 | Typing dots, send spring animation, skeleton rows instead of the spinner, delete with Undo toast (delayed `deleteMessages`) | M | done |
 | P4 | Login polish: QR numbered steps + countdown, SMS resend timer (`resendAuthenticationCode`) | S | done |
-| P5 | Reactions: strip under the bubble, reaction row in the context menu (`getMessageAvailableReactions`, `addMessageReaction`, `removeMessageReaction`, `updateMessageInteractionInfo`) — `features/reactions/` | M | |
+| P5 | Reactions: strip under the bubble, reaction row in the context menu (`getMessageAvailableReactions`, `addMessageReaction`, `removeMessageReaction`, `updateMessageInteractionInfo`) — `features/reactions/` | M | done |
 | P6 | Multi-select with bulk forward / copy / delete — `features/chat/selection/` | M | |
 | P7 | Attachment preview with compress toggle; media viewer "1 of N" + caption | M | |
 | P8 | Global search filter tabs (Chats / Messages / Media / Links) via `searchMessages` filters | S | |

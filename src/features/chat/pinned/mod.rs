@@ -80,6 +80,7 @@ pub fn menu_entry(message_id: i64, is_pinned: bool, can_pin: bool) -> Option<Men
         label,
         action,
         target: Some(message_id),
+        custom: None,
     })
 }
 
@@ -391,6 +392,7 @@ impl PinnedBar {
             label,
             action,
             target: None,
+            custom: None,
         };
         fill_menu(&self.menu, &[entry]);
     }

@@ -26,6 +26,11 @@ impl MessageHistory {
                 self.update_row(u.message_id, |row| row.is_pinned = u.is_pinned);
                 let _ = sender.output(HistoryOutput::PinChanged);
             }
+            Update::MessageInteractionInfo(u) if self.chat_id == Some(u.chat_id) => {
+                self.update_row(u.message_id, |row| {
+                    row.reactions = reactions::from_info(u.interaction_info.as_ref());
+                });
+            }
             _ => {}
         }
     }
@@ -211,6 +216,9 @@ impl MessageHistory {
             photo,
             accent: store.sender_accent(&message.sender_id),
             is_new,
+            reactions: reactions::from_info(message.interaction_info.as_ref()),
+            can_react: chat.is_some_and(reactions::allowed_in),
+            chat_id: message.chat_id,
         };
         row.set_content(&message.content);
         row
@@ -348,6 +356,11 @@ impl MessageHistory {
                     row.is_pinned = u.is_pinned;
                 }
             }
+            Update::MessageInteractionInfo(u) => {
+                if let Some(row) = rows.iter_mut().find(|row| row.id == u.message_id) {
+                    row.reactions = reactions::from_info(u.interaction_info.as_ref());
+                }
+            }
             Update::DeleteMessages(u) => rows.retain(|row| !u.message_ids.contains(&row.id)),
             // The sent message comes back with the network page under its new id.
             Update::MessageSendSucceeded(u) => rows.retain(|row| row.id != u.old_message_id),
@@ -368,6 +381,7 @@ fn chat_of(update: &Update) -> Option<i64> {
         Update::MessageContent(u) => Some(u.chat_id),
         Update::MessageEdited(u) => Some(u.chat_id),
         Update::MessageIsPinned(u) => Some(u.chat_id),
+        Update::MessageInteractionInfo(u) => Some(u.chat_id),
         Update::DeleteMessages(u) if u.is_permanent => Some(u.chat_id),
         Update::MessageSendSucceeded(u) => Some(u.message.chat_id),
         Update::MessageSendFailed(u) => Some(u.message.chat_id),
