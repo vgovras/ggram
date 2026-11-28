@@ -90,6 +90,64 @@ impl MessageHistory {
         self.regroup(position);
     }
 
+    /// The message leaves the list now; TDLib deletes it when the Undo toast ends.
+    pub(super) fn hide_for_delete(&mut self, message_id: i64, sender: &ComponentSender<Self>) {
+        let Some(chat_id) = self.chat_id else {
+            return;
+        };
+        let Some((_, row)) = self.find_row(message_id) else {
+            return;
+        };
+
+        self.finish_delete(sender);
+        self.remove_message(message_id);
+        self.pending_delete = Some(PendingDelete { chat_id, row });
+        let _ = sender.output(HistoryOutput::DeletePending(message_id));
+    }
+
+    pub(super) fn undo_delete(&mut self, message_id: i64) {
+        if !self.is_pending(message_id) {
+            return;
+        }
+        let Some(PendingDelete { row, .. }) = self.pending_delete.take() else {
+            return;
+        };
+
+        let position = self
+            .messages
+            .find(|other| other.id > row.id)
+            .unwrap_or(self.messages.len());
+        splice_rows(&self.messages, position, 0, vec![row]);
+        if let Some(previous) = position.checked_sub(1) {
+            self.regroup(previous);
+        }
+        self.regroup(position);
+        self.regroup(position + 1);
+    }
+
+    /// A toast that ended without Undo. Toasts of earlier deletions were finished already.
+    pub(super) fn finish_delete_of(&mut self, message_id: i64, sender: &ComponentSender<Self>) {
+        if self.is_pending(message_id) {
+            self.finish_delete(sender);
+        }
+    }
+
+    pub(super) fn finish_delete(&mut self, sender: &ComponentSender<Self>) {
+        let Some(PendingDelete { chat_id, row }) = self.pending_delete.take() else {
+            return;
+        };
+
+        run(sender, async move {
+            functions::delete_messages(chat_id, vec![row.id], true, tdlib::client_id()).await
+        });
+    }
+
+    fn is_pending(&self, message_id: i64) -> bool {
+        self.pending_delete
+            .as_ref()
+            .is_some_and(|pending| pending.row.id == message_id)
+    }
+
     pub(super) fn set_reply(&mut self, chat_id: i64, message_id: i64, replied: &Message) {
         if self.chat_id != Some(chat_id) {
             return;

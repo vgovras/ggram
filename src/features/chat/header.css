@@ -1,3 +1,28 @@
 .chat-status {
   font-size: 12px;
 }
+
+/* Three dots, each a small box; GTK CSS has no transforms, so they pulse in opacity. */
+.typing-dot {
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 999px;
+  background-color: currentColor;
+}
+
+.typing-dots.animated .typing-dot {
+  animation: typing-dot 1200ms ease-in-out infinite;
+}
+
+.typing-dots.animated .typing-dot-2 {
+  animation-delay: 150ms;
+}
+
+.typing-dots.animated .typing-dot-3 {
+  animation-delay: 300ms;
+}
+
+@keyframes typing-dot {
+  0%, 60%, 100% { opacity: 0.35; }
+  30% { opacity: 1; }
+}

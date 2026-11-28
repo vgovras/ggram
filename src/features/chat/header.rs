@@ -3,6 +3,7 @@ use relm4::gtk::{gdk, gio};
 use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 
 use crate::features::chat_info;
+use crate::libs::widgets::animations_enabled;
 use crate::modules::avatars;
 use crate::modules::store;
 use crate::modules::store::SharedStore;
@@ -12,6 +13,8 @@ pub struct Header {
     chat_id: Option<i64>,
     title: String,
     subtitle: String,
+    /// The subtitle is a typing status: it ends with the animated dots.
+    is_typing: bool,
     avatar: Option<gdk::Texture>,
     /// The window shows one pane at a time: the header gets a back button.
     is_collapsed: bool,
@@ -90,13 +93,38 @@ impl Component for Header {
                             set_label: &model.title,
                         },
 
-                        gtk::Label {
-                            add_css_class: "chat-status",
-                            add_css_class: "dim-label",
-                            set_xalign: 0.0,
-                            set_ellipsize: gtk::pango::EllipsizeMode::End,
-                            #[watch]
-                            set_label: &model.subtitle,
+                        gtk::Box {
+                            set_spacing: 4,
+
+                            gtk::Label {
+                                add_css_class: "chat-status",
+                                add_css_class: "dim-label",
+                                set_xalign: 0.0,
+                                set_ellipsize: gtk::pango::EllipsizeMode::End,
+                                #[watch]
+                                set_label: &model.subtitle,
+                            },
+
+                            gtk::Box {
+                                set_spacing: 4,
+                                set_valign: gtk::Align::Center,
+                                #[watch]
+                                set_css_classes: model.typing_dots_classes(),
+                                #[watch]
+                                set_visible: model.is_typing,
+
+                                gtk::Box {
+                                    add_css_class: "typing-dot",
+                                },
+                                gtk::Box {
+                                    add_css_class: "typing-dot",
+                                    add_css_class: "typing-dot-2",
+                                },
+                                gtk::Box {
+                                    add_css_class: "typing-dot",
+                                    add_css_class: "typing-dot-3",
+                                },
+                            },
                         },
                     },
                 },
@@ -136,6 +164,7 @@ impl Component for Header {
             chat_id: None,
             title: String::new(),
             subtitle: String::new(),
+            is_typing: false,
             avatar: None,
             is_collapsed: false,
             is_searching: false,
@@ -161,6 +190,7 @@ impl Component for Header {
                 self.chat_id = None;
                 self.title.clear();
                 self.subtitle.clear();
+                self.is_typing = false;
                 self.avatar = None;
             }
             HeaderMsg::ChatChanged => self.refresh(&sender),
@@ -187,12 +217,21 @@ impl Header {
         };
 
         self.title = store.display_title(chat);
-        self.subtitle = store
-            .chat_activity(chat)
-            .unwrap_or_else(|| store.chat_subtitle(chat));
+        let activity = store.chat_activity(chat);
+        self.is_typing = activity.is_some();
+        self.subtitle = activity.unwrap_or_else(|| store.chat_subtitle(chat));
         let sender = sender.clone();
         self.avatar = store::chat_photo(chat)
             .and_then(|file| avatars::get(file, move || sender.input(HeaderMsg::ChatChanged)));
+    }
+
+    /// The dots pulse only while animations are on; otherwise they stay static.
+    fn typing_dots_classes(&self) -> &'static [&'static str] {
+        if animations_enabled() {
+            &["typing-dots", "dim-label", "animated"]
+        } else {
+            &["typing-dots", "dim-label"]
+        }
     }
 
     fn show_profile(&self, root: &adw::HeaderBar) {

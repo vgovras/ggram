@@ -29,8 +29,8 @@ mod paging;
 pub mod row;
 mod source;
 
-/// A chat TDLib answers from its database at once never flashes the spinner.
-const SPINNER_DELAY: Duration = Duration::from_millis(300);
+/// A chat TDLib answers from its database at once never flashes the placeholder bubbles.
+const SKELETON_DELAY: Duration = Duration::from_millis(300);
 /// The one-tap greeting an empty private chat offers.
 const GREETING: &str = "👋";
 
@@ -39,7 +39,7 @@ pub struct MessageHistory {
     chat_id: Option<i64>,
     messages: TypedListView<MessageRow, gtk::NoSelection>,
     is_loading: bool,
-    shows_spinner: bool,
+    shows_skeleton: bool,
     generation: u64,
     /// The unread count of a chat opened at its first unread message.
     reveals_unread: Option<i32>,
@@ -53,6 +53,13 @@ pub struct MessageHistory {
     /// Day of the topmost visible message, pinned over the list while scrolled.
     sticky_day: String,
     cache: HistoryCache<MessageRow>,
+    /// Deleted from the list, deleted in TDLib once the Undo toast ends.
+    pending_delete: Option<PendingDelete>,
+}
+
+struct PendingDelete {
+    chat_id: i64,
+    row: MessageRow,
 }
 
 #[derive(Debug)]
@@ -66,7 +73,7 @@ pub enum HistoryMsg {
     ChatChanged,
     JumpTo(i64),
     Scrolled,
-    SpinnerDue(u64),
+    SkeletonDue(u64),
     ScrollToBottom,
     Reply(i64),
     Edit(i64),
@@ -85,6 +92,11 @@ pub enum HistoryMsg {
     Copy(i64),
     Delete(i64),
     ConfirmDelete(i64),
+    UndoDelete(i64),
+    /// The Undo toast ended without Undo.
+    FinishDelete(i64),
+    /// Quitting: the pending deletion goes through before TDLib closes.
+    FlushDelete,
     /// Sends a failed outgoing message again.
     Retry(i64),
     SendGreeting,
@@ -93,6 +105,8 @@ pub enum HistoryMsg {
 #[derive(Debug)]
 pub enum HistoryOutput {
     Toast(String),
+    /// The message is hidden; the Undo toast decides whether it is deleted.
+    DeletePending(i64),
     Reply {
         message_id: i64,
         author: String,
@@ -200,9 +214,42 @@ impl Component for MessageHistory {
             set_visible: !model.sticky_day.is_empty(),
         },
 
-        add_overlay = &adw::Spinner {
+        add_overlay = &gtk::Box {
+            add_css_class: "skeleton",
+            set_orientation: gtk::Orientation::Vertical,
+            set_spacing: 8,
+            set_valign: gtk::Align::End,
+            set_margin_start: 12,
+            set_margin_end: 12,
+            set_margin_bottom: 12,
+            set_can_target: false,
             #[watch]
-            set_visible: model.shows_spinner && model.messages.is_empty(),
+            set_visible: model.shows_skeleton && model.messages.is_empty(),
+
+            gtk::Box {
+                add_css_class: "skeleton-bubble",
+                add_css_class: "incoming",
+                set_halign: gtk::Align::Start,
+                set_size_request: (240, 44),
+            },
+            gtk::Box {
+                add_css_class: "skeleton-bubble",
+                add_css_class: "outgoing",
+                set_halign: gtk::Align::End,
+                set_size_request: (160, 36),
+            },
+            gtk::Box {
+                add_css_class: "skeleton-bubble",
+                add_css_class: "incoming",
+                set_halign: gtk::Align::Start,
+                set_size_request: (300, 60),
+            },
+            gtk::Box {
+                add_css_class: "skeleton-bubble",
+                add_css_class: "outgoing",
+                set_halign: gtk::Align::End,
+                set_size_request: (200, 36),
+            },
         },
 
         add_overlay = &adw::StatusPage {
@@ -262,7 +309,7 @@ impl Component for MessageHistory {
             chat_id: None,
             messages: TypedListView::new(),
             is_loading: false,
-            shows_spinner: false,
+            shows_skeleton: false,
             generation: 0,
             reveals_unread: None,
             pending_target: None,
@@ -272,6 +319,7 @@ impl Component for MessageHistory {
             unseen_count: 0,
             sticky_day: String::new(),
             cache: HistoryCache::default(),
+            pending_delete: None,
         };
         let message_list = &model.messages.view;
         let widgets = view_output!();
@@ -307,16 +355,16 @@ impl Component for MessageHistory {
 
         match msg {
             HistoryMsg::Open(chat_id) => self.open(chat_id, &sender),
-            HistoryMsg::Close => self.close(),
+            HistoryMsg::Close => self.close(&sender),
             HistoryMsg::Reset => {
-                self.close();
+                self.close(&sender);
                 self.cache.clear();
             }
             HistoryMsg::Td(update) => self.apply(*update, &sender),
             HistoryMsg::ChatChanged => self.refresh_receipts(),
             HistoryMsg::Scrolled => {}
-            HistoryMsg::SpinnerDue(generation) => {
-                self.shows_spinner =
+            HistoryMsg::SkeletonDue(generation) => {
+                self.shows_skeleton =
                     generation == self.generation && self.is_loading && self.messages.is_empty();
             }
             HistoryMsg::JumpTo(message_id) => self.jump_to(message_id, &sender),
@@ -348,7 +396,10 @@ impl Component for MessageHistory {
                     move || sender.input(HistoryMsg::ConfirmDelete(message_id)),
                 );
             }
-            HistoryMsg::ConfirmDelete(message_id) => self.delete(message_id, &sender),
+            HistoryMsg::ConfirmDelete(message_id) => self.hide_for_delete(message_id, &sender),
+            HistoryMsg::UndoDelete(message_id) => self.undo_delete(message_id),
+            HistoryMsg::FinishDelete(message_id) => self.finish_delete_of(message_id, &sender),
+            HistoryMsg::FlushDelete => self.finish_delete(&sender),
             HistoryMsg::Retry(message_id) => self.retry(message_id, &sender),
             HistoryMsg::SendGreeting => self.send_greeting(&sender),
         }
@@ -410,13 +461,14 @@ impl Component for MessageHistory {
 
 impl MessageHistory {
     fn open(&mut self, chat_id: i64, sender: &ComponentSender<Self>) {
-        self.close();
+        self.close(sender);
         self.chat_id = Some(chat_id);
         self.generation += 1;
         self.open_history(chat_id, sender);
     }
 
-    fn close(&mut self) {
+    fn close(&mut self, sender: &ComponentSender<Self>) {
+        self.finish_delete(sender);
         let Some(chat_id) = self.chat_id.take() else {
             return;
         };
@@ -540,16 +592,6 @@ impl MessageHistory {
         let _ = sender.output(HistoryOutput::Toast("Message copied".into()));
     }
 
-    fn delete(&self, message_id: i64, sender: &ComponentSender<Self>) {
-        let Some(chat_id) = self.chat_id else {
-            return;
-        };
-
-        run(sender, async move {
-            functions::delete_messages(chat_id, vec![message_id], true, tdlib::client_id()).await
-        });
-    }
-
     fn retry(&self, message_id: i64, sender: &ComponentSender<Self>) {
         let Some(chat_id) = self.chat_id else {
             return;
@@ -578,7 +620,7 @@ impl MessageHistory {
         });
     }
 
-    /// An empty private chat, answered by TDLib: the greeting replaces the spinner.
+    /// An empty private chat, answered by TDLib: the greeting replaces the placeholders.
     fn shows_greeting(&self) -> bool {
         let is_private = self.chat_id.is_some_and(|id| {
             self.store

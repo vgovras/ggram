@@ -45,7 +45,7 @@ pub enum ChatPageMsg {
     SetCollapsed(bool),
     Back,
     Td(Box<Update>),
-    /// Quitting: store the draft, then answer with `DraftSaved`.
+    /// Quitting: store the draft and finish a pending deletion, then answer with `DraftSaved`.
     FlushDraft,
     /// Title, status, typing or read state of a chat changed in the store.
     ChatChanged(i64),
@@ -56,12 +56,16 @@ pub enum ChatPageMsg {
     SearchClosed,
     SearchHasResults(bool),
     SearchJump(i64),
+    UndoDelete(i64),
+    FinishDelete(i64),
     DraftSaved,
 }
 
 #[derive(Debug)]
 pub enum ChatPageOutput {
     Toast(String),
+    /// A message is hidden until its Undo toast ends.
+    DeletePending(i64),
     /// The back button of the narrow layout.
     Back,
     /// The draft is stored (or there was none): TDLib can close.
@@ -202,12 +206,21 @@ impl Component for ChatPage {
             ChatPageMsg::ChatChanged(_) => {}
             ChatPageMsg::History(output) => self.on_history(output, &sender),
             ChatPageMsg::JumpTo(message_id) => self.history.emit(HistoryMsg::JumpTo(message_id)),
-            ChatPageMsg::FlushDraft => self.composer.emit(ComposerMsg::FlushDraft),
+            ChatPageMsg::FlushDraft => {
+                self.history.emit(HistoryMsg::FlushDelete);
+                self.composer.emit(ComposerMsg::FlushDraft);
+            }
             ChatPageMsg::Toast(text) => {
                 let _ = sender.output(ChatPageOutput::Toast(text));
             }
             ChatPageMsg::DraftSaved => {
                 let _ = sender.output(ChatPageOutput::DraftSaved);
+            }
+            ChatPageMsg::UndoDelete(message_id) => {
+                self.history.emit(HistoryMsg::UndoDelete(message_id));
+            }
+            ChatPageMsg::FinishDelete(message_id) => {
+                self.history.emit(HistoryMsg::FinishDelete(message_id));
             }
             ChatPageMsg::SearchToggled(is_searching) => {
                 self.is_searching = is_searching;
@@ -271,6 +284,9 @@ impl ChatPage {
         match output {
             HistoryOutput::Toast(text) => {
                 let _ = sender.output(ChatPageOutput::Toast(text));
+            }
+            HistoryOutput::DeletePending(message_id) => {
+                let _ = sender.output(ChatPageOutput::DeletePending(message_id));
             }
             HistoryOutput::Reply {
                 message_id,

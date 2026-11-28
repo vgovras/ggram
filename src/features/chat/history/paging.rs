@@ -60,8 +60,8 @@ impl MessageHistory {
         }
 
         let (generation, sender) = (self.generation, sender.clone());
-        glib::timeout_add_local_once(SPINNER_DELAY, move || {
-            sender.input(HistoryMsg::SpinnerDue(generation));
+        glib::timeout_add_local_once(SKELETON_DELAY, move || {
+            sender.input(HistoryMsg::SkeletonDue(generation));
         });
     }
 
@@ -218,7 +218,7 @@ impl MessageHistory {
     pub(super) fn reset_history(&mut self) {
         self.messages.clear();
         self.generation += 1;
-        self.shows_spinner = false;
+        self.shows_skeleton = false;
         self.reveals_unread = None;
         self.pending_target = None;
         self.is_loading = false;

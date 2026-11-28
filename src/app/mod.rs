@@ -21,6 +21,8 @@ use crate::modules::store::SharedStore;
 const SIDEBAR_WIDTH: f64 = 320.0;
 const COLLAPSED_SIDEBAR_MAX_WIDTH: f64 = 10_000.0;
 const QUIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+/// How long a deleted message can be brought back with Undo.
+const DELETE_UNDO_SECONDS: u32 = 5;
 
 struct WindowAction {
     name: &'static str,
@@ -90,6 +92,8 @@ pub struct App {
     is_quitting: bool,
     /// A chat was opened by the user: the narrow layout shows it instead of the list.
     shows_chat: bool,
+    /// The Undo toast of a deleted message, while it is shown.
+    delete_toast: Option<adw::Toast>,
 }
 
 #[derive(Debug)]
@@ -105,6 +109,7 @@ pub enum AppMsg {
     SelectChat(SelectDirection),
     Search,
     Toast(String),
+    DeletePending(i64),
     /// The open chat's draft is stored: TDLib can close.
     DraftSaved,
     ShowArchive(bool),
@@ -191,6 +196,7 @@ impl Component for App {
             sender.input_sender(),
             |out| match out {
                 ChatPageOutput::Toast(text) => AppMsg::Toast(text),
+                ChatPageOutput::DeletePending(message_id) => AppMsg::DeletePending(message_id),
                 ChatPageOutput::Back => AppMsg::CloseChat,
                 ChatPageOutput::DraftSaved => AppMsg::DraftSaved,
             },
@@ -205,6 +211,7 @@ impl Component for App {
             is_ready: bench::is_enabled(),
             is_quitting: false,
             shows_chat: false,
+            delete_toast: None,
         };
         let widgets = view_output!();
 
@@ -253,6 +260,7 @@ impl Component for App {
                 self.sidebar.emit(SidebarMsg::Show(chat_id));
             }
             AppMsg::CloseChat => {
+                self.dismiss_delete_toast();
                 self.chat_page.emit(ChatPageMsg::Close);
                 self.sidebar.emit(SidebarMsg::Unselect);
                 self.shows_chat = false;
@@ -264,6 +272,9 @@ impl Component for App {
             AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
             AppMsg::Search => self.sidebar.emit(SidebarMsg::SetSearching(true)),
             AppMsg::Toast(text) => widgets.toasts.add_toast(adw::Toast::new(&text)),
+            AppMsg::DeletePending(message_id) => {
+                self.show_delete_toast(message_id, &widgets.toasts);
+            }
             AppMsg::DraftSaved => close_client(),
             AppMsg::ShowArchive(is_shown) => self.sidebar.emit(SidebarMsg::ShowArchive(is_shown)),
             AppMsg::ShowShortcuts => shortcuts_dialog().present(Some(root)),
@@ -301,10 +312,38 @@ impl App {
         bench::start(window, sender.input_sender(), &chat_ids);
     }
 
-    fn open_chat(&self, chat_id: i64) {
+    /// A chat switch deletes a pending message (`ChatPage::close`), so its Undo toast goes too.
+    fn open_chat(&mut self, chat_id: i64) {
+        self.dismiss_delete_toast();
         self.chat_page.emit(ChatPageMsg::Open(chat_id));
         last_chat::save(chat_id);
         relm4::main_application().withdraw_notification(&chat_id.to_string());
+    }
+
+    fn show_delete_toast(&mut self, message_id: i64, toasts: &adw::ToastOverlay) {
+        let toast = adw::Toast::builder()
+            .title("Message deleted")
+            .button_label("Undo")
+            .timeout(DELETE_UNDO_SECONDS)
+            .build();
+        let undo_sender = self.chat_page.sender().clone();
+        let finish_sender = undo_sender.clone();
+        toast.connect_button_clicked(move |toast| {
+            undo_sender.emit(ChatPageMsg::UndoDelete(message_id));
+            toast.dismiss();
+        });
+        toast.connect_dismissed(move |_| {
+            finish_sender.emit(ChatPageMsg::FinishDelete(message_id));
+        });
+
+        toasts.add_toast(toast.clone());
+        self.delete_toast = Some(toast);
+    }
+
+    fn dismiss_delete_toast(&mut self) {
+        if let Some(toast) = self.delete_toast.take() {
+            toast.dismiss();
+        }
     }
 
     fn set_authorization_state(

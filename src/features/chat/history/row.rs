@@ -13,7 +13,7 @@ use tdlib_rs::types::{File, FormattedText};
 use super::menu::fill_message_menu;
 use crate::features::media::content::MediaContent;
 use crate::features::media::{self, Media, MediaKind};
-use crate::libs::widgets::add_context_menu;
+use crate::libs::widgets::{add_context_menu, animations_enabled};
 use crate::modules::message_body::{self, MessageBody};
 use crate::modules::{avatars, markup};
 
@@ -22,6 +22,8 @@ const GROUP_GAP_SECONDS: i32 = 300;
 /// Space kept free on the far side of a bubble, so it never spans the whole column.
 const BUBBLE_FAR_MARGIN: i32 = 64;
 const BUBBLE_NEAR_MARGIN: i32 = 12;
+/// A sent bubble starts this far left of its place and springs into it.
+const SEND_SPRING_OFFSET: i32 = 48;
 /// CSS classes for Telegram's seven base name colors, by `accent_color_id % 7`.
 const NAME_COLORS: [&str; 7] = [
     "name-red",
@@ -76,7 +78,7 @@ pub struct MessageRow {
     pub photo: Option<File>,
     /// Telegram name color index of the sender.
     pub accent: i32,
-    /// Arrived live (not from history): fades in.
+    /// Arrived live (not from history): fades in, and an outgoing one springs in.
     pub is_new: bool,
 }
 
@@ -120,6 +122,28 @@ impl MessageRow {
         }
         (self.starts_day, self.starts_group, self.ends_group) = flags;
         true
+    }
+
+    /// Sets the row's margins. A sent bubble springs from `SEND_SPRING_OFFSET` to its place;
+    /// a spring still running survives the rebind that a sent message's id change causes.
+    fn place_row(&self, widgets: &mut MessageRowWidgets, start: i32, end: i32) {
+        widgets.row.set_margin_start(start);
+        let is_springing = widgets
+            .spring
+            .as_ref()
+            .is_some_and(|spring| spring.state() == adw::AnimationState::Playing);
+        if self.is_outgoing && is_springing {
+            return;
+        }
+
+        widgets.spring = None;
+        if self.is_new && self.is_outgoing && animations_enabled() {
+            let from = end + SEND_SPRING_OFFSET;
+            widgets.row.set_margin_end(from);
+            widgets.spring = Some(send_spring(&widgets.row, from, end));
+        } else {
+            widgets.row.set_margin_end(end);
+        }
     }
 
     fn is_same_group(&self, next: &MessageRow) -> bool {
@@ -193,6 +217,7 @@ pub struct MessageRowWidgets {
     media: MediaContent,
     /// Context menu items; refilled for each bound message.
     menu: gio::Menu,
+    spring: Option<adw::SpringAnimation>,
 }
 
 impl RelmListItem for MessageRow {
@@ -328,6 +353,7 @@ impl RelmListItem for MessageRow {
                 date,
                 media,
                 menu,
+                spring: None,
             },
         )
     }
@@ -344,8 +370,7 @@ impl RelmListItem for MessageRow {
             (gtk::Align::Start, BUBBLE_NEAR_MARGIN, BUBBLE_FAR_MARGIN)
         };
         widgets.row.set_halign(align);
-        widgets.row.set_margin_start(start);
-        widgets.row.set_margin_end(end);
+        self.place_row(widgets, start, end);
         widgets
             .row
             .set_margin_top(if self.starts_group { 8 } else { 2 });
@@ -403,6 +428,18 @@ impl RelmListItem for MessageRow {
     fn unbind(&mut self, widgets: &mut MessageRowWidgets, _root: &mut gtk::Box) {
         widgets.media.unbind();
     }
+}
+
+/// Damping 0.75 and stiffness 380 are the design's send spring.
+fn send_spring(row: &gtk::Box, from: i32, to: i32) -> adw::SpringAnimation {
+    let target = adw::CallbackAnimationTarget::new({
+        let row = row.clone();
+        move |margin| row.set_margin_end(margin.round() as i32)
+    });
+    let params = adw::SpringParams::new(0.75, 1.0, 380.0);
+    let spring = adw::SpringAnimation::new(row, f64::from(from), f64::from(to), params, target);
+    spring.play();
+    spring
 }
 
 fn name_color(accent: i32) -> &'static str {

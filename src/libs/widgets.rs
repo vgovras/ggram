@@ -120,3 +120,8 @@ pub fn confirm(
     dialog.connect_response(Some("accept"), move |_, _| on_accept());
     dialog.present(Some(parent));
 }
+
+/// Off when the desktop asks for reduced motion (`gtk-enable-animations`).
+pub fn animations_enabled() -> bool {
+    gtk::Settings::default().is_some_and(|settings| settings.is_gtk_enable_animations())
+}

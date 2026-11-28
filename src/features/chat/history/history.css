@@ -104,6 +104,16 @@
   font-weight: bold;
 }
 
+/* Placeholder bubbles while history loads: static shapes, no shimmer. */
+.skeleton-bubble {
+  border-radius: 15px;
+  background-color: alpha(var(--view-fg-color), 0.08);
+}
+
+.skeleton-bubble.outgoing {
+  background-color: alpha(var(--accent-bg-color), 0.25);
+}
+
 .sticky-day {
   background-color: color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color));
 }
