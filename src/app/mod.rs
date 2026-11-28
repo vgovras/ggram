@@ -251,7 +251,7 @@ impl Component for App {
         let widgets = view_output!();
 
         settings::apply_appearance(&preferences::load());
-        add_breakpoint(&root, &widgets.split_view);
+        add_breakpoint(&root, &widgets.split_view, model.chat_page.widget());
         profile::add_breakpoint(&root, model.chat_page.widget());
         add_actions(&root, &sender);
         let quit_sender = sender.input_sender().clone();
@@ -440,7 +440,11 @@ fn load_main_chat_list(sender: &ComponentSender<App>) {
     });
 }
 
-fn add_breakpoint(window: &adw::ApplicationWindow, split_view: &adw::OverlaySplitView) {
+fn add_breakpoint(
+    window: &adw::ApplicationWindow,
+    split_view: &adw::OverlaySplitView,
+    profile_panel: &adw::OverlaySplitView,
+) {
     let condition = adw::BreakpointCondition::parse("max-width: 680sp").expect("valid breakpoint");
     let breakpoint = adw::Breakpoint::new(condition);
     breakpoint.add_setter(split_view, "collapsed", Some(&true.to_value()));
@@ -454,6 +458,7 @@ fn add_breakpoint(window: &adw::ApplicationWindow, split_view: &adw::OverlaySpli
         "max-sidebar-width",
         Some(&COLLAPSED_SIDEBAR_MAX_WIDTH.to_value()),
     );
+    profile::collapse_in(&breakpoint, profile_panel);
     window.add_breakpoint(breakpoint);
 }
 

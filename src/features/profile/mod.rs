@@ -310,6 +310,12 @@ fn clear_box(container: &gtk::Box) {
 pub fn add_breakpoint(window: &adw::ApplicationWindow, panel: &adw::OverlaySplitView) {
     let condition = adw::BreakpointCondition::parse(COLLAPSE_CONDITION).expect("valid breakpoint");
     let breakpoint = adw::Breakpoint::new(condition);
-    breakpoint.add_setter(panel, "collapsed", Some(&true.to_value()));
+    collapse_in(&breakpoint, panel);
     window.add_breakpoint(breakpoint);
+}
+
+/// Only one breakpoint applies at a time: every narrower window breakpoint must collapse
+/// the panel too, or its hidden 360 px adds to the window's minimum width.
+pub fn collapse_in(breakpoint: &adw::Breakpoint, panel: &adw::OverlaySplitView) {
+    breakpoint.add_setter(panel, "collapsed", Some(&true.to_value()));
 }
