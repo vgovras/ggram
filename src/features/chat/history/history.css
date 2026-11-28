@@ -1,6 +1,8 @@
+/* The design's chat-bg has no libadwaita variable: view-bg with a slight accent tint,
+ * flat and without a pattern. */
 .chat-pane,
 .messages {
-  background-color: var(--view-bg-color);
+  background-color: color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color));
 }
 
 /* Rows are plain containers; the bubbles carry the look. */
@@ -16,24 +18,25 @@
   border-radius: 15px;
 }
 
-/* card-bg equals view-bg in the light theme, so incoming bubbles tint the view
- * background with its own foreground for contrast in both themes. */
+/* Incoming bubbles sit on the card colour (the design's bubble-in). */
 .bubble.incoming {
-  background-color: alpha(var(--view-fg-color), 0.07);
+  background-color: var(--card-bg-color);
   color: var(--view-fg-color);
 }
 
+/* Outgoing bubbles: a static gradient between the accent and a darker blue, so white
+ * text keeps 4.5:1 with both ends. */
 .bubble.outgoing {
-  background-color: var(--accent-bg-color);
+  background-image: linear-gradient(
+    to bottom,
+    var(--accent-bg-color),
+    color-mix(in srgb, var(--accent-bg-color) 50%, var(--blue-5))
+  );
   color: var(--accent-fg-color);
 }
 
 .bubble.incoming:hover {
-  background-color: alpha(var(--view-fg-color), 0.1);
-}
-
-.bubble.outgoing:hover {
-  background-color: color-mix(in srgb, var(--accent-bg-color) 92%, var(--accent-fg-color));
+  background-color: color-mix(in srgb, var(--card-bg-color), var(--view-fg-color) 4%);
 }
 
 /* Corners next to the same sender's bubbles tighten. */
@@ -65,8 +68,9 @@
   opacity: 0.6;
 }
 
+/* Full white on the accent: 0.8 opacity would drop below 4.5:1 on the gradient. */
 .bubble.outgoing .message-meta {
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .bubble.incoming link {
@@ -90,17 +94,18 @@
   font-size: 14px;
 }
 
+/* The design's .tg-date chip: card colour, dim text, no outline. */
 .day-separator {
-  padding: 2px 8px;
+  padding: 4px 8px;
   border-radius: 999px;
-  background-color: alpha(var(--view-fg-color), 0.07);
+  background-color: var(--card-bg-color);
   color: alpha(var(--view-fg-color), 0.7);
   font-size: 12px;
   font-weight: bold;
 }
 
 .sticky-day {
-  background-color: color-mix(in srgb, var(--view-bg-color) 85%, var(--view-fg-color));
+  background-color: color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color));
 }
 
 /* Photos, videos and stickers; the corner radius is Unigram's overlay radius. */

@@ -1,16 +1,17 @@
 /* 48 px avatar + 2 × 8 px padding = 64 px rows. */
 .chat-list > row {
   padding: 8px;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .chat-list > row:hover {
-  background-color: alpha(var(--window-fg-color), 0.05);
+  background-color: alpha(var(--window-fg-color), 0.06);
 }
 
+/* The active chat is neutral, not accent: accent is for actions and unread state. */
 .chat-list > row:selected,
 .chat-list > row:selected:hover {
-  background-color: alpha(var(--accent-bg-color), 0.15);
+  background-color: alpha(var(--window-fg-color), 0.1);
 }
 
 .unread-badge {
@@ -25,8 +26,8 @@
 }
 
 .unread-badge.muted {
-  background-color: alpha(var(--window-fg-color), 0.45);
-  color: var(--window-bg-color);
+  background-color: alpha(var(--window-fg-color), 0.2);
+  color: var(--window-fg-color);
 }
 
 /* "Draft:" before a chat's preview. */
