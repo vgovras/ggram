@@ -359,6 +359,10 @@ impl Store {
             .is_some_and(|u| matches!(u.status, UserStatus::Online(_)))
     }
 
+    pub fn my_user(&self) -> Option<&User> {
+        self.users.get(&self.my_id)
+    }
+
     /// Username and phone of a private chat's user, for the profile dialog.
     pub fn profile_details(&self, chat: &Chat) -> Vec<(&'static str, String)> {
         let ChatType::Private(t) = &chat.r#type else {

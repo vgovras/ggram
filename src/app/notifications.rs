@@ -5,11 +5,16 @@ use tdlib_rs::types::Message;
 
 use super::{App, AppMsg};
 use crate::modules::message_body;
+use crate::modules::preferences;
 use crate::modules::store;
 
 impl App {
     /// One per chat: its id replaces the previous notification.
     pub(super) fn notify(&self, message: &Message) {
+        if !preferences::load().show_notifications {
+            return;
+        }
+
         let store = self.store.borrow();
         let Some(chat) = store.chats.get(&message.chat_id) else {
             return;

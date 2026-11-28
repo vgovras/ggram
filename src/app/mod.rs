@@ -14,9 +14,11 @@ use crate::bench;
 use crate::features::auth::{AuthMsg, AuthOutput, AuthPage};
 use crate::features::chat::{ChatPage, ChatPageMsg, ChatPageOutput};
 use crate::features::new_group::{NewGroup, NewGroupMsg, NewGroupOutput};
+use crate::features::settings;
 use crate::features::sidebar::{SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
 use crate::libs::tdlib;
 use crate::libs::tdlib::{fire, run};
+use crate::modules::preferences;
 use crate::modules::store::SharedStore;
 
 const SIDEBAR_WIDTH: f64 = 376.0;
@@ -246,6 +248,7 @@ impl Component for App {
         };
         let widgets = view_output!();
 
+        settings::apply_appearance(&preferences::load());
         add_breakpoint(&root, &widgets.split_view);
         add_actions(&root, &sender);
         let quit_sender = sender.input_sender().clone();

@@ -13,6 +13,7 @@ use relm4::{
 use tdlib_rs::enums::ChatList as TdChatList;
 
 use crate::features::contacts::{Contacts, ContactsMsg, ContactsOutput};
+use crate::features::settings::{Settings, SettingsMsg, SettingsOutput};
 use crate::modules::store::SharedStore;
 use chat_list::{ChatList, ChatListMsg, ChatListOutput};
 use folders::{Folders, FoldersMsg, FoldersOutput};
@@ -33,6 +34,7 @@ pub struct Sidebar {
     folders: Controller<Folders>,
     search: Controller<GlobalSearch>,
     contacts: Controller<Contacts>,
+    settings: Controller<Settings>,
     rail: PageButtons,
     bottom_bar: PageButtons,
     page: Page,
@@ -99,8 +101,11 @@ impl SimpleComponent for Sidebar {
                 },
 
                 // No transition: opacity animations on large widgets drop frames.
+                // Not homogeneous: only the shown page is measured on a resize.
                 gtk::Stack {
                     set_hexpand: true,
+                    set_hhomogeneous: false,
+                    set_vhomogeneous: false,
                     set_transition_type: gtk::StackTransitionType::None,
 
                     add_named[Some("chats")] = &adw::ToolbarView {
@@ -185,18 +190,7 @@ impl SimpleComponent for Sidebar {
 
                     add_named: (model.contacts.widget(), Some("contacts")),
 
-                    add_named[Some("settings")] = &adw::ToolbarView {
-                        add_top_bar = &adw::HeaderBar {
-                            #[wrap(Some)]
-                            set_title_widget = &adw::WindowTitle::new("Settings", ""),
-                        },
-
-                        #[wrap(Some)]
-                        set_content = &adw::StatusPage {
-                            set_icon_name: Some("emblem-system-symbolic"),
-                            set_title: "Settings",
-                        },
-                    },
+                    add_named: (model.settings.widget(), Some("settings")),
 
                     #[watch]
                     set_visible_child_name: model.page.stack_name(),
@@ -238,6 +232,12 @@ impl SimpleComponent for Sidebar {
                     ContactsOutput::NewGroup => SidebarMsg::NewGroup,
                     ContactsOutput::Toast(text) => SidebarMsg::Toast(text),
                 });
+        let settings =
+            Settings::builder()
+                .launch(store.clone())
+                .forward(sender.input_sender(), |output| match output {
+                    SettingsOutput::Toast(text) => SidebarMsg::Toast(text),
+                });
         let search =
             GlobalSearch::builder()
                 .launch(store)
@@ -263,6 +263,7 @@ impl SimpleComponent for Sidebar {
             folders,
             search,
             contacts,
+            settings,
             rail,
             bottom_bar,
             page: Page::Chats,
@@ -307,7 +308,10 @@ impl SimpleComponent for Sidebar {
     fn update(&mut self, msg: SidebarMsg, sender: ComponentSender<Self>) {
         match msg {
             SidebarMsg::Changed(chat_id) => self.chat_list.emit(ChatListMsg::Changed(chat_id)),
-            SidebarMsg::FoldersChanged => self.folders.emit(FoldersMsg::Refresh),
+            SidebarMsg::FoldersChanged => {
+                self.folders.emit(FoldersMsg::Refresh);
+                self.settings.emit(SettingsMsg::FoldersChanged);
+            }
             SidebarMsg::SelectList(list) => {
                 if self.list != list {
                     self.list = list;
@@ -396,8 +400,10 @@ impl Sidebar {
         self.page = page;
         self.rail.show(page);
         self.bottom_bar.show(page);
-        if page == Page::Contacts {
-            self.contacts.emit(ContactsMsg::Load);
+        match page {
+            Page::Contacts => self.contacts.emit(ContactsMsg::Load),
+            Page::Settings => self.settings.emit(SettingsMsg::Load),
+            Page::Chats => {}
         }
     }
 }

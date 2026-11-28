@@ -25,7 +25,7 @@ Source: `telegram-gtk-design.zip` in the repo root, unpacked to `/tmp/ggram-desi
 | P8 | Global search filter tabs (Chats / Messages / Media / Links) via `searchMessages` filters | S | done |
 | P9 | Folder tabs (`updateChatFolders`, `ChatList::Folder`) — `features/sidebar/folders/`; bench folder switch | M | done |
 | P10 | Rail (Chats / Contacts / Settings), Contacts screen (`getContacts`, `searchContacts`), New group dialog (`createNewBasicGroupChat`) | L | done |
-| P11 | Settings: theme, accent override, notifications, privacy, sessions, folders, language — `features/settings/`, `modules/preferences.rs` | L | |
+| P11 | Settings: theme, accent override, notifications, privacy, sessions, folders, language — `features/settings/`, `modules/preferences.rs` | L | done |
 | P12 | Wallpaper (gradient + our own pattern, pre-rendered texture) and translucent header | M | |
 | P13 | Profile right panel with Message / Mute and shared media tabs (`searchChatMessages` filters) — `features/profile/` | L | |
 | P14 | Voice recording (GStreamer → Opus, `inputMessageVoiceNote`); Dockerfile + AppImage | L | |

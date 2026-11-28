@@ -6,4 +6,5 @@ pub mod forward;
 pub mod media;
 pub mod new_group;
 pub mod reactions;
+pub mod settings;
 pub mod sidebar;

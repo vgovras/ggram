@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-use relm4::gtk::glib;
+use crate::libs::paths::data_file;
 
 fn path() -> PathBuf {
-    glib::user_data_dir().join("ggram").join("last-chat")
+    data_file("last-chat")
 }
 
 pub fn load() -> Option<i64> {
