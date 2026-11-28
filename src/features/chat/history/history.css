@@ -1,8 +1,38 @@
-/* The design's chat-bg has no libadwaita variable: view-bg with a slight accent tint,
- * flat and without a pattern. */
+/* The design's chat-bg has no libadwaita variable: view-bg with a slight accent tint.
+ * It is the plain background, and the wallpaper below paints over it. */
 .chat-pane,
 .messages {
   background-color: color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color));
+}
+
+/* Wallpaper: a soft accent gradient with the pattern tiled over it. The gradient is
+ * opaque, so the plain colour under it only shows while the switch hides the image. */
+.chat-wallpaper {
+  background-image:
+    url("resource:///dev/ggram/Ggram/wallpaper/pattern.svg"),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--accent-bg-color) 12%, var(--view-bg-color)),
+      color-mix(in srgb, var(--accent-bg-color) 6%, var(--view-bg-color))
+    );
+  background-repeat: repeat;
+}
+
+@media (prefers-color-scheme: dark) {
+  .chat-wallpaper {
+    background-image:
+      url("resource:///dev/ggram/Ggram/wallpaper/pattern.svg"),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--accent-bg-color) 22%, var(--view-bg-color)),
+        color-mix(in srgb, var(--accent-bg-color) 10%, var(--view-bg-color))
+      );
+  }
+}
+
+/* The list paints nothing, so the wallpaper of the overlay shows through. */
+listview.messages {
+  background: none;
 }
 
 /* Rows are plain containers; the bubbles carry the look. */

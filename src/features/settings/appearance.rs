@@ -2,6 +2,7 @@ use relm4::adw;
 use relm4::adw::prelude::*;
 use relm4::gtk::{self, gdk};
 
+use crate::features::chat::wallpaper;
 use crate::modules::preferences::{self, Accent, Preferences, Theme};
 
 const THEME_LABELS: [&str; 3] = ["System", "Light", "Dark"];
@@ -46,20 +47,35 @@ pub fn group() -> adw::PreferencesGroup {
         }
     });
 
+    let wallpaper = adw::SwitchRow::builder()
+        .title("Chat Wallpaper")
+        .active(preferences.wallpaper)
+        .build();
+    wallpaper.connect_active_notify(|row| {
+        let is_on = row.is_active();
+        change(|preferences| preferences.wallpaper = is_on);
+    });
+
     let group = adw::PreferencesGroup::builder().title("Appearance").build();
     group.add(&theme);
     group.add(&accent);
+    group.add(&wallpaper);
     group
 }
 
-/// Applies the color scheme and the accent override: at startup and after every change.
+/// Applies the color scheme, accent override and wallpaper: at startup and after every change.
 pub fn apply(preferences: &Preferences) {
     adw::StyleManager::default().set_color_scheme(match preferences.theme {
         Theme::System => adw::ColorScheme::Default,
         Theme::Light => adw::ColorScheme::ForceLight,
         Theme::Dark => adw::ColorScheme::ForceDark,
     });
-    ACCENT_PROVIDER.with(|provider| provider.load_from_string(&accent_css(preferences.accent)));
+    let css = format!(
+        "{}\n{}",
+        accent_css(preferences.accent),
+        wallpaper::css(preferences.wallpaper)
+    );
+    ACCENT_PROVIDER.with(|provider| provider.load_from_string(&css));
 }
 
 fn change(change: impl FnOnce(&mut Preferences)) {

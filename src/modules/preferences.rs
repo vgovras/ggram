@@ -77,6 +77,7 @@ impl Accent {
 pub struct Preferences {
     pub theme: Theme,
     pub accent: Accent,
+    pub wallpaper: bool,
     pub show_notifications: bool,
 }
 
@@ -85,6 +86,7 @@ impl Default for Preferences {
         Self {
             theme: Theme::System,
             accent: Accent::System,
+            wallpaper: true,
             show_notifications: true,
         }
     }
@@ -106,6 +108,9 @@ pub fn load() -> Preferences {
         accent: file
             .string(APPEARANCE, "accent")
             .map_or(defaults.accent, |key| Accent::from_key(&key)),
+        wallpaper: file
+            .boolean(APPEARANCE, "wallpaper")
+            .unwrap_or(defaults.wallpaper),
         show_notifications: file
             .boolean(NOTIFICATIONS, "show")
             .unwrap_or(defaults.show_notifications),
@@ -124,6 +129,7 @@ pub fn save(preferences: &Preferences) {
     let file = KeyFile::new();
     file.set_string(APPEARANCE, "theme", preferences.theme.key());
     file.set_string(APPEARANCE, "accent", preferences.accent.key());
+    file.set_boolean(APPEARANCE, "wallpaper", preferences.wallpaper);
     file.set_boolean(NOTIFICATIONS, "show", preferences.show_notifications);
     let _ = file.save_to_file(path());
 }
@@ -136,6 +142,11 @@ mod tests {
     fn unknown_keys_fall_back_to_the_defaults() {
         assert_eq!(Theme::from_key("sepia"), Theme::System);
         assert_eq!(Accent::from_key("green"), Accent::System);
+    }
+
+    #[test]
+    fn the_wallpaper_is_on_by_default() {
+        assert!(Preferences::default().wallpaper);
     }
 
     #[test]

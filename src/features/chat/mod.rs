@@ -21,6 +21,7 @@ pub mod history;
 pub mod message_search;
 pub mod pinned;
 pub mod selection;
+pub mod wallpaper;
 
 /// Chat switch and page fade duration, within the 150–200 ms the design asks for.
 const FADE_MS: u32 = 180;
