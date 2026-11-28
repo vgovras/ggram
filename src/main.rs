@@ -28,6 +28,9 @@ const STYLES: &str = concat!(
     "\n",
     include_str!("features/reactions/reactions.css"),
     "\n",
+    "\n",
+    include_str!("features/profile/profile.css"),
+    "\n",
     include_str!("features/auth/auth.css"),
 );
 

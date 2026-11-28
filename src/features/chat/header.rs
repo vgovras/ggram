@@ -32,7 +32,9 @@ pub enum HeaderMsg {
     SetCollapsed(bool),
     SetSearching(bool),
     SetSelecting(bool),
+    /// Opens the chat info dialog (narrow windows).
     ShowProfile,
+    Profile,
     Back,
     SearchToggled(bool),
 }
@@ -40,6 +42,8 @@ pub enum HeaderMsg {
 #[derive(Debug)]
 pub enum HeaderOutput {
     Back,
+    /// The profile button: the page shows its side panel or the dialog.
+    Profile,
     SearchToggled(bool),
 }
 
@@ -72,7 +76,7 @@ impl Component for Header {
                 update_property: &[gtk::accessible::Property::Label("Chat Info")],
                 #[watch]
                 set_visible: model.chat_id.is_some(),
-                connect_clicked => HeaderMsg::ShowProfile,
+                connect_clicked => HeaderMsg::Profile,
 
                 gtk::Box {
                     set_spacing: 8,
@@ -204,6 +208,9 @@ impl Component for Header {
             HeaderMsg::SetSearching(is_searching) => self.is_searching = is_searching,
             HeaderMsg::SetSelecting(is_selecting) => self.is_selecting = is_selecting,
             HeaderMsg::ShowProfile => self.show_profile(root),
+            HeaderMsg::Profile => {
+                let _ = sender.output(HeaderOutput::Profile);
+            }
             HeaderMsg::Back => {
                 let _ = sender.output(HeaderOutput::Back);
             }

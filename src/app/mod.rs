@@ -14,6 +14,7 @@ use crate::bench;
 use crate::features::auth::{AuthMsg, AuthOutput, AuthPage};
 use crate::features::chat::{ChatPage, ChatPageMsg, ChatPageOutput};
 use crate::features::new_group::{NewGroup, NewGroupMsg, NewGroupOutput};
+use crate::features::profile;
 use crate::features::settings;
 use crate::features::sidebar::{SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
 use crate::libs::tdlib;
@@ -250,6 +251,7 @@ impl Component for App {
 
         settings::apply_appearance(&preferences::load());
         add_breakpoint(&root, &widgets.split_view);
+        profile::add_breakpoint(&root, model.chat_page.widget());
         add_actions(&root, &sender);
         let quit_sender = sender.input_sender().clone();
         root.connect_close_request(move |_| {

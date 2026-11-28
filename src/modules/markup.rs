@@ -31,6 +31,16 @@ pub fn formatted(text: &FormattedText) -> String {
         .collect()
 }
 
+/// The target of the text's first link: a URL, a text link, a mention or an e-mail address.
+pub fn first_link(text: &FormattedText) -> Option<String> {
+    let units: Vec<u16> = text.text.encode_utf16().collect();
+    text.entities.iter().find_map(|entity| {
+        let (start, end) = span(entity, units.len());
+        let entity_text = String::from_utf16_lossy(&units[start..end]);
+        link_target(&entity.r#type, entity_text)
+    })
+}
+
 fn span(entity: &TextEntity, len: usize) -> (usize, usize) {
     let start = usize::try_from(entity.offset).unwrap_or(0).min(len);
     let length = usize::try_from(entity.length).unwrap_or(0);
@@ -134,6 +144,20 @@ mod tests {
         let input = text("👋 hi", vec![entity(3, 2, TextEntityType::Bold)]);
 
         assert_eq!(formatted(&input), "👋 <b>hi</b>");
+    }
+
+    #[test]
+    fn first_link_is_the_first_entity_with_a_target() {
+        let input = text(
+            "bold see example.com",
+            vec![
+                entity(0, 4, TextEntityType::Bold),
+                entity(9, 11, TextEntityType::Url),
+            ],
+        );
+
+        assert_eq!(first_link(&input).as_deref(), Some("https://example.com"));
+        assert_eq!(first_link(&text("plain", vec![])), None);
     }
 
     #[test]

@@ -75,6 +75,7 @@ pub enum ComposerMsg {
         formatted: FormattedText,
     },
     TextChanged,
+    Focus,
     Send,
     Cancel,
     Attach,
@@ -355,6 +356,9 @@ impl Component for Composer {
                 formatted,
             } => {
                 self.start_edit(message_id, &plain, formatted, &sender);
+                widgets.composer_view.grab_focus();
+            }
+            ComposerMsg::Focus => {
                 widgets.composer_view.grab_focus();
             }
             ComposerMsg::Send => self.send(&sender),

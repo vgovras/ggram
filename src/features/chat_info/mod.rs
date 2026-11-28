@@ -1,4 +1,4 @@
-mod rows;
+pub mod rows;
 
 use relm4::adw::prelude::*;
 use relm4::gtk::gdk;
@@ -8,7 +8,7 @@ use tdlib_rs::types::Chat;
 use crate::modules::chat_tile::IdentityBadge;
 use crate::modules::identity::Special;
 use crate::modules::store::Store;
-use rows::{about_request, copy_row, notifications_row, spawn_phone_format};
+use rows::{add_about, detail_row, notifications_row};
 
 /// Shows the dialog at once; the bio or description row appears when TDLib answers.
 pub fn present(
@@ -33,39 +33,12 @@ pub fn present(
     );
     details.add(&notifications_row(chat));
     for (label, value) in store.profile_details(chat) {
-        let row = match label {
-            "Username" => copy_row(
-                "avatar-default-symbolic",
-                label,
-                &value,
-                &format!("https://t.me/{}", value.trim_start_matches('@')),
-                &toasts,
-            ),
-            _ => copy_row("call-start-symbolic", label, &value, &value, &toasts),
-        };
-        if label == "Phone" {
-            spawn_phone_format(&row, &value);
-        }
-        details.add(&row);
+        details.add(&detail_row(label, &value, &toasts));
     }
     fit_to_window(&dialog, parent);
     dialog.present(Some(parent));
 
-    let Some((label, request)) = about_request(&chat.r#type) else {
-        return;
-    };
-    relm4::spawn_local(async move {
-        let Some(text) = request.await.filter(|text| !text.is_empty()) else {
-            return;
-        };
-        details.add(&copy_row(
-            "dialog-information-symbolic",
-            label,
-            &text,
-            &text,
-            &toasts,
-        ));
-    });
+    add_about(&details, chat, &toasts);
 }
 
 /// Two thirds of the window wide and most of its height, within readable bounds.

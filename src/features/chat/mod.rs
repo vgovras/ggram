@@ -6,6 +6,7 @@ use relm4::{
 use tdlib_rs::enums::Update;
 use tdlib_rs::functions;
 
+use crate::features::profile::{PANEL_WIDTH, Profile, ProfileMsg, ProfileOutput};
 use crate::libs::tdlib;
 use crate::modules::store::SharedStore;
 use composer::{Composer, ComposerMsg, ComposerOutput};
@@ -29,6 +30,9 @@ const FADE_MS: u32 = 180;
 pub struct ChatPage {
     store: SharedStore,
     chat_id: Option<i64>,
+    /// The profile panel's split view, the root of this page.
+    panel: adw::OverlaySplitView,
+    profile: Controller<Profile>,
     header: Controller<Header>,
     search: Controller<ChatSearch>,
     history: Controller<MessageHistory>,
@@ -51,6 +55,9 @@ pub enum ChatPageMsg {
     Reset,
     SetCollapsed(bool),
     Back,
+    /// The header's profile button: shows or hides the panel, or the dialog when collapsed.
+    ToggleProfile,
+    Profile(ProfileOutput),
     Td(Box<Update>),
     /// Quitting: store the draft and finish a pending deletion, then answer with `DraftSaved`.
     FlushDraft,
@@ -88,42 +95,53 @@ impl Component for ChatPage {
     type CommandOutput = ();
 
     view! {
-        adw::ToolbarView {
-            // The composer floats on the chat background (flat bar, no separator line),
-            // so the gap above it reads as space, not as a stripe.
-            add_css_class: "chat-pane",
-            set_bottom_bar_style: adw::ToolbarStyle::Flat,
-
-            add_top_bar: model.header.widget(),
-            add_top_bar: model.selection.widget(),
-            add_top_bar: model.search.widget(),
-
-            add_top_bar = &gtk::Box {
-                #[watch]
-                set_visible: model.page() == "chat",
-                append: model.pinned.widget(),
-            },
+        // The profile panel is a sibling of the chat pane: the message list keeps its parent.
+        adw::OverlaySplitView {
+            set_sidebar_position: gtk::PackType::End,
+            // Fixed width, like the chat list: resizing the window never re-lays out the panel.
+            set_min_sidebar_width: PANEL_WIDTH,
+            set_max_sidebar_width: PANEL_WIDTH,
+            set_show_sidebar: false,
+            set_sidebar: Some(model.profile.widget()),
 
             #[wrap(Some)]
-            set_content = &gtk::Stack {
-                set_transition_type: gtk::StackTransitionType::Crossfade,
-                set_transition_duration: FADE_MS,
+            set_content = &adw::ToolbarView {
+                // The composer floats on the chat background (flat bar, no separator line),
+                // so the gap above it reads as space, not as a stripe.
+                add_css_class: "chat-pane",
+                set_bottom_bar_style: adw::ToolbarStyle::Flat,
 
-                add_named[Some("empty")] = &adw::StatusPage {
-                    set_icon_name: Some("chat-message-new-symbolic"),
-                    set_title: "No Chat Selected",
-                    set_description: Some("Select a chat to start messaging"),
+                add_top_bar: model.header.widget(),
+                add_top_bar: model.selection.widget(),
+                add_top_bar: model.search.widget(),
+
+                add_top_bar = &gtk::Box {
+                    #[watch]
+                    set_visible: model.page() == "chat",
+                    append: model.pinned.widget(),
                 },
 
-                add_named: (model.history.widget(), Some("chat")),
-                add_named: (&search_page, Some("search")),
+                #[wrap(Some)]
+                set_content = &gtk::Stack {
+                    set_transition_type: gtk::StackTransitionType::Crossfade,
+                    set_transition_duration: FADE_MS,
 
-                // After the pages, so the names exist when first applied.
-                #[watch]
-                set_visible_child_name: model.page(),
+                    add_named[Some("empty")] = &adw::StatusPage {
+                        set_icon_name: Some("chat-message-new-symbolic"),
+                        set_title: "No Chat Selected",
+                        set_description: Some("Select a chat to start messaging"),
+                    },
+
+                    add_named: (model.history.widget(), Some("chat")),
+                    add_named: (&search_page, Some("search")),
+
+                    // After the pages, so the names exist when first applied.
+                    #[watch]
+                    set_visible_child_name: model.page(),
+                },
+
+                add_bottom_bar: model.composer.widget(),
             },
-
-            add_bottom_bar: model.composer.widget(),
         }
     }
 
@@ -148,11 +166,16 @@ impl Component for ChatPage {
                     PinnedOutput::Toast(text) => ChatPageMsg::Toast(text),
                 });
 
+        let profile = Profile::builder()
+            .launch(store.clone())
+            .forward(sender.input_sender(), ChatPageMsg::Profile);
+
         let header =
             Header::builder()
                 .launch(store.clone())
                 .forward(sender.input_sender(), |output| match output {
                     HeaderOutput::Back => ChatPageMsg::Back,
+                    HeaderOutput::Profile => ChatPageMsg::ToggleProfile,
                     HeaderOutput::SearchToggled(is_searching) => {
                         ChatPageMsg::SearchToggled(is_searching)
                     }
@@ -188,6 +211,8 @@ impl Component for ChatPage {
         let model = ChatPage {
             store,
             chat_id: None,
+            panel: root.clone(),
+            profile,
             header,
             search,
             history,
@@ -231,12 +256,15 @@ impl Component for ChatPage {
             ChatPageMsg::Td(update) => self.history.emit(HistoryMsg::Td(update)),
             ChatPageMsg::ChatChanged(chat_id) if self.chat_id == Some(chat_id) => {
                 self.header.emit(HeaderMsg::ChatChanged);
+                self.profile.emit(ProfileMsg::ChatChanged);
                 self.history.emit(HistoryMsg::ChatChanged);
                 self.composer.emit(ComposerMsg::ChatChanged);
                 self.pinned.emit(PinnedMsg::ChatChanged);
             }
             ChatPageMsg::ChatChanged(_) => {}
             ChatPageMsg::History(output) => self.on_history(output, &sender),
+            ChatPageMsg::ToggleProfile => self.toggle_profile(),
+            ChatPageMsg::Profile(output) => self.on_profile(output, &sender),
             ChatPageMsg::JumpTo(message_id) => self.history.emit(HistoryMsg::JumpTo(message_id)),
             ChatPageMsg::FlushDraft => {
                 self.history.emit(HistoryMsg::FlushDelete);
@@ -297,6 +325,7 @@ impl ChatPage {
         }
 
         self.chat_id = Some(chat_id);
+        self.profile.emit(ProfileMsg::Open(chat_id));
         self.header.emit(HeaderMsg::Open(chat_id));
         self.search.emit(ChatSearchMsg::Open(chat_id));
         self.composer.emit(ComposerMsg::Open(chat_id));
@@ -311,6 +340,8 @@ impl ChatPage {
         };
 
         self.composer.emit(ComposerMsg::Close);
+        self.profile.emit(ProfileMsg::Close);
+        self.panel.set_show_sidebar(false);
         tdlib::fire(functions::close_chat(chat_id, tdlib::client_id()));
         self.pinned.emit(PinnedMsg::Close);
         self.end_search();
@@ -349,6 +380,29 @@ impl ChatPage {
             HistoryOutput::PinChanged => self.pinned.emit(PinnedMsg::PinChanged),
             HistoryOutput::PinnedDeleted(ids) => self.pinned.emit(PinnedMsg::Deleted(ids)),
             HistoryOutput::Selection(summary) => self.show_selection(summary),
+        }
+    }
+
+    /// The dialog replaces the panel where the panel is collapsed (narrow windows).
+    fn toggle_profile(&self) {
+        if self.panel.is_collapsed() {
+            self.header.emit(HeaderMsg::ShowProfile);
+        } else {
+            self.panel.set_show_sidebar(!self.panel.shows_sidebar());
+        }
+    }
+
+    fn on_profile(&self, output: ProfileOutput, sender: &ComponentSender<Self>) {
+        match output {
+            ProfileOutput::Message => {
+                self.panel.set_show_sidebar(false);
+                self.composer.emit(ComposerMsg::Focus);
+            }
+            ProfileOutput::Search => self.header.emit(HeaderMsg::SetSearching(true)),
+            ProfileOutput::Hide => self.panel.set_show_sidebar(false),
+            ProfileOutput::Toast(text) => {
+                let _ = sender.output(ChatPageOutput::Toast(text));
+            }
         }
     }
 

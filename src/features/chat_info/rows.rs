@@ -12,7 +12,7 @@ use crate::libs::tdlib::fire;
 use crate::modules::store;
 use crate::modules::{chats, phone};
 
-pub(super) fn notifications_row(chat: &Chat) -> adw::SwitchRow {
+pub fn notifications_row(chat: &Chat) -> adw::SwitchRow {
     let row = adw::SwitchRow::builder()
         .title("Notifications")
         .active(!store::is_muted(chat))
@@ -25,12 +25,51 @@ pub(super) fn notifications_row(chat: &Chat) -> adw::SwitchRow {
     row
 }
 
-pub(super) fn spawn_phone_format(row: &adw::ActionRow, phone: &str) {
+/// A profile detail row: username (copies its link), phone (formatted once TDLib answers), or
+/// any other value (copies itself).
+pub fn detail_row(label: &str, value: &str, toasts: &adw::ToastOverlay) -> adw::ActionRow {
+    let row = match label {
+        "Username" => copy_row(
+            "avatar-default-symbolic",
+            label,
+            value,
+            &format!("https://t.me/{}", value.trim_start_matches('@')),
+            toasts,
+        ),
+        _ => copy_row("call-start-symbolic", label, value, value, toasts),
+    };
+    if label == "Phone" {
+        spawn_phone_format(&row, value);
+    }
+    row
+}
+
+/// Adds the bio or description once TDLib answers; the group may already be off screen.
+pub fn add_about(group: &adw::PreferencesGroup, chat: &Chat, toasts: &adw::ToastOverlay) {
+    let Some((label, request)) = about_request(&chat.r#type) else {
+        return;
+    };
+    let (group, toasts) = (group.clone(), toasts.clone());
+    relm4::spawn_local(async move {
+        let Some(text) = request.await.filter(|text| !text.is_empty()) else {
+            return;
+        };
+        group.add(&copy_row(
+            "dialog-information-symbolic",
+            label,
+            &text,
+            &text,
+            &toasts,
+        ));
+    });
+}
+
+fn spawn_phone_format(row: &adw::ActionRow, phone: &str) {
     let (row, phone) = (row.clone(), phone.to_owned());
     relm4::spawn_local(async move { row.set_subtitle(&phone::format(&phone).await) });
 }
 
-pub(super) fn copy_row(
+fn copy_row(
     icon: &str,
     label: &str,
     value: &str,
@@ -54,9 +93,9 @@ pub(super) fn copy_row(
     row
 }
 
-pub(super) type AboutRequest = Pin<Box<dyn Future<Output = Option<String>>>>;
+type AboutRequest = Pin<Box<dyn Future<Output = Option<String>>>>;
 
-pub(super) fn about_request(chat_type: &ChatType) -> Option<(&'static str, AboutRequest)> {
+fn about_request(chat_type: &ChatType) -> Option<(&'static str, AboutRequest)> {
     let client_id = tdlib::client_id();
 
     match *chat_type {
