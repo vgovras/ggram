@@ -29,7 +29,7 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 | `make cargo ARGS="add <crate>"` | Any cargo command |
 | `make shell` | Shell in the container |
 | `make env` | Show `.env` keys as `KEY=***` |
-| `make bench` | Layout benchmark on a headless Weston: real widgets, synthetic chats, p50/p95/max layout ms per frame. `GGRAM_BENCH=cross make bench` runs matching scenarios |
+| `make bench` | Layout benchmark on a headless Weston: real widgets, synthetic chats, p50/p95/max layout ms per frame. `GGRAM_BENCH=cross make bench` runs matching scenarios. Builds with the `bench` cargo feature; normal builds leave the bench out |
 | `make bench-profile` | The same under perf; then `make profile-report PERF_DATA=/cargo-target/perf-bench.data` |
 | `make appimage` | Release build packed as `dist/ggram-x86_64.AppImage` (bakes in `API_ID`/`API_HASH`) |
 | `make clean` | Remove containers and volumes (cargo cache, build output, TDLib session) |
@@ -73,7 +73,7 @@ Rules:
 | `src/features/chat/history/menu.rs` | The message context menu as a table of `fn(&MessageRow) -> Option<MenuEntry>`, one line per item; each feature owns its entry (`forward_dialog::menu_entry`, `pinned::menu_entry`) and the `msg.*` actions are `MESSAGE_ACTIONS` in the same file |
 | `src/features/forward/` | "Forward To" dialog (`present`, searchable list of the chats the user may write to), the "Forward" menu entry, `request.rs` the `forward_message` TDLib call | `ChooseChatsPopup` |
 | `src/features/chat_info/` | Chat info dialog (avatar, status, identity mark); `rows.rs` builds its rows: phone, username, bio/description, the Notifications switch | `DialogViewModel`, `ChatView` |
-| `src/bench.rs` | `make bench`: synthetic chats and history, scripted resizes and chat openings timed on the frame clock | — |
+| `src/bench/` | `make bench` (cargo feature `bench`): `run.rs` synthetic chats, scripted resizes and chat openings timed on the frame clock; `synthetic.rs` history pages for `HistorySource::Synthetic`; `fixtures.rs` Chat / User / Message builders, also for tests | — |
 | `src/modules/avatars.rs` | Shared photo cache: one TDLib download and one decode per file id, callbacks when ready | — |
 | `src/features/media/mod.rs` | Media of a message as plain data (`Media`, sizes from TDLib), textures decoded to exactly the size a row reserves (`libs/textures`); `sizes.rs` the pure size helpers with tests | `Controls/Messages/Content/*`, `AspectView` |
 | `src/features/media/downloads.rs` | Registry of file states fed by `updateFile` (`watch`, `latest`), download and cancel | — |

@@ -196,7 +196,7 @@ impl Component for App {
             },
         );
 
-        let mut model = App {
+        let model = App {
             store,
             auth,
             sidebar,
@@ -217,6 +217,7 @@ impl Component for App {
         });
         notifications::add_notification_action(&sender);
 
+        #[cfg(feature = "bench")]
         if bench::is_enabled() {
             model.start_bench(&root, &sender);
             return ComponentParts { model, widgets };
@@ -291,7 +292,8 @@ impl App {
         glib::timeout_add_local_once(QUIT_TIMEOUT, || relm4::main_application().quit());
     }
 
-    fn start_bench(&mut self, window: &adw::ApplicationWindow, sender: &ComponentSender<Self>) {
+    #[cfg(feature = "bench")]
+    fn start_bench(&self, window: &adw::ApplicationWindow, sender: &ComponentSender<Self>) {
         let chat_ids = bench::fill_store(&mut self.store.borrow_mut());
         for &chat_id in &chat_ids {
             self.sidebar.emit(SidebarMsg::Changed(chat_id));

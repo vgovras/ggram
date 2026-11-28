@@ -5,7 +5,7 @@
 # saved last chat stay untouched.
 set -eu
 
-cargo build
+cargo build --features bench
 
 XDG_RUNTIME_DIR="$(mktemp -d)"
 export XDG_RUNTIME_DIR

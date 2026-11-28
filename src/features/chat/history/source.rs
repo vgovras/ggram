@@ -29,6 +29,7 @@ pub(super) fn request_history(
     only_local: bool,
     into_cmd: impl FnOnce(i64, Vec<Message>) -> HistoryCmd + Send + 'static,
 ) {
+    #[cfg(feature = "bench")]
     if HistorySource::current() == HistorySource::Synthetic {
         let page = bench::history_page(chat_id, from_message_id, offset, PAGE_SIZE);
         sender.spawn_oneshot_command(move || {

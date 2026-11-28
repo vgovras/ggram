@@ -1,6 +1,6 @@
 use tdlib_rs::types::Message;
 
-use super::{MESSAGE_COUNT, history};
+use super::run::{MESSAGE_COUNT, history};
 
 /// The newest messages TDLib would already have on disk when a chat opens.
 const LOCAL_MESSAGES: i64 = 50;

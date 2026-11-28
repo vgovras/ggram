@@ -3,6 +3,10 @@ name = "ggram"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+# make bench: synthetic chats and the layout benchmark, left out of normal builds.
+bench = []
+
 [dependencies]
 qrcode = { version = "0.15", default-features = false }
 relm4 = { version = "0.11", features = ["libadwaita", "gnome_50"] }

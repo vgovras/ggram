@@ -10,6 +10,10 @@ use tdlib_rs::types::{
 #[cfg(test)]
 const SUPERGROUP_CHAT_ID_BASE: i64 = -1_000_000_000_000;
 
+#[cfg_attr(
+    not(feature = "bench"),
+    expect(dead_code, reason = "only the bench's synthetic data uses it")
+)]
 pub fn user(id: i64) -> User {
     User {
         id,
@@ -161,6 +165,10 @@ fn chat(id: i64, r#type: ChatType, title: String) -> Chat {
 }
 
 /// An incoming text message from the user with id `chat_id`.
+#[cfg_attr(
+    not(feature = "bench"),
+    expect(dead_code, reason = "only the bench's synthetic data uses it")
+)]
 pub fn message(chat_id: i64, id: i64, text: &str) -> Message {
     Message {
         id,
