@@ -273,6 +273,10 @@ impl RelmListItem for MessageRow {
                                     // ~432 px, Unigram's MessageMaxWidth. Not selectable: no caret
                                     // in bubbles, copying goes through the context menu.
                                     set_max_width_chars: 50,
+                                    // The minimum-width pass lays the text out at this width; at
+                                    // the default 0 that is one word per line. 10 halved chat
+                                    // opening (make bench: 63 → 28 ms p95); 5 keeps most of the cost.
+                                    set_width_chars: 10,
                                 },
 
                                 #[name = "date"]
