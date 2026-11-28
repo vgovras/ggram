@@ -251,8 +251,9 @@ impl Component for App {
         let widgets = view_output!();
 
         settings::apply_appearance(&preferences::load());
-        add_breakpoint(&root, &widgets.split_view, model.chat_page.widget());
+        // The last matching breakpoint wins: the narrow one goes after the profile's.
         profile::add_breakpoint(&root, model.chat_page.widget());
+        add_breakpoint(&root, &widgets.split_view, model.chat_page.widget());
         add_actions(&root, &sender);
         let quit_sender = sender.input_sender().clone();
         root.connect_close_request(move |_| {
@@ -355,7 +356,11 @@ impl App {
             self.sidebar.emit(SidebarMsg::Changed(chat_id));
         }
         self.sidebar.emit(SidebarMsg::FoldersChanged);
-        bench::start(window, sender.input_sender(), &chat_ids);
+        if std::env::var("GGRAM_BENCH").as_deref() == Ok("shots") {
+            bench::shots::start(window, sender.input_sender(), &chat_ids);
+        } else {
+            bench::start(window, sender.input_sender(), &chat_ids);
+        }
     }
 
     /// The narrow layout shows the chat instead of the list.

@@ -9,6 +9,7 @@ fn compile_resources() {
     // Exact files only: stylesheets and the rest of data/ must not rerun this script.
     println!("cargo:rerun-if-changed=data/ggram.gresource.xml");
     println!("cargo:rerun-if-changed=data/icons/ggram-verified-symbolic.svg");
+    println!("cargo:rerun-if-changed=data/icons/ggram-chats-symbolic.svg");
     println!("cargo:rerun-if-changed=data/pattern.svg");
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let status = std::process::Command::new("glib-compile-resources")

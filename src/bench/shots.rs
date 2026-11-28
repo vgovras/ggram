@@ -1,0 +1,87 @@
+//! `make shots`: the bench window with synthetic chats rendered to PNGs in `build/shots`.
+
+use std::time::Duration;
+
+use relm4::adw::prelude::*;
+use relm4::gtk::{gdk, glib, graphene};
+use relm4::{adw, gtk};
+
+use crate::app::AppMsg;
+
+const SETTLE: Duration = Duration::from_millis(700);
+const OUT_DIR: &str = "build/shots";
+
+enum Step {
+    Size(i32, i32),
+    Open(i64),
+    Page(&'static str),
+    Shot(&'static str),
+}
+
+pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, chat_ids: &[i64]) {
+    let _ = std::fs::create_dir_all(OUT_DIR);
+    let first = chat_ids.first().copied().unwrap_or_default();
+    let group = chat_ids.iter().copied().find(|id| *id < 0).unwrap_or(first);
+    let steps = vec![
+        Step::Size(1400, 900),
+        Step::Open(first),
+        Step::Shot("chat"),
+        Step::Open(group),
+        Step::Shot("group"),
+        Step::Page("Contacts"),
+        Step::Shot("contacts"),
+        Step::Page("Settings"),
+        Step::Shot("settings"),
+        Step::Page("Chats"),
+        Step::Size(1000, 800),
+        Step::Shot("medium"),
+        Step::Size(420, 800),
+        Step::Shot("narrow"),
+    ];
+    let mut steps = steps.into_iter();
+    let (window, input) = (window.clone(), input.clone());
+    glib::timeout_add_local(SETTLE, move || {
+        let Some(step) = steps.next() else {
+            relm4::main_application().quit();
+            return glib::ControlFlow::Break;
+        };
+        match step {
+            Step::Size(width, height) => window.set_default_size(width, height),
+            Step::Open(chat_id) => input.emit(AppMsg::ShowChat(chat_id)),
+            Step::Page(tooltip) => click_tooltip(window.upcast_ref(), tooltip),
+            Step::Shot(name) => save(&window, name),
+        }
+        glib::ControlFlow::Continue
+    });
+}
+
+/// Activates every visible toggle button with this tooltip (the rail's page buttons).
+fn click_tooltip(widget: &gtk::Widget, tooltip: &str) {
+    if let Some(button) = widget.downcast_ref::<gtk::ToggleButton>()
+        && button.tooltip_text().as_deref() == Some(tooltip)
+        && button.is_mapped()
+    {
+        button.set_active(true);
+    }
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        click_tooltip(&current, tooltip);
+        child = current.next_sibling();
+    }
+}
+
+fn save(window: &adw::ApplicationWindow, name: &str) {
+    let (width, height) = (window.width(), window.height());
+    let paintable = gtk::WidgetPaintable::new(Some(window));
+    let snapshot = gtk::Snapshot::new();
+    paintable.snapshot(&snapshot, f64::from(width), f64::from(height));
+    let Some(node) = snapshot.to_node() else {
+        return;
+    };
+    let Some(renderer) = window.native().and_then(|native| native.renderer()) else {
+        return;
+    };
+    let bounds = graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+    let texture: gdk::Texture = renderer.render_texture(node, Some(&bounds));
+    let _ = texture.save_to_png(format!("{OUT_DIR}/{name}.png"));
+}

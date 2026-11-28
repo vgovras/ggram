@@ -32,7 +32,7 @@ impl Page {
 
     fn icon(self) -> &'static str {
         match self {
-            Page::Chats => "chat-message-new-symbolic",
+            Page::Chats => "ggram-chats-symbolic",
             Page::Contacts => "system-users-symbolic",
             Page::Settings => "emblem-system-symbolic",
         }
@@ -48,10 +48,12 @@ pub struct PageButtons {
 
 impl PageButtons {
     pub fn new(orientation: gtk::Orientation, on_pick: impl Fn(Page) + Clone + 'static) -> Self {
+        let is_rail = orientation == gtk::Orientation::Vertical;
         let root = gtk::Box::builder()
             .orientation(orientation)
             .spacing(4)
-            .homogeneous(true)
+            .homogeneous(!is_rail)
+            .css_classes(["page-buttons"])
             .build();
 
         let mut buttons: Vec<(Page, gtk::ToggleButton)> = Vec::with_capacity(Page::ALL.len());
@@ -60,8 +62,16 @@ impl PageButtons {
                 .icon_name(page.icon())
                 .tooltip_text(page.label())
                 .css_classes(["flat"])
+                .halign(gtk::Align::Center)
+                .valign(gtk::Align::Center)
                 .build();
             button.set_size_request(BUTTON_SIZE, BUTTON_SIZE);
+            // Settings sits at the bottom of the rail, as in GNOME's own sidebars.
+            if is_rail && page == Page::Settings {
+                button.set_vexpand(true);
+                button.set_valign(gtk::Align::End);
+                button.set_margin_bottom(12);
+            }
             button.set_group(buttons.first().map(|(_, first)| first));
             button.update_property(&[gtk::accessible::Property::Label(&page.label())]);
 

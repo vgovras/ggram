@@ -10,7 +10,7 @@ PERF_RECORD := perf record -e cpu-clock:u -g --user-callchains -F 999
 PERF_DATA ?= /cargo-target/perf.data
 RUN := $(COMPOSE) run --rm app
 
-.PHONY: help build run shell cargo fmt fmt-check lint fast-check test check clean env appimage pot po profile profile-report bench bench-profile
+.PHONY: help build run shell cargo fmt fmt-check lint fast-check test check clean env appimage pot po profile profile-report bench shots bench-profile
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -62,6 +62,9 @@ profile-report: ## Hottest functions of the last make profile
 
 bench: ## Layout benchmark on a headless compositor: p50/p95/max layout ms per frame. GGRAM_BENCH=cross make bench runs matching scenarios
 	$(COMPOSE) run --rm -e GGRAM_BENCH=$(or $(GGRAM_BENCH),layout) -e GGRAM_BENCH_MEDIA=$(GGRAM_BENCH_MEDIA) app scripts/bench.sh
+
+shots: ## Screenshots of the bench window (chats, contacts, settings, narrow) in build/shots
+	$(COMPOSE) run --rm -e GGRAM_BENCH=shots app scripts/bench.sh
 
 bench-profile: ## make bench under perf; then make profile-report PERF_DATA=/cargo-target/perf-bench.data
 	$(COMPOSE) -f compose.yaml -f compose.profile.yaml run --rm -e GGRAM_BENCH=$(or $(GGRAM_BENCH),layout) -e BENCH_RUNNER="$(PERF_RECORD) -m 32 -o /cargo-target/perf-bench.data" app scripts/bench.sh

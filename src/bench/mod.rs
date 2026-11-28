@@ -9,6 +9,8 @@ pub mod fixtures;
 #[cfg(feature = "bench")]
 mod run;
 #[cfg(feature = "bench")]
+pub mod shots;
+#[cfg(feature = "bench")]
 mod synthetic;
 
 #[cfg(feature = "bench")]

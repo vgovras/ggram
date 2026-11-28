@@ -103,6 +103,8 @@ impl Component for ChatPage {
             set_min_sidebar_width: PANEL_WIDTH,
             set_max_sidebar_width: PANEL_WIDTH,
             set_show_sidebar: false,
+            // Unpinned, uncollapsing would open the panel on its own.
+            set_pin_sidebar: true,
             set_sidebar: Some(model.profile.widget()),
 
             #[wrap(Some)]
