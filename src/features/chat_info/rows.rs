@@ -1,6 +1,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::{adw, gtk};
 use tdlib_rs::enums::{self, ChatType};
@@ -14,7 +15,7 @@ use crate::modules::{chats, phone};
 
 pub fn notifications_row(chat: &Chat) -> adw::SwitchRow {
     let row = adw::SwitchRow::builder()
-        .title("Notifications")
+        .title(gettext("Notifications"))
         .active(!store::is_muted(chat))
         .build();
     let (chat_id, settings) = (chat.id, chat.notification_settings.clone());
@@ -27,18 +28,24 @@ pub fn notifications_row(chat: &Chat) -> adw::SwitchRow {
 
 /// A profile detail row: username (copies its link), phone (formatted once TDLib answers), or
 /// any other value (copies itself).
-pub fn detail_row(label: &str, value: &str, toasts: &adw::ToastOverlay) -> adw::ActionRow {
-    let row = match label {
+pub fn detail_row(key: &str, value: &str, toasts: &adw::ToastOverlay) -> adw::ActionRow {
+    let row = match key {
         "Username" => copy_row(
             "avatar-default-symbolic",
-            label,
+            &gettext("Username"),
             value,
             &format!("https://t.me/{}", value.trim_start_matches('@')),
             toasts,
         ),
-        _ => copy_row("call-start-symbolic", label, value, value, toasts),
+        _ => copy_row(
+            "call-start-symbolic",
+            &gettext("Phone"),
+            value,
+            value,
+            toasts,
+        ),
     };
-    if label == "Phone" {
+    if key == "Phone" {
         spawn_phone_format(&row, value);
     }
     row
@@ -56,7 +63,7 @@ pub fn add_about(group: &adw::PreferencesGroup, chat: &Chat, toasts: &adw::Toast
         };
         group.add(&copy_row(
             "dialog-information-symbolic",
-            label,
+            &label,
             &text,
             &text,
             &toasts,
@@ -88,21 +95,21 @@ fn copy_row(
     let (copy, toasts) = (copy.to_owned(), toasts.clone());
     row.connect_activated(move |row| {
         row.clipboard().set_text(&copy);
-        toasts.add_toast(adw::Toast::new("Copied to clipboard"));
+        toasts.add_toast(adw::Toast::new(&gettext("Copied to clipboard")));
     });
     row
 }
 
 type AboutRequest = Pin<Box<dyn Future<Output = Option<String>>>>;
 
-fn about_request(chat_type: &ChatType) -> Option<(&'static str, AboutRequest)> {
+fn about_request(chat_type: &ChatType) -> Option<(String, AboutRequest)> {
     let client_id = tdlib::client_id();
 
     match *chat_type {
         ChatType::Private(ref t) => {
             let user_id = t.user_id;
             Some((
-                "Bio",
+                gettext("Bio"),
                 Box::pin(async move {
                     let Ok(enums::UserFullInfo::UserFullInfo(info)) =
                         functions::get_user_full_info(user_id, client_id).await
@@ -116,7 +123,7 @@ fn about_request(chat_type: &ChatType) -> Option<(&'static str, AboutRequest)> {
         ChatType::Supergroup(ref t) => {
             let supergroup_id = t.supergroup_id;
             Some((
-                "Description",
+                gettext("Description"),
                 Box::pin(async move {
                     let Ok(enums::SupergroupFullInfo::SupergroupFullInfo(info)) =
                         functions::get_supergroup_full_info(supergroup_id, client_id).await
@@ -130,7 +137,7 @@ fn about_request(chat_type: &ChatType) -> Option<(&'static str, AboutRequest)> {
         ChatType::BasicGroup(ref t) => {
             let basic_group_id = t.basic_group_id;
             Some((
-                "Description",
+                gettext("Description"),
                 Box::pin(async move {
                     let Ok(enums::BasicGroupFullInfo::BasicGroupFullInfo(info)) =
                         functions::get_basic_group_full_info(basic_group_id, client_id).await

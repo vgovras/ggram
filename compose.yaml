@@ -14,6 +14,11 @@ services:
       GDK_BACKEND: wayland
       # Voice notes and videos play through the host's PulseAudio / PipeWire socket.
       PULSE_SERVER: unix:/run/host-xdg/pulse/native
+      # The interface language follows the host locale (Ukrainian under uk_UA); unset on the host, English.
+      LANG:
+      LC_ALL:
+      LC_MESSAGES:
+      LANGUAGE:
     volumes:
       - .:/app
       - ${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY:-wayland-0}:/run/host-xdg/${WAYLAND_DISPLAY:-wayland-0}

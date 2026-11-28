@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -207,14 +208,14 @@ impl IdentityBadge {
         let (icon, word) = match identity {
             Some(Identity::Verified) => (Some("ggram-verified-symbolic"), None),
             Some(Identity::Premium) => (Some("starred-symbolic"), None),
-            Some(Identity::Scam) => (None, Some("SCAM")),
-            Some(Identity::Fake) => (None, Some("FAKE")),
+            Some(Identity::Scam) => (None, Some(gettext("SCAM"))),
+            Some(Identity::Fake) => (None, Some(gettext("FAKE"))),
             None => (None, None),
         };
 
         self.icon.set_icon_name(icon);
         self.icon.set_visible(icon.is_some());
-        self.chip.set_label(word.unwrap_or_default());
+        self.chip.set_label(word.as_deref().unwrap_or_default());
         self.chip.set_visible(word.is_some());
         self.root.set_visible(identity.is_some());
     }

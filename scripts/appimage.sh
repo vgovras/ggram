@@ -19,6 +19,11 @@ DEPLOY_GTK_VERSION=4 linuxdeploy-x86_64.AppImage \
   --plugin gtk \
   --plugin gstreamer
 
+# Catalogs for the bundled translations, found through $APPDIR/usr/share/locale at run time.
+LOCALE_DIR="$APPDIR/usr/share/locale/uk/LC_MESSAGES"
+mkdir -p "$LOCALE_DIR"
+msgfmt --check -o "$LOCALE_DIR/ggram.mo" po/uk.po
+
 # The GTK hook forces X11 and GTK_THEME=Adwaita: keep native Wayland and libadwaita's own styling.
 sed -i '/^export GDK_BACKEND=/d; /^export GTK_THEME=/d' "$HOOK"
 

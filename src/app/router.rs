@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::{ComponentController, ComponentSender, adw};
 use tdlib_rs::enums::{ConnectionState, Update};
@@ -52,12 +53,12 @@ impl App {
     }
 }
 
-fn connection_text(state: &ConnectionState) -> Option<&'static str> {
+fn connection_text(state: &ConnectionState) -> Option<String> {
     match state {
-        ConnectionState::WaitingForNetwork => Some("Waiting for network…"),
-        ConnectionState::ConnectingToProxy => Some("Connecting to proxy…"),
-        ConnectionState::Connecting => Some("Connecting…"),
-        ConnectionState::Updating => Some("Updating…"),
+        ConnectionState::WaitingForNetwork => Some(gettext("Waiting for network…")),
+        ConnectionState::ConnectingToProxy => Some(gettext("Connecting to proxy…")),
+        ConnectionState::Connecting => Some(gettext("Connecting…")),
+        ConnectionState::Updating => Some(gettext("Updating…")),
         ConnectionState::Ready => None,
     }
 }

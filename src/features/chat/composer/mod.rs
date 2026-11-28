@@ -6,6 +6,7 @@ mod record;
 mod state;
 mod typing;
 
+use gettextrs::gettext;
 use std::cell::Cell;
 use std::future::Future;
 use std::rc::Rc;
@@ -181,8 +182,8 @@ impl Component for Composer {
 
                     gtk::Button {
                         set_icon_name: "window-close-symbolic",
-                        set_tooltip_text: Some("Cancel"),
-                        update_property: &[gtk::accessible::Property::Label("Cancel")],
+                        set_tooltip_text: Some(&gettext("Cancel")),
+                        update_property: &[gtk::accessible::Property::Label(&gettext("Cancel"))],
                         set_valign: gtk::Align::Center,
                         add_css_class: "flat",
                         connect_clicked => ComposerMsg::Cancel,
@@ -191,7 +192,7 @@ impl Component for Composer {
 
                 gtk::Button {
                     #[watch]
-                    set_label: if model.can_join() == Some(true) { "Join Channel" } else { "Join Group" },
+                    set_label: &if model.can_join() == Some(true) { gettext("Join Channel") } else { gettext("Join Group") },
                     #[watch]
                     set_visible: model.can_join().is_some(),
                     add_css_class: "suggested-action",
@@ -219,8 +220,8 @@ impl Component for Composer {
                     },
 
                     gtk::Button {
-                        set_tooltip_text: Some("Attach File"),
-                        update_property: &[gtk::accessible::Property::Label("Attach File")],
+                        set_tooltip_text: Some(&gettext("Attach File")),
+                        update_property: &[gtk::accessible::Property::Label(&gettext("Attach File"))],
                         set_valign: gtk::Align::End,
                         add_css_class: "flat",
                         add_css_class: "composer-button",
@@ -255,7 +256,7 @@ impl Component for Composer {
                                 set_bottom_margin: 13,
                                 set_left_margin: 4,
                                 set_right_margin: 4,
-                                update_property: &[gtk::accessible::Property::Label("Message")],
+                                update_property: &[gtk::accessible::Property::Label(&gettext("Message"))],
                                 add_controller = gtk::EventControllerKey {
                                     connect_key_pressed[sender, is_composing = model.is_composing.clone()] => move |_, key, _, state| {
                                         composer_key(&sender, &is_composing, key, state)
@@ -265,7 +266,7 @@ impl Component for Composer {
                         },
 
                         add_overlay: placeholder = &gtk::Label {
-                            set_label: "Message",
+                            set_label: &gettext("Message"),
                             add_css_class: "dim-label",
                             set_halign: gtk::Align::Start,
                             set_valign: gtk::Align::Center,
@@ -304,15 +305,15 @@ impl Component for Composer {
                         },
 
                         gtk::Button {
-                            set_label: "Cancel",
+                            set_label: &gettext("Cancel"),
                             add_css_class: "flat",
                             connect_clicked => ComposerMsg::CancelRecording,
                         },
                     },
 
                     gtk::MenuButton {
-                        set_tooltip_text: Some("Insert Emoji"),
-                        update_property: &[gtk::accessible::Property::Label("Insert Emoji")],
+                        set_tooltip_text: Some(&gettext("Insert Emoji")),
+                        update_property: &[gtk::accessible::Property::Label(&gettext("Insert Emoji"))],
                         set_valign: gtk::Align::End,
                         add_css_class: "flat",
                         add_css_class: "composer-button",
@@ -331,7 +332,7 @@ impl Component for Composer {
                     #[name = "send_button"]
                     gtk::Button {
                         #[watch]
-                        set_tooltip_text: Some(send_label(model.mic)),
+                        set_tooltip_text: Some(&send_label(model.mic)),
                         set_valign: gtk::Align::End,
                         add_css_class: "flat",
                         add_css_class: "composer-button",
@@ -416,7 +417,7 @@ impl Component for Composer {
             } => {
                 self.set_state(Event::Reply(ComposeTarget {
                     message_id,
-                    title: format!("Reply to {author}"),
+                    title: gettext("Reply to {author}").replace("{author}", &author),
                     text: message_body::snippet(&summary),
                 }));
                 widgets.composer_view.grab_focus();
@@ -464,7 +465,7 @@ impl Component for Composer {
         self.update_view(widgets, sender);
         widgets
             .send_button
-            .update_property(&[gtk::accessible::Property::Label(send_label(self.mic))]);
+            .update_property(&[gtk::accessible::Property::Label(&send_label(self.mic))]);
     }
 
     fn update_cmd(&mut self, cmd: ComposerCmd, sender: ComponentSender<Self>, _root: &Self::Root) {
@@ -603,7 +604,7 @@ impl Composer {
         if let Some(message_id) = reply_to {
             self.set_state(Event::Reply(ComposeTarget {
                 message_id,
-                title: "Reply".into(),
+                title: gettext("Reply"),
                 text: String::new(),
             }));
             sender.oneshot_command(async move {
@@ -630,7 +631,7 @@ impl Composer {
         let author = self.store.borrow().message_author(replied);
         self.set_state(Event::ReplyLoaded(ComposeTarget {
             message_id,
-            title: format!("Reply to {author}"),
+            title: gettext("Reply to {author}").replace("{author}", &author),
             text: message_body::snippet(&message_body::message_text(&replied.content)),
         }));
     }
@@ -656,7 +657,7 @@ impl Composer {
         self.text.set(plain);
         self.set_state(Event::Edit(ComposeTarget {
             message_id,
-            title: "Edit Message".into(),
+            title: gettext("Edit Message"),
             text: message_body::snippet(plain),
         }));
 
@@ -765,7 +766,7 @@ impl Composer {
         let stopped = self.recorder.as_ref().is_some_and(Recorder::stop);
         if !stopped {
             self.discard_recording();
-            let _ = sender.output(ComposerOutput::Toast("Could not stop recording".into()));
+            let _ = sender.output(ComposerOutput::Toast(gettext("Could not stop recording")));
         }
     }
 

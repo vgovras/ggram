@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, gio, glib};
 use relm4::{adw, gtk};
@@ -13,7 +14,7 @@ pub struct PlainAction<M> {
 }
 
 pub struct MenuEntry {
-    pub label: &'static str,
+    pub label: String,
     pub action: &'static str,
     pub target: Option<i64>,
     /// A custom popover child with this id, shown at the item's place; see `add_context_menu_with`.
@@ -66,7 +67,7 @@ pub fn fill_menu(menu: &gio::Menu, entries: &[MenuEntry]) {
                 item
             }
             None => {
-                let item = gio::MenuItem::new(Some(entry.label), None);
+                let item = gio::MenuItem::new(Some(&entry.label), None);
                 let target = entry.target.map(|id| id.to_variant());
                 item.set_action_and_target_value(Some(entry.action), target.as_ref());
                 item
@@ -143,7 +144,8 @@ pub fn confirm(
     on_accept: impl Fn() + 'static,
 ) {
     let dialog = adw::AlertDialog::new(Some(heading), Some(body));
-    dialog.add_responses(&[("cancel", "_Cancel"), ("accept", accept_label)]);
+    let cancel = gettext("_Cancel");
+    dialog.add_responses(&[("cancel", &cancel), ("accept", accept_label)]);
     dialog.set_response_appearance("accept", adw::ResponseAppearance::Destructive);
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");

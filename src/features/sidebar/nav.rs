@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk;
 
@@ -21,11 +22,11 @@ impl Page {
         }
     }
 
-    fn label(self) -> &'static str {
+    fn label(self) -> String {
         match self {
-            Page::Chats => "Chats",
-            Page::Contacts => "Contacts",
-            Page::Settings => "Settings",
+            Page::Chats => gettext("Chats"),
+            Page::Contacts => gettext("Contacts"),
+            Page::Settings => gettext("Settings"),
         }
     }
 
@@ -62,7 +63,7 @@ impl PageButtons {
                 .build();
             button.set_size_request(BUTTON_SIZE, BUTTON_SIZE);
             button.set_group(buttons.first().map(|(_, first)| first));
-            button.update_property(&[gtk::accessible::Property::Label(page.label())]);
+            button.update_property(&[gtk::accessible::Property::Label(&page.label())]);
 
             let pick = on_pick.clone();
             button.connect_toggled(move |button| {

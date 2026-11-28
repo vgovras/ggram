@@ -1,8 +1,9 @@
+use gettextrs::gettext;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::libs::format::{count_label, format_last_seen};
+use crate::libs::format::{self, format_last_seen};
 use crate::modules::identity::{Identity, Special, identity_of};
 use crate::modules::permissions::{is_channel, status_can_join, status_can_pin, status_can_send};
 use tdlib_rs::enums::{
@@ -199,17 +200,25 @@ impl Store {
         let verb = action_verb(action);
 
         if actions.len() > 1 {
-            return Some(format!("{} people are {verb}…", actions.len()));
+            return Some(
+                gettext("{count} people are {verb}…")
+                    .replace("{count}", &actions.len().to_string())
+                    .replace("{verb}", &verb),
+            );
         }
         if !is_group(chat) {
             return Some(format!("{verb}…"));
         }
-        Some(format!("{} is {verb}…", self.sender_name(sender)))
+        Some(
+            gettext("{name} is {verb}…")
+                .replace("{name}", &self.sender_name(sender))
+                .replace("{verb}", &verb),
+        )
     }
 
     pub fn message_author(&self, message: &Message) -> String {
         if message.is_outgoing {
-            return "You".into();
+            return gettext("You");
         }
         self.sender_name(&message.sender_id)
     }
@@ -247,7 +256,7 @@ impl Store {
             return None;
         }
         if message.is_outgoing {
-            return Some("You".into());
+            return Some(gettext("You"));
         }
         Some(self.sender_short_name(&message.sender_id))
     }
@@ -347,7 +356,7 @@ impl Store {
         };
 
         name.filter(|name| !name.is_empty())
-            .unwrap_or_else(|| "Unknown".into())
+            .unwrap_or_else(|| gettext("Unknown"))
     }
 
     pub fn is_online(&self, chat: &Chat) -> bool {
@@ -396,8 +405,8 @@ impl Store {
                 .unwrap_or_default(),
             ChatType::Supergroup(t) if t.is_channel => {
                 self.supergroups.get(&t.supergroup_id).map_or_else(
-                    || "Channel".into(),
-                    |g| count_label(g.member_count, "subscriber"),
+                    || gettext("Channel"),
+                    |g| format::subscribers(g.member_count),
                 )
             }
             ChatType::Supergroup(t) => self.group_subtitle(
@@ -418,12 +427,14 @@ impl Store {
     /// "120 members, 5 online", or "Group" before the count is known.
     fn group_subtitle(&self, chat_id: i64, members: Option<i32>) -> String {
         let Some(members) = members else {
-            return "Group".into();
+            return gettext("Group");
         };
-        let members = count_label(members, "member");
+        let members = format::members(members);
 
         match self.online_members.get(&chat_id) {
-            Some(&online) if online > 1 => format!("{members}, {online} online"),
+            Some(&online) if online > 1 => gettext("{members}, {online} online")
+                .replace("{members}", &members)
+                .replace("{online}", &online.to_string()),
             _ => members,
         }
     }
@@ -496,29 +507,30 @@ pub fn user_name(user: &User) -> String {
 }
 
 pub fn user_status(user: &User) -> String {
-    let status = match &user.status {
-        UserStatus::Online(_) => "online",
-        UserStatus::Offline(s) => return format!("last seen {}", format_last_seen(s.was_online)),
-        UserStatus::Recently(_) => "last seen recently",
-        UserStatus::LastWeek(_) => "last seen within a week",
-        UserStatus::LastMonth(_) => "last seen within a month",
-        UserStatus::Empty => "last seen a long time ago",
-    };
-    status.into()
+    match &user.status {
+        UserStatus::Online(_) => gettext("online"),
+        UserStatus::Offline(s) => {
+            gettext("last seen {when}").replace("{when}", &format_last_seen(s.was_online))
+        }
+        UserStatus::Recently(_) => gettext("last seen recently"),
+        UserStatus::LastWeek(_) => gettext("last seen within a week"),
+        UserStatus::LastMonth(_) => gettext("last seen within a month"),
+        UserStatus::Empty => gettext("last seen a long time ago"),
+    }
 }
 
-fn action_verb(action: &ChatAction) -> &'static str {
+fn action_verb(action: &ChatAction) -> String {
     match action {
         ChatAction::RecordingVoiceNote
         | ChatAction::RecordingVideoNote
-        | ChatAction::RecordingVideo => "recording",
+        | ChatAction::RecordingVideo => gettext("recording"),
         ChatAction::UploadingPhoto(_)
         | ChatAction::UploadingVideo(_)
         | ChatAction::UploadingDocument(_)
         | ChatAction::UploadingVoiceNote(_)
-        | ChatAction::UploadingVideoNote(_) => "sending a file",
-        ChatAction::ChoosingSticker => "choosing a sticker",
-        _ => "typing",
+        | ChatAction::UploadingVideoNote(_) => gettext("sending a file"),
+        ChatAction::ChoosingSticker => gettext("choosing a sticker"),
+        _ => gettext("typing"),
     }
 }
 impl Store {

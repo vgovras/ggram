@@ -221,7 +221,7 @@ fn quick_button(
 /// The quick row is the menu's first item, shown only where the chat allows reactions.
 pub fn menu_entry(can_react: bool) -> Option<MenuEntry> {
     can_react.then_some(MenuEntry {
-        label: "",
+        label: String::new(),
         action: "",
         target: None,
         custom: Some(QUICK_ROW),

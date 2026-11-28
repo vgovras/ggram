@@ -4,6 +4,9 @@ mod features;
 mod libs;
 mod modules;
 
+use std::path::PathBuf;
+
+use gettextrs::{LocaleCategory, bind_textdomain_codeset, bindtextdomain, setlocale, textdomain};
 use relm4::gtk::{gdk, glib};
 
 /// Every feature's stylesheet, in cascade order: a new feature adds one line.
@@ -36,6 +39,7 @@ const STYLES: &str = concat!(
 
 fn main() {
     use_freedesktop_notifications();
+    init_translations();
     let app = relm4::RelmApp::new("dev.ggram.Ggram");
     relm4::set_global_css(STYLES);
     relm4::gtk::gio::resources_register_include!("ggram.gresource")
@@ -53,6 +57,21 @@ fn use_freedesktop_notifications() {
 
     // SAFETY: runs first in `main`, before GTK, TDLib or any other thread starts.
     unsafe { std::env::set_var("GNOTIFICATION_BACKEND", "freedesktop") };
+}
+
+/// Catalogs are `ggram.mo` in the AppImage's `usr/share/locale`, or in `build/locale` for
+/// dev runs (`make po`). The locale comes from the environment, English when there is none.
+fn init_translations() {
+    let locale_dir = match std::env::var_os("APPDIR") {
+        Some(appdir) => PathBuf::from(appdir).join("usr/share/locale"),
+        None => PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/build/locale")),
+    };
+
+    // SAFETY: runs in `main` before GTK, TDLib or any other thread starts.
+    unsafe { setlocale(LocaleCategory::LcAll, "") };
+    bindtextdomain("ggram", locale_dir).expect("the locale directory is a valid path");
+    bind_textdomain_codeset("ggram", "UTF-8").expect("the catalog codeset is valid");
+    textdomain("ggram").expect("the text domain is valid");
 }
 
 /// GTK only falls back from the user's icon theme to hicolor, not Adwaita, so a

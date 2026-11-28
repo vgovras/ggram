@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Special {
     SavedMessages,
@@ -6,11 +7,11 @@ pub enum Special {
 }
 
 impl Special {
-    pub fn name(self) -> &'static str {
+    pub fn name(self) -> String {
         match self {
-            Special::SavedMessages => "Saved Messages",
-            Special::Replies => "Replies",
-            Special::DeletedAccount => "Deleted Account",
+            Special::SavedMessages => gettext("Saved Messages"),
+            Special::Replies => gettext("Replies"),
+            Special::DeletedAccount => gettext("Deleted Account"),
         }
     }
 

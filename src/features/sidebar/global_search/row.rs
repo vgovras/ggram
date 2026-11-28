@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::glib;
 use relm4::{RelmWidgetExt, gtk};
@@ -20,7 +21,7 @@ pub fn row(store: &Store, found: Found) -> Option<gtk::ListBoxRow> {
             .usernames
             .as_ref()
             .and_then(|u| u.active_usernames.first())
-            .map_or_else(|| "Contact".to_owned(), |name| format!("@{name}"));
+            .map_or_else(|| gettext("Contact"), |name| format!("@{name}"));
         ChatTileData {
             title: store::user_name(user),
             subtitle: username,
@@ -156,11 +157,11 @@ pub fn set_headers(results: &gtk::ListBox, entries: &Entries) {
         let is_global = section(row);
         if is_global.is_some() && is_global != before.and_then(section) {
             let title = if is_global == Some(true) {
-                "Global Search"
+                gettext("Global Search")
             } else {
-                "Chats"
+                gettext("Chats")
             };
-            let label = gtk::Label::new(Some(title));
+            let label = gtk::Label::new(Some(&title));
             label.add_css_class("heading");
             label.set_xalign(0.0);
             label.set_margin_start(12);

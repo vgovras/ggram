@@ -1,3 +1,4 @@
+use gettextrs::{gettext, ngettext};
 use std::collections::HashSet;
 use std::future::Future;
 use std::time::Duration;
@@ -274,15 +275,15 @@ impl Component for MessageHistory {
         },
 
         add_overlay = &adw::StatusPage {
-            set_title: "No Messages Yet",
-            set_description: Some("Say hello to start the conversation"),
+            set_title: &gettext("No Messages Yet"),
+            set_description: Some(&gettext("Say hello to start the conversation")),
             #[watch]
             set_visible: model.shows_greeting(),
 
             gtk::Button {
                 set_label: GREETING,
-                set_tooltip_text: Some("Say Hello"),
-                update_property: &[gtk::accessible::Property::Label("Say Hello")],
+                set_tooltip_text: Some(&gettext("Say Hello")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Say Hello"))],
                 add_css_class: "pill",
                 connect_clicked => HistoryMsg::SendGreeting,
             },
@@ -297,8 +298,8 @@ impl Component for MessageHistory {
 
             gtk::Button {
                 set_icon_name: "go-bottom-symbolic",
-                set_tooltip_text: Some("Scroll to Bottom"),
-                update_property: &[gtk::accessible::Property::Label("Scroll to Bottom")],
+                set_tooltip_text: Some(&gettext("Scroll to Bottom")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Scroll to Bottom"))],
                 add_css_class: "circular",
                 add_css_class: "osd",
                 set_margin_top: 8,
@@ -424,9 +425,9 @@ impl Component for MessageHistory {
                 let sender = sender.clone();
                 confirm(
                     root,
-                    "Delete Message?",
-                    "The message will be deleted for everyone in this chat",
-                    "_Delete",
+                    &gettext("Delete Message?"),
+                    &gettext("The message will be deleted for everyone in this chat"),
+                    &gettext("_Delete"),
                     move || sender.input(HistoryMsg::ConfirmDelete(message_id)),
                 );
             }
@@ -448,16 +449,19 @@ impl Component for MessageHistory {
                 self.end_selection();
             }
             HistoryMsg::DeleteSelected => {
-                let heading = format!(
-                    "Delete {}?",
-                    format::count_label(self.picked_ids().len() as i32, "Message")
-                );
+                let count = self.picked_ids().len();
+                let heading = ngettext(
+                    "Delete {count} message?",
+                    "Delete {count} messages?",
+                    count as u32,
+                )
+                .replace("{count}", &count.to_string());
                 let sender = sender.clone();
                 confirm(
                     root,
                     &heading,
-                    "The messages will be deleted for everyone in this chat",
-                    "_Delete",
+                    &gettext("The messages will be deleted for everyone in this chat"),
+                    &gettext("_Delete"),
                     move || sender.input(HistoryMsg::ConfirmDeleteSelected),
                 );
             }
@@ -661,7 +665,7 @@ impl MessageHistory {
         };
 
         root.clipboard().set_text(&row.plain);
-        let _ = sender.output(HistoryOutput::Toast("Message copied".into()));
+        let _ = sender.output(HistoryOutput::Toast(gettext("Message copied")));
     }
 
     fn select(&mut self, message_id: i64) {
@@ -723,7 +727,7 @@ impl MessageHistory {
         let rows = self.picked_rows();
         let text = selection::join_texts(rows.iter().map(|row| row.plain.as_str()));
         root.clipboard().set_text(&text);
-        let _ = sender.output(HistoryOutput::Toast("Messages copied".into()));
+        let _ = sender.output(HistoryOutput::Toast(gettext("Messages copied")));
     }
 
     fn delete_selected(&mut self, sender: &ComponentSender<Self>) {
@@ -824,13 +828,13 @@ fn forward(
     sender: &ComponentSender<MessageHistory>,
 ) {
     let notice = if message_ids.len() == 1 {
-        "Message forwarded"
+        gettext("Message forwarded")
     } else {
-        "Messages forwarded"
+        gettext("Messages forwarded")
     };
     sender.oneshot_command(async move {
         match forward::request::forward_messages(from_chat_id, message_ids, to_chat_id).await {
-            Ok(()) => HistoryCmd::Notice(notice.into()),
+            Ok(()) => HistoryCmd::Notice(notice),
             Err(error) => HistoryCmd::Failed(error.to_string()),
         }
     });

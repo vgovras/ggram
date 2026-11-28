@@ -10,7 +10,7 @@ PERF_RECORD := perf record -e cpu-clock:u -g --user-callchains -F 999
 PERF_DATA ?= /cargo-target/perf.data
 RUN := $(COMPOSE) run --rm app
 
-.PHONY: help build run shell cargo fmt fmt-check lint fast-check test check clean env appimage profile profile-report bench bench-profile
+.PHONY: help build run shell cargo fmt fmt-check lint fast-check test check clean env appimage pot po profile profile-report bench bench-profile
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -18,7 +18,7 @@ help: ## List targets
 build: ## Build the dev image
 	$(COMPOSE) build app
 
-run: ## Build and start ggram (needs API_ID and API_HASH in .env); GSK_RENDERER=ngl make run picks a GTK renderer
+run: po ## Build and start ggram (needs API_ID and API_HASH in .env); GSK_RENDERER=ngl make run picks a GTK renderer
 	$(COMPOSE) run --rm $(if $(GSK_RENDERER),-e GSK_RENDERER=$(GSK_RENDERER)) app cargo run
 
 shell: ## Open a shell in the dev container
@@ -44,6 +44,12 @@ fast-check: ## fmt-check and lint, no tests
 
 check: ## fmt-check, lint, test
 	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings && cargo test && cargo test --features bench'
+
+pot: ## Regenerate po/ggram.pot from the gettext() strings of po/POTFILES
+	$(RUN) sh -c 'xgettext --language=Rust --from-code=UTF-8 --package-name=ggram --sort-by-file --keyword=gettext --keyword=ngettext:1,2 --keyword=pgettext:1c,2 -f po/POTFILES -o po/ggram.pot'
+
+po: ## Merge po/uk.po into the template and compile build/locale, where the dev build finds the catalogs
+	$(RUN) sh -c 'msgmerge --update --quiet po/uk.po po/ggram.pot && mkdir -p build/locale/uk/LC_MESSAGES && msgfmt --check -o build/locale/uk/LC_MESSAGES/ggram.mo po/uk.po'
 
 appimage: ## Release build packed as dist/ggram-x86_64.AppImage (API_ID/API_HASH from .env are baked in)
 	$(RUN) scripts/appimage.sh

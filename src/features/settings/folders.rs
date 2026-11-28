@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::accessible::Property;
 use relm4::{Sender, adw, gtk};
@@ -21,7 +22,7 @@ pub struct Folders {
 impl Folders {
     pub fn new(store: SharedStore, toast: Sender<SettingsMsg>) -> Self {
         Self {
-            rows: RowGroup::new("Chat Folders"),
+            rows: RowGroup::new(&gettext("Chat Folders")),
             store,
             toast,
         }
@@ -48,19 +49,19 @@ impl Folders {
             .title(&folder.name.text.text)
             .build();
 
-        let rename = icon_button("document-edit-symbolic", "Rename Folder");
+        let rename = icon_button("document-edit-symbolic", &gettext("Rename Folder"));
         let (this, folder_id, name) = (self.clone(), folder.id, folder.name.text.text.clone());
         rename.connect_clicked(move |button| this.ask_rename(folder_id, &name, button));
 
-        let delete = icon_button("user-trash-symbolic", "Delete Folder");
+        let delete = icon_button("user-trash-symbolic", &gettext("Delete Folder"));
         let (this, folder_id) = (self.clone(), folder.id);
         delete.connect_clicked(move |button| {
             let remove = this.clone();
             confirm(
                 button,
-                "Delete Folder?",
-                "The chats in the folder stay in your chat list",
-                "_Delete",
+                &gettext("Delete Folder?"),
+                &gettext("The chats in the folder stay in your chat list"),
+                &gettext("_Delete"),
                 move || remove.delete(folder_id),
             );
         });
@@ -75,9 +76,11 @@ impl Folders {
             .text(name)
             .activates_default(true)
             .build();
-        let dialog = adw::AlertDialog::new(Some("Rename Folder"), None);
+        let dialog = adw::AlertDialog::new(Some(&gettext("Rename Folder")), None);
         dialog.set_extra_child(Some(&entry));
-        dialog.add_responses(&[("cancel", "_Cancel"), ("rename", "_Rename")]);
+        let cancel = gettext("_Cancel");
+        let rename = gettext("_Rename");
+        dialog.add_responses(&[("cancel", &cancel), ("rename", &rename)]);
         dialog.set_response_appearance("rename", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("rename"));
         dialog.set_close_response("cancel");

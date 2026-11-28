@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::gio;
 use relm4::{
@@ -128,8 +129,8 @@ impl Component for ChatPage {
 
                     add_named[Some("empty")] = &adw::StatusPage {
                         set_icon_name: Some("chat-message-new-symbolic"),
-                        set_title: "No Chat Selected",
-                        set_description: Some("Select a chat to start messaging"),
+                        set_title: &gettext("No Chat Selected"),
+                        set_description: Some(&gettext("Select a chat to start messaging")),
                     },
 
                     add_named: (model.history.widget(), Some("chat")),

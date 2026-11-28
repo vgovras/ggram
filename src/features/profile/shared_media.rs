@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -45,12 +46,12 @@ pub enum Tab {
 impl Tab {
     const ALL: [Tab; 4] = [Tab::Media, Tab::Files, Tab::Links, Tab::Voice];
 
-    fn label(self) -> &'static str {
+    fn label(self) -> String {
         match self {
-            Tab::Media => "Media",
-            Tab::Files => "Files",
-            Tab::Links => "Links",
-            Tab::Voice => "Voice",
+            Tab::Media => gettext("Media"),
+            Tab::Files => gettext("Files"),
+            Tab::Links => gettext("Links"),
+            Tab::Voice => gettext("Voice"),
         }
     }
 

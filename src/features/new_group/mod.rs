@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::collections::HashSet;
 
 use relm4::adw::prelude::*;
@@ -74,16 +75,16 @@ impl Component for NewGroup {
             #[name = "navigation"]
             set_child = &adw::NavigationView {
                 add = &adw::NavigationPage {
-                    set_title: "New Group",
+                    set_title: &gettext("New Group"),
                     #[wrap(Some)]
                     set_child = &adw::ToolbarView {
                         add_top_bar = &adw::HeaderBar {
                             pack_start = &gtk::Button {
-                                set_label: "Cancel",
+                                set_label: &gettext("Cancel"),
                                 connect_clicked[sender] => move |_| sender.input(NewGroupMsg::Cancel),
                             },
                             pack_end = &gtk::Button {
-                                set_label: "Next",
+                                set_label: &gettext("Next"),
                                 add_css_class: "suggested-action",
                                 #[watch]
                                 set_sensitive: !model.picked.is_empty(),
@@ -93,7 +94,7 @@ impl Component for NewGroup {
 
                         #[name = "search"]
                         add_top_bar = &gtk::SearchEntry {
-                            set_placeholder_text: Some("Search contacts"),
+                            set_placeholder_text: Some(&gettext("Search contacts")),
                             set_margin_start: 12,
                             set_margin_end: 12,
                             set_margin_bottom: 8,
@@ -143,12 +144,12 @@ impl Component for NewGroup {
 
                 #[name = "name_page"]
                 add = &adw::NavigationPage {
-                    set_title: "New Group",
+                    set_title: &gettext("New Group"),
                     #[wrap(Some)]
                     set_child = &adw::ToolbarView {
                         add_top_bar = &adw::HeaderBar {
                             pack_end = &gtk::Button {
-                                set_label: "Create",
+                                set_label: &gettext("Create"),
                                 add_css_class: "suggested-action",
                                 #[watch]
                                 set_sensitive: !model.title.trim().is_empty() && !model.is_creating,
@@ -161,7 +162,7 @@ impl Component for NewGroup {
                             add = &adw::PreferencesGroup {
                                 #[name = "title_row"]
                                 add = &adw::EntryRow {
-                                    set_title: "Group Name",
+                                    set_title: &gettext("Group Name"),
                                     connect_changed[sender] => move |row| {
                                         sender.input(NewGroupMsg::Title(row.text().into()));
                                     },

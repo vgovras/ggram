@@ -9,6 +9,7 @@ pub mod player;
 mod sizes;
 pub mod viewer;
 
+use gettextrs::gettext;
 use relm4::gtk::gdk_pixbuf::Pixbuf;
 use relm4::gtk::{gdk, gio, glib};
 use tdlib_rs::enums::{MessageContent, StickerFormat};
@@ -188,7 +189,7 @@ pub fn media_of(content: &MessageContent) -> Option<Media> {
             let v = &m.voice_note;
             Some(Media {
                 duration: v.duration,
-                title: "Voice message".into(),
+                title: gettext("Voice message"),
                 detail: format_duration(v.duration),
                 waveform: decode_waveform(&v.waveform),
                 ..base(MediaKind::VoiceNote, (0, 0), &v.voice)

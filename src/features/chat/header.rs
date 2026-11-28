@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, gio};
 use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
@@ -63,8 +64,8 @@ impl Component for Header {
 
             pack_start = &gtk::Button {
                 set_icon_name: "go-previous-symbolic",
-                set_tooltip_text: Some("Back"),
-                update_property: &[gtk::accessible::Property::Label("Back")],
+                set_tooltip_text: Some(&gettext("Back")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Back"))],
                 #[watch]
                 set_visible: model.is_collapsed,
                 connect_clicked => HeaderMsg::Back,
@@ -72,8 +73,8 @@ impl Component for Header {
 
             pack_start = &gtk::Button {
                 add_css_class: "flat",
-                set_tooltip_text: Some("Chat Info"),
-                update_property: &[gtk::accessible::Property::Label("Chat Info")],
+                set_tooltip_text: Some(&gettext("Chat Info")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Chat Info"))],
                 #[watch]
                 set_visible: model.chat_id.is_some(),
                 connect_clicked => HeaderMsg::Profile,
@@ -141,8 +142,8 @@ impl Component for Header {
 
             pack_end = &gtk::MenuButton {
                 set_icon_name: "view-more-symbolic",
-                set_tooltip_text: Some("Chat Menu"),
-                update_property: &[gtk::accessible::Property::Label("Chat Menu")],
+                set_tooltip_text: Some(&gettext("Chat Menu")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Chat Menu"))],
                 #[watch]
                 set_visible: model.chat_id.is_some(),
                 set_menu_model: Some(&chat_menu()),
@@ -150,8 +151,8 @@ impl Component for Header {
 
             pack_end = &gtk::ToggleButton {
                 set_icon_name: "system-search-symbolic",
-                set_tooltip_text: Some("Search in Chat"),
-                update_property: &[gtk::accessible::Property::Label("Search in Chat")],
+                set_tooltip_text: Some(&gettext("Search in Chat")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Search in Chat"))],
                 #[watch]
                 set_visible: model.chat_id.is_some(),
                 #[watch]
@@ -260,6 +261,6 @@ impl Header {
 
 fn chat_menu() -> gio::Menu {
     let menu = gio::Menu::new();
-    menu.append(Some("Close Chat"), Some("win.close-chat"));
+    menu.append(Some(&gettext("Close Chat")), Some("win.close-chat"));
     menu
 }

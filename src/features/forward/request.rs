@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::fmt;
 
 use tdlib_rs::enums::Messages;
@@ -15,7 +16,7 @@ pub enum ForwardError {
 impl fmt::Display for ForwardError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ForwardError::Refused => write!(f, "This message can't be forwarded"),
+            ForwardError::Refused => write!(f, "{}", gettext("This message can't be forwarded")),
             ForwardError::Td(error) => write!(f, "{error}"),
         }
     }

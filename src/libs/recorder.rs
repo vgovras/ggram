@@ -3,6 +3,7 @@
 //! The pipeline's bus is watched on the main loop: stopping sends EOS and the end arrives as a
 //! bus message, so nothing waits on the main thread.
 
+use gettextrs::gettext;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -69,7 +70,9 @@ impl Recorder {
             .map_err(|error| error.to_string())?;
         gst::Element::link_many(&elements).map_err(|error| error.to_string())?;
 
-        let bus = pipeline.bus().ok_or("The recording pipeline has no bus")?;
+        let bus = pipeline
+            .bus()
+            .ok_or_else(|| gettext("The recording pipeline has no bus"))?;
         let watch = watch_bus(&bus, path.clone(), on_event).map_err(|error| error.to_string())?;
         let recorder = Self {
             pipeline,
@@ -80,7 +83,7 @@ impl Recorder {
         recorder
             .pipeline
             .set_state(gst::State::Playing)
-            .map_err(|_| "Could not start recording".to_owned())?;
+            .map_err(|_| gettext("Could not start recording"))?;
         Ok(recorder)
     }
 
@@ -167,7 +170,7 @@ fn source() -> Result<gst::Element, String> {
     SOURCES
         .iter()
         .find_map(|name| make(name).ok())
-        .ok_or_else(|| "No microphone found".to_owned())
+        .ok_or_else(|| gettext("No microphone found"))
 }
 
 fn voice_file() -> Result<PathBuf, String> {

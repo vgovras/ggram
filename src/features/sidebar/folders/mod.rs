@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::{ComponentParts, ComponentSender, SimpleComponent, gtk};
 use tdlib_rs::enums::ChatList as TdChatList;
@@ -5,7 +6,9 @@ use tdlib_rs::types::ChatListFolder;
 
 use crate::modules::store::{SharedStore, Store};
 
-const ALL_CHATS: &str = "All Chats";
+fn all_chats() -> String {
+    gettext("All Chats")
+}
 
 /// The folder tabs above the chat list: "All Chats" where TDLib puts the main list, then one
 /// tab per folder, each with its unread chats. Hidden without folders and in the archive.
@@ -204,7 +207,7 @@ fn tab_specs(store: &Store) -> Vec<(TdChatList, String)> {
     let position = usize::try_from(store.main_chat_list_position)
         .unwrap_or_default()
         .min(specs.len());
-    specs.insert(position, (TdChatList::Main, ALL_CHATS.into()));
+    specs.insert(position, (TdChatList::Main, all_chats()));
     specs
 }
 
@@ -213,7 +216,7 @@ mod tests {
     use tdlib_rs::enums::ChatList as TdChatList;
     use tdlib_rs::types::{ChatFolderInfo, ChatFolderName, FormattedText, UpdateChatFolders};
 
-    use super::{ALL_CHATS, tab_specs};
+    use super::tab_specs;
     use crate::modules::store::Store;
 
     fn folder(id: i32, name: &str) -> ChatFolderInfo {
@@ -254,7 +257,7 @@ mod tests {
             .map(|(_, name)| name)
             .collect();
 
-        assert_eq!(names, ["Personal", ALL_CHATS, "Work"]);
+        assert_eq!(names, ["Personal", "All Chats", "Work"]);
     }
 
     #[test]

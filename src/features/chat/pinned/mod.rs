@@ -2,6 +2,7 @@ mod geometry;
 mod list;
 mod requests;
 
+use gettextrs::gettext;
 use std::cell::Cell;
 use std::future::Future;
 use std::rc::Rc;
@@ -72,9 +73,9 @@ pub enum PinnedCmd {
 /// The entry of the message menu that pins or unpins; its actions live in the history.
 pub fn menu_entry(message_id: i64, is_pinned: bool, can_pin: bool) -> Option<MenuEntry> {
     let (label, action) = if is_pinned {
-        ("Unpin", "msg.unpin")
+        (gettext("Unpin"), "msg.unpin")
     } else {
-        ("Pin", "msg.pin")
+        (gettext("Pin"), "msg.pin")
     };
     can_pin.then_some(MenuEntry {
         label,
@@ -159,9 +160,9 @@ impl Component for PinnedBar {
                 #[watch]
                 set_icon_name: model.button_icon(),
                 #[watch]
-                set_tooltip_text: Some(model.button_label()),
+                set_tooltip_text: Some(&model.button_label()),
                 #[watch]
-                update_property: &[gtk::accessible::Property::Label(model.button_label())],
+                update_property: &[gtk::accessible::Property::Label(&model.button_label())],
                 connect_clicked => PinnedMsg::Button,
             },
         }
@@ -262,9 +263,9 @@ impl Component for PinnedBar {
                 let sender = sender.clone();
                 confirm(
                     root,
-                    "Unpin All Messages?",
-                    "All pinned messages will be unpinned for everyone in this chat",
-                    "_Unpin",
+                    &gettext("Unpin All Messages?"),
+                    &gettext("All pinned messages will be unpinned for everyone in this chat"),
+                    &gettext("_Unpin"),
                     move || sender.input(PinnedMsg::ConfirmUnpinAll),
                 );
             }
@@ -322,11 +323,11 @@ impl PinnedBar {
         }
     }
 
-    fn button_label(&self) -> &'static str {
+    fn button_label(&self) -> String {
         match self.messages.len() {
-            0 | 1 if self.can_pin() => "Unpin Message",
-            0 | 1 => "Hide Pinned Message",
-            _ => "Pinned Messages",
+            0 | 1 if self.can_pin() => gettext("Unpin Message"),
+            0 | 1 => gettext("Hide Pinned Message"),
+            _ => gettext("Pinned Messages"),
         }
     }
 
@@ -383,10 +384,10 @@ impl PinnedBar {
             return;
         }
         let (label, action) = match (self.can_pin(), count == 1) {
-            (true, true) => ("Unpin Message", "pinbar.unpin"),
-            (true, false) => ("Unpin All Messages", "pinbar.unpin-all"),
-            (false, true) => ("Hide Pinned Message", "pinbar.hide"),
-            (false, false) => ("Hide Pinned Messages", "pinbar.hide"),
+            (true, true) => (gettext("Unpin Message"), "pinbar.unpin"),
+            (true, false) => (gettext("Unpin All Messages"), "pinbar.unpin-all"),
+            (false, true) => (gettext("Hide Pinned Message"), "pinbar.hide"),
+            (false, false) => (gettext("Hide Pinned Messages"), "pinbar.hide"),
         };
         let entry = MenuEntry {
             label,
@@ -411,9 +412,9 @@ impl PinnedBar {
         let sender = sender.clone();
         confirm(
             root,
-            "Unpin Message?",
-            "The message will be unpinned for everyone in this chat",
-            "_Unpin",
+            &gettext("Unpin Message?"),
+            &gettext("The message will be unpinned for everyone in this chat"),
+            &gettext("_Unpin"),
             move || sender.input(PinnedMsg::ConfirmUnpin(message_id)),
         );
     }

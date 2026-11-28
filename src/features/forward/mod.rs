@@ -1,5 +1,6 @@
 pub mod request;
 
+use gettextrs::gettext;
 use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::rc::Rc;
@@ -45,7 +46,7 @@ impl RelmListItem for ForwardRow {
 
 pub fn menu_entry(message_id: i64, can_forward: bool) -> Option<MenuEntry> {
     can_forward.then_some(MenuEntry {
-        label: "Forward",
+        label: gettext("Forward"),
         action: "msg.forward",
         target: Some(message_id),
         custom: None,
@@ -82,7 +83,7 @@ pub fn present(parent: &impl IsA<gtk::Widget>, store: &Store, on_pick: impl Fn(i
     let list = Rc::new(list);
 
     let entry = gtk::SearchEntry::builder()
-        .placeholder_text("Search chats")
+        .placeholder_text(gettext("Search chats"))
         .hexpand(true)
         .build();
     let filter_list = Rc::downgrade(&list);
@@ -109,7 +110,7 @@ pub fn present(parent: &impl IsA<gtk::Widget>, store: &Store, on_pick: impl Fn(i
     toolbar.set_content(Some(&scrolled));
 
     let dialog = adw::Dialog::builder()
-        .title("Forward To")
+        .title(gettext("Forward To"))
         .content_width(DIALOG_WIDTH)
         .content_height(DIALOG_HEIGHT)
         .child(&toolbar)

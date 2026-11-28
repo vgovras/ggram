@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw;
 use relm4::adw::prelude::*;
 use relm4::gtk::{self, gdk};
@@ -5,8 +6,20 @@ use relm4::gtk::{self, gdk};
 use crate::features::chat::wallpaper;
 use crate::modules::preferences::{self, Accent, Preferences, Theme};
 
-const THEME_LABELS: [&str; 3] = ["System", "Light", "Dark"];
-const ACCENT_LABELS: [&str; 6] = ["System", "Blue", "Teal", "Purple", "Pink", "Orange"];
+fn theme_labels() -> [String; 3] {
+    [gettext("System"), gettext("Light"), gettext("Dark")]
+}
+
+fn accent_labels() -> [String; 6] {
+    [
+        gettext("System"),
+        gettext("Blue"),
+        gettext("Teal"),
+        gettext("Purple"),
+        gettext("Pink"),
+        gettext("Orange"),
+    ]
+}
 
 thread_local! {
     /// Overrides the libadwaita accent variables; replaced on every change.
@@ -26,8 +39,8 @@ thread_local! {
 pub fn group() -> adw::PreferencesGroup {
     let preferences = preferences::load();
     let theme = combo_row(
-        "Theme",
-        &THEME_LABELS,
+        &gettext("Theme"),
+        &theme_labels(),
         Theme::ALL.iter().position(|t| *t == preferences.theme),
     );
     theme.connect_selected_notify(|row| {
@@ -37,8 +50,8 @@ pub fn group() -> adw::PreferencesGroup {
     });
 
     let accent = combo_row(
-        "Accent Color",
-        &ACCENT_LABELS,
+        &gettext("Accent Color"),
+        &accent_labels(),
         Accent::ALL.iter().position(|a| *a == preferences.accent),
     );
     accent.connect_selected_notify(|row| {
@@ -48,7 +61,7 @@ pub fn group() -> adw::PreferencesGroup {
     });
 
     let wallpaper = adw::SwitchRow::builder()
-        .title("Chat Wallpaper")
+        .title(gettext("Chat Wallpaper"))
         .active(preferences.wallpaper)
         .build();
     wallpaper.connect_active_notify(|row| {
@@ -56,7 +69,9 @@ pub fn group() -> adw::PreferencesGroup {
         change(|preferences| preferences.wallpaper = is_on);
     });
 
-    let group = adw::PreferencesGroup::builder().title("Appearance").build();
+    let group = adw::PreferencesGroup::builder()
+        .title(gettext("Appearance"))
+        .build();
     group.add(&theme);
     group.add(&accent);
     group.add(&wallpaper);
@@ -82,10 +97,11 @@ fn change(change: impl FnOnce(&mut Preferences)) {
     apply(&preferences::update(change));
 }
 
-fn combo_row(title: &str, labels: &[&str], selected: Option<usize>) -> adw::ComboRow {
+fn combo_row(title: &str, labels: &[String], selected: Option<usize>) -> adw::ComboRow {
+    let items: Vec<&str> = labels.iter().map(String::as_str).collect();
     adw::ComboRow::builder()
         .title(title)
-        .model(&gtk::StringList::new(labels))
+        .model(&gtk::StringList::new(&items))
         .selected(selected.unwrap_or_default() as u32)
         .build()
 }

@@ -1,5 +1,6 @@
 //! Voice messages: the content of a finished recording and the send button's mode.
 
+use gettextrs::gettext;
 use std::time::Duration;
 
 use relm4::gtk::glib;
@@ -32,11 +33,11 @@ pub fn send_icon(mic: bool) -> &'static str {
     }
 }
 
-pub fn send_label(mic: bool) -> &'static str {
+pub fn send_label(mic: bool) -> String {
     if mic {
-        "Record Voice Message"
+        gettext("Record Voice Message")
     } else {
-        "Send Message"
+        gettext("Send Message")
     }
 }
 

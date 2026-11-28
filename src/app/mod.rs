@@ -3,6 +3,7 @@ mod notifications;
 mod router;
 mod session;
 
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::{gio, glib};
 use relm4::{
@@ -31,7 +32,7 @@ const DELETE_UNDO_SECONDS: u32 = 5;
 
 struct WindowAction {
     name: &'static str,
-    title: &'static str,
+    title: fn() -> String,
     accels: &'static [&'static str],
     msg: fn() -> AppMsg,
 }
@@ -39,55 +40,55 @@ struct WindowAction {
 const ACTIONS: &[WindowAction] = &[
     WindowAction {
         name: "quit",
-        title: "Quit",
+        title: || gettext("Quit"),
         accels: &["<Control>q"],
         msg: || AppMsg::Quit,
     },
     WindowAction {
         name: "shortcuts",
-        title: "Keyboard Shortcuts",
+        title: || gettext("Keyboard Shortcuts"),
         accels: &["<Control>question"],
         msg: || AppMsg::ShowShortcuts,
     },
     WindowAction {
         name: "about",
-        title: "About ggram",
+        title: || gettext("About ggram"),
         accels: &[],
         msg: || AppMsg::ShowAbout,
     },
     WindowAction {
         name: "log-out",
-        title: "Log Out",
+        title: || gettext("Log Out"),
         accels: &[],
         msg: || AppMsg::LogOut,
     },
     WindowAction {
         name: "search",
-        title: "Search Chats",
+        title: || gettext("Search Chats"),
         accels: &["<Control>f"],
         msg: || AppMsg::Search,
     },
     WindowAction {
         name: "next-chat",
-        title: "Next Chat",
+        title: || gettext("Next Chat"),
         accels: &["<Alt>Down"],
         msg: || AppMsg::SelectChat(SelectDirection::Next),
     },
     WindowAction {
         name: "previous-chat",
-        title: "Previous Chat",
+        title: || gettext("Previous Chat"),
         accels: &["<Alt>Up"],
         msg: || AppMsg::SelectChat(SelectDirection::Previous),
     },
     WindowAction {
         name: "new-group",
-        title: "New Group",
+        title: || gettext("New Group"),
         accels: &[],
         msg: || AppMsg::NewGroup,
     },
     WindowAction {
         name: "close-chat",
-        title: "Close Chat",
+        title: || gettext("Close Chat"),
         accels: &["<Control>w"],
         msg: || AppMsg::CloseChat,
     },
@@ -376,8 +377,8 @@ impl App {
 
     fn show_delete_toast(&mut self, message_id: i64, toasts: &adw::ToastOverlay) {
         let toast = adw::Toast::builder()
-            .title("Message deleted")
-            .button_label("Undo")
+            .title(gettext("Message deleted"))
+            .button_label(gettext("Undo"))
             .timeout(DELETE_UNDO_SECONDS)
             .build();
         let undo_sender = self.chat_page.sender().clone();
@@ -492,9 +493,9 @@ fn add_actions(window: &adw::ApplicationWindow, sender: &ComponentSender<App>) {
 }
 
 fn shortcuts_dialog() -> adw::ShortcutsDialog {
-    let general = adw::ShortcutsSection::new(Some("General"));
-    let chats = adw::ShortcutsSection::new(Some("Chats"));
-    let composer = adw::ShortcutsSection::new(Some("Composer"));
+    let general = adw::ShortcutsSection::new(Some(&gettext("General")));
+    let chats = adw::ShortcutsSection::new(Some(&gettext("Chats")));
+    let composer = adw::ShortcutsSection::new(Some(&gettext("Composer")));
 
     for action in ACTIONS.iter().filter(|a| !a.accels.is_empty()) {
         let section = if matches!(action.name, "quit" | "shortcuts") {
@@ -503,13 +504,16 @@ fn shortcuts_dialog() -> adw::ShortcutsDialog {
             &chats
         };
         section.add(adw::ShortcutsItem::new(
-            action.title,
+            &(action.title)(),
             &action.accels.join(" "),
         ));
     }
-    chats.add(adw::ShortcutsItem::new("Back", "Escape"));
-    composer.add(adw::ShortcutsItem::new("Send Message", "Return"));
-    composer.add(adw::ShortcutsItem::new("New Line", "<Shift>Return"));
+    chats.add(adw::ShortcutsItem::new(&gettext("Back"), "Escape"));
+    composer.add(adw::ShortcutsItem::new(&gettext("Send Message"), "Return"));
+    composer.add(adw::ShortcutsItem::new(
+        &gettext("New Line"),
+        "<Shift>Return",
+    ));
 
     let dialog = adw::ShortcutsDialog::new();
     dialog.add(general);
@@ -523,6 +527,8 @@ fn about_dialog() -> adw::AboutDialog {
         .application_name("ggram")
         .application_icon("chat-message-new-symbolic")
         .version(env!("CARGO_PKG_VERSION"))
-        .comments("A native GNOME Telegram client proof of concept, inspired by Unigram")
+        .comments(gettext(
+            "A native GNOME Telegram client proof of concept, inspired by Unigram",
+        ))
         .build()
 }

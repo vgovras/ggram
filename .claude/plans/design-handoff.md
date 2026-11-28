@@ -29,6 +29,6 @@ Source: `telegram-gtk-design.zip` in the repo root, unpacked to `/tmp/ggram-desi
 | P12 | Wallpaper (gradient + our own pattern, pre-rendered texture) and translucent header | M | done |
 | P13 | Profile right panel with Message / Mute and shared media tabs (`searchChatMessages` filters) — `features/profile/` | L | done |
 | P14 | Voice recording (GStreamer → Opus, `inputMessageVoiceNote`); Dockerfile + AppImage | L | done |
-| P15 | i18n: gettext, `po/uk.po` from the mockups' Ukrainian texts | M | |
+| P15 | i18n: gettext, `po/uk.po` from the mockups' Ukrainian texts | M | done |
 
 Each phase: `make check` clean, `make bench` compared with the previous phase, AGENTS.md updated (scope, layout table, rules), one commit on `main`.

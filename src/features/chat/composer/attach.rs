@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::path::{Path, PathBuf};
 
 use relm4::adw::prelude::*;
@@ -19,7 +20,7 @@ pub struct Attachment {
 pub fn pick_file(parent: &impl IsA<gtk::Widget>, on_pick: impl FnOnce(PathBuf) + 'static) {
     let window = parent.root().and_downcast::<gtk::Window>();
     let dialog = gtk::FileDialog::builder()
-        .title("Send File")
+        .title(gettext("Send File"))
         .modal(true)
         .build();
 

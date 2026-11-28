@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::cell::RefCell;
 use std::future::Future;
 use std::rc::Rc;
@@ -59,21 +60,35 @@ pub fn fill_row_menu(menu: &gio::Menu, chat_id: i64, state: RowState) {
     fill_menu(
         menu,
         &[
-            entry(if state.is_pinned { "Unpin" } else { "Pin" }, "chat.pin"),
-            entry(if state.is_muted { "Unmute" } else { "Mute" }, "chat.mute"),
+            entry(
+                if state.is_pinned {
+                    gettext("Unpin")
+                } else {
+                    gettext("Pin")
+                },
+                "chat.pin",
+            ),
+            entry(
+                if state.is_muted {
+                    gettext("Unmute")
+                } else {
+                    gettext("Mute")
+                },
+                "chat.mute",
+            ),
             entry(
                 if state.has_unread {
-                    "Mark as Read"
+                    gettext("Mark as Read")
                 } else {
-                    "Mark as Unread"
+                    gettext("Mark as Unread")
                 },
                 "chat.read",
             ),
             entry(
                 if state.is_archived {
-                    "Unarchive"
+                    gettext("Unarchive")
                 } else {
-                    "Archive"
+                    gettext("Archive")
                 },
                 "chat.archive",
             ),

@@ -1,5 +1,6 @@
 mod shared_media;
 
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::gdk;
 use relm4::{
@@ -64,15 +65,15 @@ impl Component for Profile {
             add_top_bar = &adw::HeaderBar {
                 pack_start = &gtk::Button {
                     set_icon_name: "window-close-symbolic",
-                    set_tooltip_text: Some("Close Profile"),
-                    update_property: &[gtk::accessible::Property::Label("Close Profile")],
+                    set_tooltip_text: Some(&gettext("Close Profile")),
+                    update_property: &[gtk::accessible::Property::Label(&gettext("Close Profile"))],
                     connect_clicked => ProfileMsg::Hide,
                 },
 
                 #[wrap(Some)]
                 set_title_widget = &gtk::Label {
                     add_css_class: "heading",
-                    set_label: "Profile",
+                    set_label: &gettext("Profile"),
                 },
             },
 
@@ -129,7 +130,7 @@ impl Component for Profile {
                                     #[wrap(Some)]
                                     set_child = &adw::ButtonContent {
                                         set_icon_name: "chat-message-new-symbolic",
-                                        set_label: "Message",
+                                        set_label: &gettext("Message"),
                                     },
                                 },
 
@@ -141,7 +142,7 @@ impl Component for Profile {
                                         #[watch]
                                         set_icon_name: model.mute_icon(),
                                         #[watch]
-                                        set_label: model.mute_label(),
+                                        set_label: &model.mute_label(),
                                     },
                                 },
 
@@ -151,7 +152,7 @@ impl Component for Profile {
                                     #[wrap(Some)]
                                     set_child = &adw::ButtonContent {
                                         set_icon_name: "system-search-symbolic",
-                                        set_label: "Search",
+                                        set_label: &gettext("Search"),
                                     },
                                 },
                             },
@@ -282,8 +283,12 @@ impl Profile {
         ));
     }
 
-    fn mute_label(&self) -> &'static str {
-        if self.is_muted { "Unmute" } else { "Mute" }
+    fn mute_label(&self) -> String {
+        if self.is_muted {
+            gettext("Unmute")
+        } else {
+            gettext("Mute")
+        }
     }
 
     fn mute_icon(&self) -> &'static str {

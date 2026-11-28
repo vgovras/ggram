@@ -1,6 +1,7 @@
 mod collect;
 mod row;
 
+use gettextrs::gettext;
 use std::future::Future;
 use std::pin::Pin;
 use std::time::Duration;
@@ -62,14 +63,14 @@ impl SearchTab {
         SearchTab::Voice,
     ];
 
-    fn label(self) -> &'static str {
+    fn label(self) -> String {
         match self {
-            SearchTab::Chats => "Chats",
-            SearchTab::Messages => "Messages",
-            SearchTab::Media => "Media",
-            SearchTab::Links => "Links",
-            SearchTab::Files => "Files",
-            SearchTab::Voice => "Voice",
+            SearchTab::Chats => gettext("Chats"),
+            SearchTab::Messages => gettext("Messages"),
+            SearchTab::Media => gettext("Media"),
+            SearchTab::Links => gettext("Links"),
+            SearchTab::Files => gettext("Files"),
+            SearchTab::Voice => gettext("Voice"),
         }
     }
 
@@ -188,8 +189,8 @@ impl SimpleComponent for GlobalSearch {
 
                 add_overlay = &adw::StatusPage {
                     set_icon_name: Some("system-search-symbolic"),
-                    set_title: "No Results Found",
-                    set_description: Some("Try a different search"),
+                    set_title: &gettext("No Results Found"),
+                    set_description: Some(&gettext("Try a different search")),
                     add_css_class: "compact",
                     #[watch]
                     set_visible: model.is_empty(),

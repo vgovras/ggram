@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -56,8 +57,8 @@ pub fn present(
     let counter = gtk::Label::new(None);
     counter.add_css_class("heading");
     counter.add_css_class("numeric");
-    let previous = nav_button("go-previous-symbolic", "Previous");
-    let next = nav_button("go-next-symbolic", "Next");
+    let previous = nav_button("go-previous-symbolic", &gettext("Previous"));
+    let next = nav_button("go-next-symbolic", &gettext("Next"));
     let header = adw::HeaderBar::new();
     header.pack_start(&previous);
     header.pack_start(&next);
@@ -81,9 +82,9 @@ pub fn present(
     toolbar.set_content(Some(&page));
     let dialog = adw::Dialog::builder()
         .title(if media.title.is_empty() {
-            "Media"
+            gettext("Media")
         } else {
-            &media.title
+            media.title.clone()
         })
         .content_width(content.0)
         .content_height(content.1)
@@ -225,8 +226,11 @@ impl Viewer {
     }
 
     fn apply(&self, located: Located) {
-        self.counter
-            .set_label(&format!("{} of {}", located.position, located.total));
+        self.counter.set_label(
+            &gettext("{position} of {total}")
+                .replace("{position}", &located.position.to_string())
+                .replace("{total}", &located.total.to_string()),
+        );
         self.set_neighbours(located.around);
     }
 

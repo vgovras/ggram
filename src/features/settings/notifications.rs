@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::{Sender, adw};
 use tdlib_rs::enums::{self, NotificationSettingsScope};
@@ -8,11 +9,16 @@ use super::{RowGroup, SettingsMsg, toast_error};
 use crate::libs::tdlib::{self, MUTE_FOREVER_S, TdError, call};
 use crate::modules::preferences;
 
-const SCOPES: [(NotificationSettingsScope, &str); 3] = [
-    (NotificationSettingsScope::PrivateChats, "Private Chats"),
-    (NotificationSettingsScope::GroupChats, "Groups"),
-    (NotificationSettingsScope::ChannelChats, "Channels"),
-];
+fn scopes() -> [(NotificationSettingsScope, String); 3] {
+    [
+        (
+            NotificationSettingsScope::PrivateChats,
+            gettext("Private Chats"),
+        ),
+        (NotificationSettingsScope::GroupChats, gettext("Groups")),
+        (NotificationSettingsScope::ChannelChats, gettext("Channels")),
+    ]
+}
 
 #[derive(Clone)]
 pub struct Notifications {
@@ -22,9 +28,9 @@ pub struct Notifications {
 
 impl Notifications {
     pub fn new(toast: Sender<SettingsMsg>) -> Self {
-        let rows = RowGroup::new("Notifications and Sounds");
+        let rows = RowGroup::new(&gettext("Notifications and Sounds"));
         let show = adw::SwitchRow::builder()
-            .title("Show Notifications")
+            .title(gettext("Show Notifications"))
             .active(preferences::load().show_notifications)
             .build();
         show.connect_active_notify(|row| {
@@ -44,7 +50,7 @@ impl Notifications {
         let this = self.clone();
         relm4::spawn_local(async move {
             let mut rows = Vec::new();
-            for (scope, title) in SCOPES {
+            for (scope, title) in scopes() {
                 match call(functions::get_scope_notification_settings(
                     scope.clone(),
                     tdlib::client_id(),
@@ -52,7 +58,7 @@ impl Notifications {
                 .await
                 {
                     Ok(enums::ScopeNotificationSettings::ScopeNotificationSettings(settings)) => {
-                        rows.push(this.scope_row(scope, title, &settings).upcast())
+                        rows.push(this.scope_row(scope, &title, &settings).upcast())
                     }
                     Err(error) => return toast_error(&this.toast, &error),
                 }

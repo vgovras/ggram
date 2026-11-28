@@ -1,6 +1,7 @@
 mod lists;
 mod row;
 
+use gettextrs::gettext;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -344,7 +345,7 @@ impl ChatList {
         let draft = store::draft_text(chat).filter(|_| activity.is_none());
         let (preview_author, preview, date) = match draft {
             Some((text, date)) => (
-                Some("Draft".to_owned()),
+                Some(gettext("Draft")),
                 Some(message_body::snippet(text)),
                 format_date(date),
             ),

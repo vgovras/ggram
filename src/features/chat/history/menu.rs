@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::gtk::gio;
 
 use super::HistoryMsg;
@@ -17,7 +18,7 @@ pub fn fill_message_menu(menu: &gio::Menu, row: &MessageRow) {
     fill_menu(menu, &entries);
 }
 
-fn item(label: &'static str, action: &'static str, row: &MessageRow) -> Option<MenuEntry> {
+fn item(label: String, action: &'static str, row: &MessageRow) -> Option<MenuEntry> {
     Some(MenuEntry {
         label,
         action,
@@ -31,7 +32,7 @@ fn reactions(row: &MessageRow) -> Option<MenuEntry> {
 }
 
 fn reply(row: &MessageRow) -> Option<MenuEntry> {
-    item("Reply", "msg.reply", row)
+    item(gettext("Reply"), "msg.reply", row)
 }
 
 fn forward(row: &MessageRow) -> Option<MenuEntry> {
@@ -39,11 +40,11 @@ fn forward(row: &MessageRow) -> Option<MenuEntry> {
 }
 
 fn copy(row: &MessageRow) -> Option<MenuEntry> {
-    item("Copy Text", "msg.copy", row).filter(|_| !row.plain.is_empty())
+    item(gettext("Copy Text"), "msg.copy", row).filter(|_| !row.plain.is_empty())
 }
 
 fn edit(row: &MessageRow) -> Option<MenuEntry> {
-    item("Edit", "msg.edit", row).filter(|_| row.is_outgoing && row.formatted.is_some())
+    item(gettext("Edit"), "msg.edit", row).filter(|_| row.is_outgoing && row.formatted.is_some())
 }
 
 fn pin(row: &MessageRow) -> Option<MenuEntry> {
@@ -55,7 +56,7 @@ fn select(row: &MessageRow) -> Option<MenuEntry> {
 }
 
 fn delete(row: &MessageRow) -> Option<MenuEntry> {
-    item("Delete", "msg.delete", row)
+    item(gettext("Delete"), "msg.delete", row)
 }
 
 pub(super) const MESSAGE_ACTIONS: &[IdAction<HistoryMsg>] = &[

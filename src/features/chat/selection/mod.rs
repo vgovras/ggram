@@ -1,5 +1,6 @@
 //! Selection mode of a chat: the bar that replaces the header, and the "Select" message menu entry.
 
+use gettextrs::{gettext, ngettext};
 use std::collections::HashSet;
 
 use relm4::adw::prelude::*;
@@ -18,7 +19,7 @@ pub struct Summary {
 
 pub fn menu_entry(message_id: i64) -> MenuEntry {
     MenuEntry {
-        label: "Select",
+        label: gettext("Select"),
         action: "msg.select",
         target: Some(message_id),
         custom: None,
@@ -64,10 +65,9 @@ pub struct SelectionBar {
 
 impl SelectionBar {
     fn title(&self) -> String {
-        format!(
-            "{} Selected",
-            self.summary.map_or(0, |summary| summary.count)
-        )
+        let count = self.summary.map_or(0, |summary| summary.count);
+        ngettext("{count} Selected", "{count} Selected", count as u32)
+            .replace("{count}", &count.to_string())
     }
 
     fn has_picks(&self) -> bool {
@@ -90,8 +90,8 @@ impl Component for SelectionBar {
 
             pack_start = &gtk::Button {
                 set_icon_name: "window-close-symbolic",
-                set_tooltip_text: Some("Cancel"),
-                update_property: &[gtk::accessible::Property::Label("Cancel")],
+                set_tooltip_text: Some(&gettext("Cancel")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Cancel"))],
                 connect_clicked[sender] => move |_| {
                     let _ = sender.output(SelectionOutput::Cancel);
                 },
@@ -107,8 +107,8 @@ impl Component for SelectionBar {
             // Packed from the end: the first button added sits furthest right.
             pack_end = &gtk::Button {
                 set_icon_name: "user-trash-symbolic",
-                set_tooltip_text: Some("Delete"),
-                update_property: &[gtk::accessible::Property::Label("Delete")],
+                set_tooltip_text: Some(&gettext("Delete")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Delete"))],
                 #[watch]
                 set_sensitive: model.has_picks(),
                 connect_clicked[sender] => move |_| {
@@ -118,8 +118,8 @@ impl Component for SelectionBar {
 
             pack_end = &gtk::Button {
                 set_icon_name: "edit-copy-symbolic",
-                set_tooltip_text: Some("Copy"),
-                update_property: &[gtk::accessible::Property::Label("Copy")],
+                set_tooltip_text: Some(&gettext("Copy")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Copy"))],
                 #[watch]
                 set_sensitive: model.summary.is_some_and(|summary| summary.can_copy),
                 connect_clicked[sender] => move |_| {
@@ -129,8 +129,8 @@ impl Component for SelectionBar {
 
             pack_end = &gtk::Button {
                 set_icon_name: "mail-forward-symbolic",
-                set_tooltip_text: Some("Forward"),
-                update_property: &[gtk::accessible::Property::Label("Forward")],
+                set_tooltip_text: Some(&gettext("Forward")),
+                update_property: &[gtk::accessible::Property::Label(&gettext("Forward"))],
                 #[watch]
                 set_sensitive: model.summary.is_some_and(|summary| summary.can_forward),
                 connect_clicked[sender] => move |_| {

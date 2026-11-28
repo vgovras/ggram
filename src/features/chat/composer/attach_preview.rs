@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::path::{Path, PathBuf};
 
 use relm4::adw::prelude::*;
@@ -48,18 +49,18 @@ pub fn present(
 
     let options = adw::PreferencesGroup::new();
     let compress = adw::SwitchRow::builder()
-        .title("Compress Image")
+        .title(gettext("Compress Image"))
         .active(true)
         .build();
     if is_image {
         options.add(&compress);
     }
-    let caption = adw::EntryRow::builder().title("Caption").build();
+    let caption = adw::EntryRow::builder().title(gettext("Caption")).build();
     options.add(&caption);
     page.append(&options);
 
-    let cancel = gtk::Button::with_label("Cancel");
-    let send = gtk::Button::with_label("Send");
+    let cancel = gtk::Button::with_label(&gettext("Cancel"));
+    let send = gtk::Button::with_label(&gettext("Send"));
     send.add_css_class("suggested-action");
     let header = adw::HeaderBar::new();
     header.pack_start(&cancel);
@@ -69,7 +70,7 @@ pub fn present(
     toolbar.add_top_bar(&header);
     toolbar.set_content(Some(&page));
     let dialog = adw::Dialog::builder()
-        .title("Send File")
+        .title(gettext("Send File"))
         .content_width(400)
         .child(&toolbar)
         .build();

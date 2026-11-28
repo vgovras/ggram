@@ -3,6 +3,7 @@ mod qr;
 
 use std::time::Duration;
 
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, glib};
 use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
@@ -32,7 +33,7 @@ enum Step {
 struct StepText {
     title: String,
     description: Option<String>,
-    field: &'static str,
+    field: String,
 }
 
 /// "0:42": the SMS countdown in minutes and seconds.
@@ -128,7 +129,7 @@ impl Component for AuthPage {
                                 set_paintable: model.qr.as_ref(),
                                 #[watch]
                                 set_visible: model.step == Step::Qr,
-                                update_property: &[gtk::accessible::Property::Label("QR code for logging in")],
+                                update_property: &[gtk::accessible::Property::Label(&gettext("QR code for logging in"))],
                             },
 
                             gtk::Box {
@@ -146,7 +147,7 @@ impl Component for AuthPage {
                                         set_valign: gtk::Align::Start,
                                     },
                                     gtk::Label {
-                                        set_label: "Open the official app on your phone",
+                                        set_label: &gettext("Open the official app on your phone"),
                                         set_wrap: true,
                                         set_xalign: 0.0,
                                         set_hexpand: true,
@@ -162,7 +163,7 @@ impl Component for AuthPage {
                                         set_valign: gtk::Align::Start,
                                     },
                                     gtk::Label {
-                                        set_label: "Go to Settings → Devices → Link Desktop Device",
+                                        set_label: &gettext("Go to Settings → Devices → Link Desktop Device"),
                                         set_wrap: true,
                                         set_xalign: 0.0,
                                         set_hexpand: true,
@@ -178,7 +179,7 @@ impl Component for AuthPage {
                                         set_valign: gtk::Align::Start,
                                     },
                                     gtk::Label {
-                                        set_label: "Point the camera at this code",
+                                        set_label: &gettext("Point the camera at this code"),
                                         set_wrap: true,
                                         set_xalign: 0.0,
                                         set_hexpand: true,
@@ -188,7 +189,7 @@ impl Component for AuthPage {
                                 gtk::Label {
                                     add_css_class: "dim-label",
                                     #[watch]
-                                    set_label: &format!("Code refreshes in {} s", model.seconds_left),
+                                    set_label: &gettext("Code refreshes in {seconds} s").replace("{seconds}", &model.seconds_left.to_string()),
                                 },
                             },
 
@@ -200,7 +201,7 @@ impl Component for AuthPage {
 
                                 #[name = "country"]
                                 adw::ComboRow {
-                                    set_title: "Country",
+                                    set_title: &gettext("Country"),
                                     set_model: Some(&gtk::StringList::new(&[])),
                                     #[watch]
                                     set_visible: model.step == Step::Phone && !model.countries.is_empty(),
@@ -213,7 +214,7 @@ impl Component for AuthPage {
                                 adw::EntryRow {
                                     connect_changed[sender] => move |_| sender.input(AuthMsg::PhoneChanged),
                                     #[watch]
-                                    set_title: model.step_text().field,
+                                    set_title: &model.step_text().field,
                                     #[watch]
                                     set_visible: model.step != Step::Password,
                                     connect_entry_activated => AuthMsg::Submit,
@@ -221,7 +222,7 @@ impl Component for AuthPage {
 
                                 #[name = "password"]
                                 adw::PasswordEntryRow {
-                                    set_title: "Password",
+                                    set_title: &gettext("Password"),
                                     #[watch]
                                     set_visible: model.step == Step::Password,
                                     connect_entry_activated => AuthMsg::Submit,
@@ -229,7 +230,7 @@ impl Component for AuthPage {
                             },
 
                             gtk::Button {
-                                set_label: "Next",
+                                set_label: &gettext("Next"),
                                 set_halign: gtk::Align::Center,
                                 add_css_class: "pill",
                                 add_css_class: "suggested-action",
@@ -243,13 +244,13 @@ impl Component for AuthPage {
                             gtk::Label {
                                 add_css_class: "dim-label",
                                 #[watch]
-                                set_label: &format!("Send SMS in {}", format_countdown(model.seconds_left)),
+                                set_label: &gettext("Send SMS in {time}").replace("{time}", &format_countdown(model.seconds_left)),
                                 #[watch]
                                 set_visible: model.step == Step::Code && model.code_next && model.seconds_left > 0,
                             },
 
                             gtk::Button {
-                                set_label: "Resend Code",
+                                set_label: &gettext("Resend Code"),
                                 set_halign: gtk::Align::Center,
                                 add_css_class: "flat",
                                 #[watch]
@@ -263,10 +264,10 @@ impl Component for AuthPage {
                                 set_halign: gtk::Align::Center,
                                 add_css_class: "flat",
                                 #[watch]
-                                set_label: match model.step {
-                                    Step::Qr => "Log In by Phone Number",
-                                    Step::Code => "Change Number",
-                                    _ => "Log In by QR Code",
+                                set_label: &match model.step {
+                                    Step::Qr => gettext("Log In by Phone Number"),
+                                    Step::Code => gettext("Change Number"),
+                                    _ => gettext("Log In by QR Code"),
                                 },
                                 #[watch]
                                 set_visible: matches!(model.step, Step::Phone | Step::Qr | Step::Code),
@@ -443,37 +444,41 @@ impl AuthPage {
     fn step_text(&self) -> StepText {
         let (title, description, field) = match self.step {
             Step::Phone => (
-                "Your Phone Number",
-                Some(
+                gettext("Your Phone Number"),
+                Some(gettext(
                     "Check the country code and enter the number your Telegram account is registered to",
-                ),
-                "Phone number",
+                )),
+                gettext("Phone number"),
             ),
             Step::Code => (
-                self.code_phone.as_str(),
+                self.code_phone.clone(),
                 Some(if self.code_in_app {
-                    "We sent the code to the Telegram app on your other device"
+                    gettext("We sent the code to the Telegram app on your other device")
                 } else {
-                    "We sent a code to your phone"
+                    gettext("We sent a code to your phone")
                 }),
-                "Code",
+                gettext("Code"),
             ),
             Step::Password => (
-                "Enter Your Password",
-                Some("Your account is protected with an additional password"),
-                "Password",
+                gettext("Enter Your Password"),
+                Some(gettext(
+                    "Your account is protected with an additional password",
+                )),
+                gettext("Password"),
             ),
-            Step::Qr => ("Log In by QR Code", None, ""),
+            Step::Qr => (gettext("Log In by QR Code"), None, String::new()),
             Step::Unsupported => (
-                "Can't Log In Here Yet",
-                Some("Finish signing up in the official Telegram app, then try again"),
-                "",
+                gettext("Can't Log In Here Yet"),
+                Some(gettext(
+                    "Finish signing up in the official Telegram app, then try again",
+                )),
+                String::new(),
             ),
-            Step::Loading => ("", None, ""),
+            Step::Loading => (String::new(), None, String::new()),
         };
         StepText {
-            title: title.to_owned(),
-            description: description.map(str::to_owned),
+            title,
+            description,
             field,
         }
     }

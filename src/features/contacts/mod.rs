@@ -1,5 +1,6 @@
 pub mod load;
 
+use gettextrs::gettext;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -79,12 +80,12 @@ impl Component for Contacts {
         adw::ToolbarView {
             add_top_bar = &adw::HeaderBar {
                 #[wrap(Some)]
-                set_title_widget = &adw::WindowTitle::new("Contacts", "") {},
+                set_title_widget = &adw::WindowTitle::new(&gettext("Contacts"), "") {},
 
                 pack_end = &gtk::Button {
-                    set_label: "New Group",
-                    set_tooltip_text: Some("New Group"),
-                    update_property: &[gtk::accessible::Property::Label("New Group")],
+                    set_label: &gettext("New Group"),
+                    set_tooltip_text: Some(&gettext("New Group")),
+                    update_property: &[gtk::accessible::Property::Label(&gettext("New Group"))],
                     connect_clicked[sender] => move |_| {
                         sender.output_sender().emit(ContactsOutput::NewGroup);
                     },
@@ -93,7 +94,7 @@ impl Component for Contacts {
 
             #[name = "search"]
             add_top_bar = &gtk::SearchEntry {
-                set_placeholder_text: Some("Search contacts"),
+                set_placeholder_text: Some(&gettext("Search contacts")),
                 set_margin_start: 12,
                 set_margin_end: 12,
                 set_margin_bottom: 8,
@@ -121,8 +122,8 @@ impl Component for Contacts {
 
                     add_named[Some("empty")] = &adw::StatusPage {
                         set_icon_name: Some("system-users-symbolic"),
-                        set_title: "No Contacts",
-                        set_description: Some("Contacts you add in Telegram appear here"),
+                        set_title: &gettext("No Contacts"),
+                        set_description: Some(&gettext("Contacts you add in Telegram appear here")),
                     },
 
                     #[watch]

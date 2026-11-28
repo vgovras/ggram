@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use std::fmt;
 use std::future::Future;
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -47,11 +48,16 @@ fn retry_after(message: &str) -> u32 {
 impl fmt::Display for TdError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            TdError::NotFound => write!(f, "Not found"),
+            TdError::NotFound => write!(f, "{}", gettext("Not found")),
             TdError::RateLimited { retry_after_s } => {
-                write!(f, "Too many requests, try again in {retry_after_s} s")
+                let template = gettext("Too many requests, try again in {seconds} s");
+                write!(
+                    f,
+                    "{}",
+                    template.replace("{seconds}", &retry_after_s.to_string())
+                )
             }
-            TdError::Unauthorized => write!(f, "Not authorized"),
+            TdError::Unauthorized => write!(f, "{}", gettext("Not authorized")),
             TdError::Other { message, .. } => write!(f, "{message}"),
         }
     }

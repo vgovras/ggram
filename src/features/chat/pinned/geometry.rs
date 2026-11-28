@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::gtk::{self, prelude::*};
 
 pub const LINE_WIDTH: i32 = 3;
@@ -14,9 +15,9 @@ pub fn next_pinned_index(index: usize, count: usize) -> usize {
 /// Like Unigram: "Pinned Message #1" is the oldest of several; the newest has no number.
 pub fn pinned_title(index: usize, count: usize) -> String {
     if count <= 1 || index == 0 {
-        return "Pinned Message".into();
+        return gettext("Pinned Message");
     }
-    format!("Pinned Message #{}", count - index)
+    gettext("Pinned Message #{number}").replace("{number}", &(count - index).to_string())
 }
 
 /// Segments of the line as (top, height), oldest first. Up to three messages fill the

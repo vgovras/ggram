@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::{Sender, adw, gtk};
 use tdlib_rs::enums;
@@ -18,7 +19,7 @@ pub struct Devices {
 impl Devices {
     pub fn new(toast: Sender<SettingsMsg>) -> Self {
         Self {
-            rows: RowGroup::new("Devices"),
+            rows: RowGroup::new(&gettext("Devices")),
             toast,
         }
     }
@@ -51,24 +52,24 @@ impl Devices {
     fn session_row(&self, session: &Session) -> adw::ActionRow {
         let row = adw::ActionRow::builder()
             .title(&session.device_model)
-            .subtitle(format!(
-                "{} {} · {} · Active {}",
-                session.application_name,
-                session.application_version,
-                session.location,
-                format_last_seen(session.last_active_date),
-            ))
+            .subtitle(
+                gettext("{application} {version} · {location} · Active {time}")
+                    .replace("{application}", &session.application_name)
+                    .replace("{version}", &session.application_version)
+                    .replace("{location}", &session.location)
+                    .replace("{time}", &format_last_seen(session.last_active_date)),
+            )
             .build();
 
         if session.is_current {
             row.add_suffix(
                 &gtk::Label::builder()
-                    .label("This Device")
+                    .label(gettext("This Device"))
                     .css_classes(["dim-label"])
                     .build(),
             );
         } else {
-            let button = gtk::Button::with_label("Terminate");
+            let button = gtk::Button::with_label(&gettext("Terminate"));
             button.set_valign(gtk::Align::Center);
             button.add_css_class("destructive-action");
             let (this, session_id) = (self.clone(), session.id);
@@ -76,9 +77,9 @@ impl Devices {
                 let terminate = this.clone();
                 confirm(
                     button,
-                    "Terminate Session?",
-                    "The device will be signed out of this account",
-                    "_Terminate",
+                    &gettext("Terminate Session?"),
+                    &gettext("The device will be signed out of this account"),
+                    &gettext("_Terminate"),
                     move || terminate.terminate(session_id),
                 );
             });
@@ -89,7 +90,7 @@ impl Devices {
 
     fn terminate_all_row(&self) -> adw::ActionRow {
         let row = adw::ActionRow::builder()
-            .title("Terminate All Other Sessions")
+            .title(gettext("Terminate All Other Sessions"))
             .activatable(true)
             .build();
         row.add_css_class("error");
@@ -98,9 +99,9 @@ impl Devices {
             let terminate_all = this.clone();
             confirm(
                 row,
-                "Terminate All Other Sessions?",
-                "All other devices will be signed out of this account",
-                "_Terminate",
+                &gettext("Terminate All Other Sessions?"),
+                &gettext("All other devices will be signed out of this account"),
+                &gettext("_Terminate"),
                 move || terminate_all.terminate_all(),
             );
         });

@@ -1,7 +1,32 @@
+use gettextrs::{gettext, ngettext};
 use relm4::gtk::glib;
 
 /// "1 member", "1,234 members".
-pub fn count_label(count: i32, noun: &str) -> String {
+pub fn members(count: i32) -> String {
+    counted(
+        ngettext("{count} member", "{count} members", plural_count(count)),
+        count,
+    )
+}
+
+/// "1 subscriber", "1,234 subscribers".
+pub fn subscribers(count: i32) -> String {
+    counted(
+        ngettext(
+            "{count} subscriber",
+            "{count} subscribers",
+            plural_count(count),
+        ),
+        count,
+    )
+}
+
+fn plural_count(count: i32) -> u32 {
+    u32::try_from(count).unwrap_or_default()
+}
+
+/// Fills `{count}` with the digits grouped by thousands.
+fn counted(template: String, count: i32) -> String {
     let digits = count.to_string();
     let mut grouped = String::new();
     for (i, digit) in digits.chars().enumerate() {
@@ -10,9 +35,7 @@ pub fn count_label(count: i32, noun: &str) -> String {
         }
         grouped.push(digit);
     }
-
-    let plural = if count == 1 { "" } else { "s" };
-    format!("{grouped} {noun}{plural}")
+    template.replace("{count}", &grouped)
 }
 
 /// Day separator text: "Today", "Yesterday", "12 November", "12 November 2024".
@@ -26,10 +49,10 @@ pub fn format_day(unix_time: i32) -> String {
     let yesterday = now.add_days(-1).map(|d| d.ymd()).ok();
 
     if date.ymd() == now.ymd() {
-        return "Today".into();
+        return gettext("Today");
     }
     if Some(date.ymd()) == yesterday {
-        return "Yesterday".into();
+        return gettext("Yesterday");
     }
 
     let format = if date.year() == now.year() {
@@ -54,7 +77,7 @@ pub fn format_time(unix_time: i32) -> String {
 
 /// "at 14:05" for today, "12 Nov" for older dates.
 pub fn format_last_seen(unix_time: i32) -> String {
-    format_unix(unix_time, "at %H:%M", "%e %b")
+    format_unix(unix_time, &gettext("at %H:%M"), "%e %b")
 }
 
 pub fn format_unix(unix_time: i32, today_format: &str, older_format: &str) -> String {
@@ -109,9 +132,9 @@ mod tests {
 
     #[test]
     fn groups_thousands_and_pluralizes() {
-        assert_eq!(count_label(1, "member"), "1 member");
-        assert_eq!(count_label(999, "member"), "999 members");
-        assert_eq!(count_label(1234567, "subscriber"), "1,234,567 subscribers");
+        assert_eq!(members(1), "1 member");
+        assert_eq!(members(999), "999 members");
+        assert_eq!(subscribers(1234567), "1,234,567 subscribers");
     }
 
     #[test]

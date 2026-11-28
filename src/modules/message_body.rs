@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use tdlib_rs::enums::{MessageContent, MessageSender, MessageSendingState};
 use tdlib_rs::types::{Chat, FormattedText, Message};
 
@@ -25,7 +26,7 @@ pub fn receipt(chat: &Chat, message: &Message) -> &'static str {
 pub enum MessageBody<'a> {
     Text(&'a FormattedText),
     Media {
-        label: &'static str,
+        label: String,
         caption: &'a FormattedText,
     },
     Service(String),
@@ -33,15 +34,15 @@ pub enum MessageBody<'a> {
 
 impl<'a> MessageBody<'a> {
     pub fn of(content: &'a MessageContent) -> Self {
-        let media = |label, caption| MessageBody::Media { label, caption };
+        let media = |label: String, caption| MessageBody::Media { label, caption };
         match content {
             MessageContent::MessageText(m) => MessageBody::Text(&m.text),
-            MessageContent::MessagePhoto(m) => media("Photo", &m.caption),
-            MessageContent::MessageVideo(m) => media("Video", &m.caption),
-            MessageContent::MessageDocument(m) => media("File", &m.caption),
-            MessageContent::MessageAnimation(m) => media("GIF", &m.caption),
-            MessageContent::MessageAudio(m) => media("Audio", &m.caption),
-            MessageContent::MessageVoiceNote(m) => media("Voice message", &m.caption),
+            MessageContent::MessagePhoto(m) => media(gettext("Photo"), &m.caption),
+            MessageContent::MessageVideo(m) => media(gettext("Video"), &m.caption),
+            MessageContent::MessageDocument(m) => media(gettext("File"), &m.caption),
+            MessageContent::MessageAnimation(m) => media(gettext("GIF"), &m.caption),
+            MessageContent::MessageAudio(m) => media(gettext("Audio"), &m.caption),
+            MessageContent::MessageVoiceNote(m) => media(gettext("Voice message"), &m.caption),
             other => MessageBody::Service(service_text(other)),
         }
     }
@@ -50,7 +51,7 @@ impl<'a> MessageBody<'a> {
     pub fn summary(&self) -> String {
         match self {
             MessageBody::Text(text) => text.text.clone(),
-            MessageBody::Media { label, caption } if caption.text.is_empty() => (*label).into(),
+            MessageBody::Media { label, caption } if caption.text.is_empty() => label.clone(),
             MessageBody::Media { label, caption } => format!("{label}, {}", caption.text),
             MessageBody::Service(text) => text.clone(),
         }
@@ -70,37 +71,41 @@ pub fn message_text(content: &MessageContent) -> String {
 
 fn service_text(content: &MessageContent) -> String {
     match content {
-        MessageContent::MessageVideoNote(_) => "Video message".into(),
-        MessageContent::MessageSticker(m) => format!("{} Sticker", m.sticker.emoji),
-        MessageContent::MessageLocation(_) => "Location".into(),
-        MessageContent::MessageContact(_) => "Contact".into(),
-        MessageContent::MessagePoll(_) => "Poll".into(),
+        MessageContent::MessageVideoNote(_) => gettext("Video message"),
+        MessageContent::MessageSticker(m) => {
+            gettext("{emoji} Sticker").replace("{emoji}", &m.sticker.emoji)
+        }
+        MessageContent::MessageLocation(_) => gettext("Location"),
+        MessageContent::MessageContact(_) => gettext("Contact"),
+        MessageContent::MessagePoll(_) => gettext("Poll"),
         MessageContent::MessageAnimatedEmoji(m) => m.emoji.clone(),
         MessageContent::MessageDice(m) => m.emoji.clone(),
-        MessageContent::MessageCall(m) if m.is_video => "Video call".into(),
-        MessageContent::MessageCall(_) => "Call".into(),
-        MessageContent::MessageVenue(_) => "Location".into(),
-        MessageContent::MessageStory(_) => "Story".into(),
-        MessageContent::MessageGame(_) => "Game".into(),
-        MessageContent::MessageInvoice(_) => "Invoice".into(),
-        MessageContent::MessageChecklist(_) => "Checklist".into(),
-        MessageContent::MessagePaidMedia(_) => "Paid media".into(),
+        MessageContent::MessageCall(m) if m.is_video => gettext("Video call"),
+        MessageContent::MessageCall(_) => gettext("Call"),
+        MessageContent::MessageVenue(_) => gettext("Location"),
+        MessageContent::MessageStory(_) => gettext("Story"),
+        MessageContent::MessageGame(_) => gettext("Game"),
+        MessageContent::MessageInvoice(_) => gettext("Invoice"),
+        MessageContent::MessageChecklist(_) => gettext("Checklist"),
+        MessageContent::MessagePaidMedia(_) => gettext("Paid media"),
         MessageContent::MessageExpiredPhoto | MessageContent::MessageExpiredVideo => {
-            "Expired media".into()
+            gettext("Expired media")
         }
-        MessageContent::MessagePinMessage(_) => "Pinned a message".into(),
+        MessageContent::MessagePinMessage(_) => gettext("Pinned a message"),
         MessageContent::MessageChatAddMembers(_)
         | MessageContent::MessageChatJoinByLink
-        | MessageContent::MessageChatJoinByRequest => "Joined the group".into(),
-        MessageContent::MessageChatDeleteMember(_) => "Left the group".into(),
-        MessageContent::MessageChatChangeTitle(m) => format!("Renamed the group to {}", m.title),
-        MessageContent::MessageChatChangePhoto(_) => "Changed the group photo".into(),
-        MessageContent::MessageContactRegistered => "Joined Telegram".into(),
-        MessageContent::MessageScreenshotTaken => "Took a screenshot".into(),
-        MessageContent::MessageGift(_) | MessageContent::MessageUpgradedGift(_) => "Gift".into(),
-        MessageContent::MessageVideoChatStarted(_) => "Video chat started".into(),
-        MessageContent::MessageVideoChatEnded(_) => "Video chat ended".into(),
-        _ => "Unsupported message".into(),
+        | MessageContent::MessageChatJoinByRequest => gettext("Joined the group"),
+        MessageContent::MessageChatDeleteMember(_) => gettext("Left the group"),
+        MessageContent::MessageChatChangeTitle(m) => {
+            gettext("Renamed the group to {title}").replace("{title}", &m.title)
+        }
+        MessageContent::MessageChatChangePhoto(_) => gettext("Changed the group photo"),
+        MessageContent::MessageContactRegistered => gettext("Joined Telegram"),
+        MessageContent::MessageScreenshotTaken => gettext("Took a screenshot"),
+        MessageContent::MessageGift(_) | MessageContent::MessageUpgradedGift(_) => gettext("Gift"),
+        MessageContent::MessageVideoChatStarted(_) => gettext("Video chat started"),
+        MessageContent::MessageVideoChatEnded(_) => gettext("Video chat ended"),
+        _ => gettext("Unsupported message"),
     }
 }
 

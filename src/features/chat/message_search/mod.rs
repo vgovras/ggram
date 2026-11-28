@@ -1,5 +1,6 @@
 mod row;
 
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::typed_view::list::TypedListView;
 use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
@@ -74,7 +75,7 @@ impl Component for ChatSearch {
             #[wrap(Some)]
             #[name = "entry"]
             set_child = &gtk::SearchEntry {
-                set_placeholder_text: Some("Search messages"),
+                set_placeholder_text: Some(&gettext("Search messages")),
                 set_hexpand: true,
                 connect_search_changed[sender] => move |entry| {
                     sender.input(ChatSearchMsg::Search(entry.text().into()));
@@ -98,8 +99,8 @@ impl Component for ChatSearch {
 
         let no_results = adw::StatusPage::builder()
             .icon_name("system-search-symbolic")
-            .title("No Results Found")
-            .description("Try a different search")
+            .title(gettext("No Results Found"))
+            .description(gettext("Try a different search"))
             .build();
         results.view.add_css_class("navigation-sidebar");
         results.view.set_single_click_activate(true);

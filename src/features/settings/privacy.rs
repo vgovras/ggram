@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::{Sender, adw, gtk};
 use tdlib_rs::enums::{self, UserPrivacySetting, UserPrivacySettingRule};
@@ -7,11 +8,16 @@ use tdlib_rs::types::UserPrivacySettingRules;
 use super::{RowGroup, SettingsMsg, toast_error};
 use crate::libs::tdlib::{self, TdError, call};
 
-const SETTINGS: [(UserPrivacySetting, &str); 3] = [
-    (UserPrivacySetting::ShowStatus, "Last Seen"),
-    (UserPrivacySetting::ShowPhoneNumber, "Phone Number"),
-    (UserPrivacySetting::ShowProfilePhoto, "Profile Photo"),
-];
+fn settings() -> [(UserPrivacySetting, String); 3] {
+    [
+        (UserPrivacySetting::ShowStatus, gettext("Last Seen")),
+        (UserPrivacySetting::ShowPhoneNumber, gettext("Phone Number")),
+        (
+            UserPrivacySetting::ShowProfilePhoto,
+            gettext("Profile Photo"),
+        ),
+    ]
+}
 
 /// The rule sets that the combo rows offer; any other set shows as "Custom".
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -23,7 +29,14 @@ enum Audience {
 
 impl Audience {
     const ALL: [Audience; 3] = [Audience::Everybody, Audience::Contacts, Audience::Nobody];
-    const LABELS: [&str; 4] = ["Everybody", "My Contacts", "Nobody", "Custom"];
+    fn labels() -> [String; 4] {
+        [
+            gettext("Everybody"),
+            gettext("My Contacts"),
+            gettext("Nobody"),
+            gettext("Custom"),
+        ]
+    }
 
     fn of(rules: &[UserPrivacySettingRule]) -> Option<Self> {
         match rules {
@@ -52,7 +65,7 @@ pub struct Privacy {
 impl Privacy {
     pub fn new(toast: Sender<SettingsMsg>) -> Self {
         Self {
-            rows: RowGroup::new("Privacy"),
+            rows: RowGroup::new(&gettext("Privacy")),
             toast,
         }
     }
@@ -65,9 +78,9 @@ impl Privacy {
         let this = self.clone();
         relm4::spawn_local(async move {
             let mut rows = Vec::new();
-            for (setting, title) in SETTINGS {
+            for (setting, title) in settings() {
                 match get_rules(setting.clone()).await {
-                    Ok(rules) => rows.push(this.audience_row(setting, title, &rules).upcast()),
+                    Ok(rules) => rows.push(this.audience_row(setting, &title, &rules).upcast()),
                     Err(error) => return toast_error(&this.toast, &error),
                 }
             }
@@ -88,9 +101,11 @@ impl Privacy {
                 .position(|a| *a == audience)
                 .unwrap_or_default()
         });
+        let labels = Audience::labels();
+        let items: Vec<&str> = labels.iter().map(String::as_str).collect();
         let row = adw::ComboRow::builder()
             .title(title)
-            .model(&gtk::StringList::new(&Audience::LABELS))
+            .model(&gtk::StringList::new(&items))
             .selected(selected as u32)
             .sensitive(audience.is_some())
             .build();

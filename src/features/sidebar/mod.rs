@@ -4,6 +4,7 @@ mod global_search;
 mod nav;
 mod row_actions;
 
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::glib;
 use relm4::{
@@ -41,7 +42,7 @@ pub struct Sidebar {
     is_collapsed: bool,
     query: String,
     is_searching: bool,
-    connection: Option<&'static str>,
+    connection: Option<String>,
     is_archive_shown: bool,
     /// The main list or the folder picked in the tabs; the archive shows instead while open.
     list: TdChatList,
@@ -62,7 +63,7 @@ pub enum SidebarMsg {
     Collapsed(bool),
     NewGroup,
     Clear,
-    Connection(Option<&'static str>),
+    Connection(Option<String>),
     SetSearching(bool),
     Search(String),
     OpenFound(i64),
@@ -111,30 +112,30 @@ impl SimpleComponent for Sidebar {
                     add_named[Some("chats")] = &adw::ToolbarView {
                         add_top_bar = &adw::HeaderBar {
                             #[wrap(Some)]
-                            set_title_widget = &adw::WindowTitle::new("Chats", "") {
+                            set_title_widget = &adw::WindowTitle::new(&gettext("Chats"), "") {
                                 #[watch]
-                                set_title: if model.is_archive_shown { "Archived Chats" } else { "Chats" },
+                                set_title: &if model.is_archive_shown { gettext("Archived Chats") } else { gettext("Chats") },
                             },
 
                             pack_start = &gtk::Button {
                                 set_icon_name: "document-edit-symbolic",
-                                set_tooltip_text: Some("New Message"),
-                                update_property: &[gtk::accessible::Property::Label("New Message")],
+                                set_tooltip_text: Some(&gettext("New Message")),
+                                update_property: &[gtk::accessible::Property::Label(&gettext("New Message"))],
                                 set_sensitive: false,
                             },
 
                             pack_end = &gtk::MenuButton {
                                 set_icon_name: "open-menu-symbolic",
-                                set_tooltip_text: Some("Main Menu"),
-                                update_property: &[gtk::accessible::Property::Label("Main Menu")],
+                                set_tooltip_text: Some(&gettext("Main Menu")),
+                                update_property: &[gtk::accessible::Property::Label(&gettext("Main Menu"))],
                                 set_primary: true,
                                 set_menu_model: Some(&primary_menu()),
                             },
 
                             pack_end = &gtk::ToggleButton {
                                 set_icon_name: "system-search-symbolic",
-                                set_tooltip_text: Some("Search"),
-                                update_property: &[gtk::accessible::Property::Label("Search")],
+                                set_tooltip_text: Some(&gettext("Search")),
+                                update_property: &[gtk::accessible::Property::Label(&gettext("Search"))],
                                 #[watch]
                                 set_active: model.is_searching,
                                 connect_toggled[sender] => move |button| {
@@ -145,7 +146,7 @@ impl SimpleComponent for Sidebar {
 
                         add_top_bar = &adw::Banner {
                             #[watch]
-                            set_title: model.connection.unwrap_or_default(),
+                            set_title: model.connection.as_deref().unwrap_or_default(),
                             #[watch]
                             set_revealed: model.connection.is_some(),
                         },
@@ -161,7 +162,7 @@ impl SimpleComponent for Sidebar {
                             #[wrap(Some)]
                             #[name = "search_entry"]
                             set_child = &gtk::SearchEntry {
-                                set_placeholder_text: Some("Search chats"),
+                                set_placeholder_text: Some(&gettext("Search chats")),
                                 set_hexpand: true,
                                 connect_search_changed[sender] => move |entry| {
                                     sender.input(SidebarMsg::Search(entry.text().into()));
@@ -410,13 +411,13 @@ impl Sidebar {
 
 fn primary_menu() -> gtk::gio::Menu {
     let menu = gtk::gio::Menu::new();
-    menu.append(Some("New Group"), Some("win.new-group"));
-    menu.append(Some("Archived Chats"), Some("win.archived"));
-    menu.append(Some("Keyboard Shortcuts"), Some("win.shortcuts"));
-    menu.append(Some("About ggram"), Some("win.about"));
+    menu.append(Some(&gettext("New Group")), Some("win.new-group"));
+    menu.append(Some(&gettext("Archived Chats")), Some("win.archived"));
+    menu.append(Some(&gettext("Keyboard Shortcuts")), Some("win.shortcuts"));
+    menu.append(Some(&gettext("About ggram")), Some("win.about"));
 
     let account = gtk::gio::Menu::new();
-    account.append(Some("Log Out"), Some("win.log-out"));
+    account.append(Some(&gettext("Log Out")), Some("win.log-out"));
     menu.append_section(None, &account);
 
     menu

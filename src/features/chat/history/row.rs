@@ -1,5 +1,6 @@
 //! One message in the history list: bubble, grouping, day separator and context menu.
 
+use gettextrs::gettext;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -160,7 +161,11 @@ impl MessageRow {
     }
 
     fn date_label(&self) -> String {
-        let edited = if self.is_edited { "edited " } else { "" };
+        let edited = if self.is_edited {
+            format!("{} ", gettext("edited"))
+        } else {
+            String::new()
+        };
         // A failed message shows its mark as the retry button beside the bubble.
         let receipt = if self.is_failed() { "" } else { self.receipt };
         format!("{edited}{} {receipt}", self.time).trim().to_owned()
@@ -281,8 +286,8 @@ impl RelmListItem for MessageRow {
                         #[name = "retry"]
                         gtk::Button {
                             set_label: "!",
-                            set_tooltip_text: Some("Retry"),
-                            update_property: &[gtk::accessible::Property::Label("Retry")],
+                            set_tooltip_text: Some(&gettext("Retry")),
+                            update_property: &[gtk::accessible::Property::Label(&gettext("Retry"))],
                             set_action_name: Some("msg.retry"),
                             add_css_class: "circular",
                             add_css_class: "destructive-action",
@@ -443,7 +448,7 @@ impl RelmListItem for MessageRow {
             let name = glib::markup_escape_text(name);
             widgets
                 .forward
-                .set_markup(&format!("Forwarded from <b>{name}</b>"));
+                .set_markup(&gettext("Forwarded from <b>{name}</b>").replace("{name}", &name));
         }
 
         widgets.reply.set_visible(self.reply.is_some());

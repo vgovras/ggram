@@ -8,7 +8,9 @@ mod profile;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
+use relm4::gtk::glib;
 use relm4::{ComponentParts, ComponentSender, Sender, SimpleComponent, adw, gtk};
 
 use crate::libs::tdlib;
@@ -51,7 +53,7 @@ impl SimpleComponent for Settings {
         adw::ToolbarView {
             add_top_bar = &adw::HeaderBar {
                 #[wrap(Some)]
-                set_title_widget = &adw::WindowTitle::new("Settings", "") {},
+                set_title_widget = &adw::WindowTitle::new(&gettext("Settings"), "") {},
             },
 
             #[wrap(Some)]
@@ -137,20 +139,37 @@ impl RowGroup {
 
 fn language_group() -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .description("Translations are coming in a later version")
+        .description(gettext("Follows the system language"))
         .build();
     group.add(
         &adw::ActionRow::builder()
-            .title("Language")
-            .subtitle("English")
+            .title(gettext("Language"))
+            .subtitle(current_language())
             .build(),
     );
     group
 }
 
+/// The language the interface uses, named in that language. Only English and Ukrainian exist.
+fn current_language() -> String {
+    let code = glib::language_names()
+        .first()
+        .map(|name| {
+            name.split(['_', '.', '@'])
+                .next()
+                .unwrap_or_default()
+                .to_owned()
+        })
+        .unwrap_or_default();
+    match code.as_str() {
+        "uk" => "Українська".to_owned(),
+        _ => "English".to_owned(),
+    }
+}
+
 fn account_group() -> adw::PreferencesGroup {
     let row = adw::ActionRow::builder()
-        .title("Log Out")
+        .title(gettext("Log Out"))
         .activatable(true)
         .build();
     row.add_css_class("error");

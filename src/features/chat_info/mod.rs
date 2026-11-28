@@ -1,5 +1,6 @@
 pub mod rows;
 
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::gdk;
 use relm4::{RelmWidgetExt, adw, gtk};
@@ -63,7 +64,7 @@ fn dialog(
     let badge_root = &badge.root;
     relm4::view! {
         dialog = adw::Dialog {
-            set_title: "Chat Info",
+            set_title: &gettext("Chat Info"),
 
             #[wrap(Some)]
             #[name = "toasts"]
