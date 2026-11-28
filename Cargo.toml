@@ -8,6 +8,7 @@ edition = "2024"
 bench = []
 
 [dependencies]
+gstreamer = "0.25"
 qrcode = { version = "0.15", default-features = false }
 relm4 = { version = "0.11", features = ["libadwaita", "gnome_50"] }
 tdlib-rs = { version = "1.4", features = ["download-tdlib", "static"] }

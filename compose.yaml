@@ -19,6 +19,7 @@ services:
       - ${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY:-wayland-0}:/run/host-xdg/${WAYLAND_DISPLAY:-wayland-0}
       - ${XDG_RUNTIME_DIR}/bus:/run/host-xdg/bus
       - ${XDG_RUNTIME_DIR}/pulse/native:/run/host-xdg/pulse/native
+      - ${XDG_RUNTIME_DIR}/pipewire-0:/run/host-xdg/pipewire-0
       # Screen readers: the host D-Bus hands out this absolute path for the accessibility bus.
       - ${XDG_RUNTIME_DIR}/at-spi:${XDG_RUNTIME_DIR}/at-spi
       # The host icon theme (portal reports its name); without it every icon is a broken image

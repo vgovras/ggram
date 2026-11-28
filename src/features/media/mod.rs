@@ -237,6 +237,20 @@ fn unpack_waveform(bytes: &[u8]) -> Vec<u8> {
         .collect()
 }
 
+/// Packs 5-bit samples (0 to 31) for a sent voice note: the inverse of `unpack_waveform`.
+pub fn encode_waveform(samples: &[u8]) -> Vec<u8> {
+    let mut bytes = vec![0; (samples.len() * 5).div_ceil(8)];
+    for (index, sample) in samples.iter().enumerate() {
+        let bit = index * 5;
+        let shifted = u16::from(sample & 31) << (bit % 8);
+        bytes[bit / 8] |= shifted as u8;
+        if let Some(high) = bytes.get_mut(bit / 8 + 1) {
+            *high |= (shifted >> 8) as u8;
+        }
+    }
+    bytes
+}
+
 /// Decoded pictures kept for scrolling back: about 170 pictures of 432 x 432.
 const TEXTURE_CACHE_BYTES: usize = 128 * 1024 * 1024;
 
@@ -351,6 +365,17 @@ mod tests {
         let bytes = [0b0010_0001, 0b1000_1100, 0b0000_0000];
         assert_eq!(unpack_waveform(&bytes), vec![1, 1, 3, 1]);
         assert!(unpack_waveform(&[]).is_empty());
+    }
+
+    #[test]
+    fn waveform_round_trips() {
+        let samples: Vec<u8> = (0..100).map(|index| (index * 7 % 32) as u8).collect();
+        assert_eq!(unpack_waveform(&encode_waveform(&samples)), samples);
+        // Little-endian 5-bit fields: 31 at bits 0..5, then 31 at bits 10..15.
+        assert_eq!(
+            encode_waveform(&[31, 0, 31]),
+            vec![0b0001_1111, 0b0111_1100]
+        );
     }
 
     #[test]

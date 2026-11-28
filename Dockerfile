@@ -7,7 +7,8 @@ RUN dnf install -y --setopt=install_weak_deps=False \
       gtk4-devel libadwaita-devel \
       libcxx-devel libcxxabi-devel llvm-libunwind-devel \
       adwaita-icon-theme glycin-loaders adwaita-sans-fonts google-noto-color-emoji-fonts \
-      gstreamer1-plugins-good gstreamer1-plugin-libav gstreamer1-plugin-openh264 \
+      gstreamer1-devel gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav gstreamer1-plugin-openh264 \
+      pipewire-gstreamer \
       mesa-dri-drivers mesa-vulkan-drivers \
       file findutils glibc-common perf \
  && dnf clean all

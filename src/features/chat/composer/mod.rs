@@ -2,12 +2,14 @@ mod attach;
 mod attach_preview;
 mod drafts;
 mod join;
+mod record;
 mod state;
 mod typing;
 
 use std::cell::Cell;
 use std::future::Future;
 use std::rc::Rc;
+use std::time::Duration;
 
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, glib};
@@ -16,11 +18,13 @@ use tdlib_rs::enums::InputMessageContent;
 use tdlib_rs::functions;
 use tdlib_rs::types::{Error, FormattedText, InputMessageText, Message};
 
+use crate::libs::recorder::{self, Clip, MAX_SAMPLE, Recorder};
 use crate::libs::tdlib;
 use crate::modules::message_body;
 use crate::modules::store::SharedStore;
 use attach::Attachment;
 use drafts::{DraftChange, DraftState, draft_change, markdown_source, parse_markdown, reply_to};
+use record::{elapsed_label, send_icon, send_label, voice_content};
 use state::{ComposeTarget, ComposerState, Event};
 use typing::Typing;
 
@@ -56,6 +60,13 @@ pub struct Composer {
     is_composing: Rc<Cell<bool>>,
     draft: DraftState,
     typing: Typing,
+    /// The send button is a microphone: the composer is empty and not recording.
+    mic: bool,
+    recorder: Option<Recorder>,
+    /// Mirrors `recorder.is_some()` for the Escape handler on the composer box.
+    is_recording: Rc<Cell<bool>>,
+    level: u8,
+    elapsed: Duration,
 }
 
 #[derive(Debug)]
@@ -80,6 +91,10 @@ pub enum ComposerMsg {
     Cancel,
     Attach,
     SendFile(Attachment),
+    /// The send button: records while the composer is empty, sends otherwise.
+    SendButton,
+    CancelRecording,
+    Voice(recorder::Event),
     Join,
 }
 
@@ -193,6 +208,15 @@ impl Component for Composer {
                     set_margin_all: 8,
                     #[watch]
                     set_visible: model.can_join().is_none(),
+                    add_controller = gtk::EventControllerKey {
+                        connect_key_pressed[sender, is_recording = model.is_recording.clone()] => move |_, key, _, _| {
+                            if key == gdk::Key::Escape && is_recording.get() {
+                                sender.input(ComposerMsg::CancelRecording);
+                                return glib::Propagation::Stop;
+                            }
+                            glib::Propagation::Proceed
+                        },
+                    },
 
                     gtk::Button {
                         set_tooltip_text: Some("Attach File"),
@@ -200,6 +224,8 @@ impl Component for Composer {
                         set_valign: gtk::Align::End,
                         add_css_class: "flat",
                         add_css_class: "composer-button",
+                        #[watch]
+                        set_visible: model.recorder.is_none(),
                         connect_clicked => ComposerMsg::Attach,
 
                         gtk::Image {
@@ -210,6 +236,8 @@ impl Component for Composer {
 
                     gtk::Overlay {
                         set_hexpand: true,
+                        #[watch]
+                        set_visible: model.recorder.is_none(),
 
                         gtk::ScrolledWindow {
                             set_propagate_natural_height: true,
@@ -246,12 +274,50 @@ impl Component for Composer {
                         },
                     },
 
+                    // Shown in place of the text while recording.
+                    gtk::Box {
+                        set_spacing: 8,
+                        set_hexpand: true,
+                        set_valign: gtk::Align::Center,
+                        set_margin_start: 8,
+                        #[watch]
+                        set_visible: model.recorder.is_some(),
+
+                        gtk::Image {
+                            set_icon_name: Some("media-record-symbolic"),
+                            add_css_class: "error",
+                        },
+
+                        gtk::Label {
+                            add_css_class: "numeric",
+                            set_width_chars: 5,
+                            #[watch]
+                            set_label: &elapsed_label(model.elapsed),
+                        },
+
+                        gtk::LevelBar {
+                            set_hexpand: true,
+                            set_min_value: 0.0,
+                            set_max_value: 1.0,
+                            #[watch]
+                            set_value: f64::from(model.level) / f64::from(MAX_SAMPLE),
+                        },
+
+                        gtk::Button {
+                            set_label: "Cancel",
+                            add_css_class: "flat",
+                            connect_clicked => ComposerMsg::CancelRecording,
+                        },
+                    },
+
                     gtk::MenuButton {
                         set_tooltip_text: Some("Insert Emoji"),
                         update_property: &[gtk::accessible::Property::Label("Insert Emoji")],
                         set_valign: gtk::Align::End,
                         add_css_class: "flat",
                         add_css_class: "composer-button",
+                        #[watch]
+                        set_visible: model.recorder.is_none(),
 
                         #[wrap(Some)]
                         set_child = &gtk::Image {
@@ -264,17 +330,17 @@ impl Component for Composer {
 
                     #[name = "send_button"]
                     gtk::Button {
-                        set_tooltip_text: Some("Send Message"),
-                        update_property: &[gtk::accessible::Property::Label("Send Message")],
+                        #[watch]
+                        set_tooltip_text: Some(send_label(model.mic)),
                         set_valign: gtk::Align::End,
-                        set_sensitive: false,
                         add_css_class: "flat",
                         add_css_class: "composer-button",
                         add_css_class: "send-button",
-                        connect_clicked => ComposerMsg::Send,
+                        connect_clicked => ComposerMsg::SendButton,
 
                         gtk::Image {
-                            set_icon_name: Some("mail-send-symbolic"),
+                            #[watch]
+                            set_icon_name: Some(send_icon(model.mic)),
                             set_pixel_size: 20,
                         },
                     },
@@ -299,16 +365,19 @@ impl Component for Composer {
             is_composing: Rc::new(Cell::new(false)),
             draft: DraftState::None,
             typing: Typing::default(),
+            mic: true,
+            recorder: None,
+            is_recording: Rc::new(Cell::new(false)),
+            level: 0,
+            elapsed: Duration::ZERO,
         };
         let widgets = view_output!();
 
-        let (placeholder, send_button) = (widgets.placeholder.clone(), widgets.send_button.clone());
+        let placeholder = widgets.placeholder.clone();
         let is_programmatic = model.text.is_programmatic.clone();
         let typing_sender = sender.clone();
         model.text.buffer.connect_changed(move |buffer| {
-            let is_empty = buffer.char_count() == 0;
-            placeholder.set_visible(is_empty);
-            send_button.set_sensitive(!is_empty);
+            placeholder.set_visible(buffer.char_count() == 0);
             if !is_programmatic.get() {
                 typing_sender.input(ComposerMsg::TextChanged);
             }
@@ -324,10 +393,12 @@ impl Component for Composer {
         sender: ComponentSender<Self>,
         root: &Self::Root,
     ) {
-        // Fires for every keystroke: nothing to re-render.
+        // Fires for every keystroke: only the switch between microphone and Send re-renders.
         if let ComposerMsg::TextChanged = msg {
             self.notify_typing();
-            return;
+            if self.mic == self.is_mic() {
+                return;
+            }
         }
 
         match msg {
@@ -373,10 +444,27 @@ impl Component for Composer {
                 });
             }
             ComposerMsg::SendFile(attachment) => self.send_file(attachment, &sender),
+            ComposerMsg::SendButton => {
+                if self.recorder.is_some() {
+                    self.stop_recording(&sender);
+                } else if self.text.is_empty() {
+                    self.start_recording(&sender);
+                    widgets.send_button.grab_focus();
+                } else {
+                    self.send(&sender);
+                }
+            }
+            ComposerMsg::CancelRecording => self.discard_recording(),
+            ComposerMsg::Voice(event) => self.voice(event, &sender),
             ComposerMsg::Join => self.join(&sender),
         }
 
+        self.mic = self.is_mic();
+        self.is_recording.set(self.recorder.is_some());
         self.update_view(widgets, sender);
+        widgets
+            .send_button
+            .update_property(&[gtk::accessible::Property::Label(send_label(self.mic))]);
     }
 
     fn update_cmd(&mut self, cmd: ComposerCmd, sender: ComponentSender<Self>, _root: &Self::Root) {
@@ -436,6 +524,7 @@ impl Composer {
     }
 
     fn close(&mut self) {
+        self.discard_recording();
         let Some(chat_id) = self.chat_id.take() else {
             return;
         };
@@ -650,6 +739,83 @@ impl Composer {
             functions::send_message(chat_id, None, reply, None, content, id)
                 .await
                 .map(drop)
+        });
+    }
+
+    fn is_mic(&self) -> bool {
+        self.recorder.is_none() && self.text.is_empty()
+    }
+
+    fn start_recording(&mut self, sender: &ComponentSender<Self>) {
+        let input = sender.input_sender().clone();
+        match Recorder::start(move |event| input.emit(ComposerMsg::Voice(event))) {
+            Ok(recorder) => {
+                self.recorder = Some(recorder);
+                self.level = 0;
+                self.elapsed = Duration::ZERO;
+            }
+            Err(error) => {
+                let _ = sender.output(ComposerOutput::Toast(error));
+            }
+        }
+    }
+
+    /// The file is finished (Done) only after the end of stream reaches the bus.
+    fn stop_recording(&mut self, sender: &ComponentSender<Self>) {
+        let stopped = self.recorder.as_ref().is_some_and(Recorder::stop);
+        if !stopped {
+            self.discard_recording();
+            let _ = sender.output(ComposerOutput::Toast("Could not stop recording".into()));
+        }
+    }
+
+    fn discard_recording(&mut self) {
+        if let Some(recorder) = self.recorder.take() {
+            recorder.cancel();
+        }
+    }
+
+    fn voice(&mut self, event: recorder::Event, sender: &ComponentSender<Self>) {
+        if self.recorder.is_none() {
+            return;
+        }
+
+        match event {
+            recorder::Event::Level { level, elapsed } => {
+                self.level = level;
+                self.elapsed = elapsed;
+            }
+            recorder::Event::Done(clip) => {
+                self.recorder = None;
+                self.send_voice(clip, sender);
+            }
+            recorder::Event::Failed(error) => {
+                self.discard_recording();
+                let _ = sender.output(ComposerOutput::Toast(error));
+            }
+        }
+    }
+
+    fn send_voice(&mut self, clip: Clip, sender: &ComponentSender<Self>) {
+        let Some(chat_id) = self.chat_id else {
+            return;
+        };
+        let reply = self.state.reply_id().map(reply_to);
+
+        if reply.is_some() {
+            self.set_state(Event::Sent);
+        }
+        run(sender, async move {
+            functions::send_message(
+                chat_id,
+                None,
+                reply,
+                None,
+                voice_content(&clip),
+                tdlib::client_id(),
+            )
+            .await
+            .map(drop)
         });
     }
 

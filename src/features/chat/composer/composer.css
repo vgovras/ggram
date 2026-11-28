@@ -25,8 +25,3 @@ button.send-button {
   background-color: var(--accent-bg-color);
   color: var(--accent-fg-color);
 }
-
-button.send-button:disabled {
-  background-color: transparent;
-  color: var(--accent-color);
-}
