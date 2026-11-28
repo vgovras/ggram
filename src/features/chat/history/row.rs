@@ -1,19 +1,18 @@
 //! One message in the history list: bubble, grouping, day separator and context menu.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use relm4::adw::prelude::*;
-use relm4::gtk::{gdk, gio, glib};
+use relm4::gtk::{gio, glib};
 use relm4::typed_view::list::RelmListItem;
 use relm4::{adw, gtk};
 use tdlib_rs::enums::MessageContent;
 use tdlib_rs::types::{File, FormattedText};
 
 use super::menu::fill_message_menu;
-use crate::features::media::downloads::{self, Watch};
-use crate::features::media::{self, Media, MediaKind, MediaState};
-use crate::libs::format;
+use crate::features::media::content::MediaContent;
+use crate::features::media::{self, Media, MediaKind};
 use crate::libs::widgets::add_context_menu;
 use crate::modules::message_body;
 use crate::modules::{avatars, markup};
@@ -184,31 +183,9 @@ pub struct MessageRowWidgets {
     text_row: gtk::Box,
     text: gtk::Label,
     date: gtk::Label,
-    media: MediaWidgets,
+    media: MediaContent,
     /// Context menu items; refilled for each bound message.
     menu: gio::Menu,
-}
-
-/// The widgets of a message's media: a picture with overlays, or a card. Both are built
-/// once in `setup` and only shown or hidden in `bind`.
-#[derive(Clone)]
-struct MediaWidgets {
-    picture_box: gtk::Overlay,
-    picture: gtk::Picture,
-    button: gtk::Image,
-    chip: gtk::Label,
-    stamp: gtk::Label,
-    progress: gtk::ProgressBar,
-    card: gtk::Box,
-    card_button: gtk::Button,
-    card_title: gtk::Label,
-    card_detail: gtk::Label,
-    waveform: gtk::DrawingArea,
-    waveform_data: Rc<RefCell<Vec<u8>>>,
-    /// The message the recycled widgets show now; late results for other rows are dropped.
-    message_id: Rc<Cell<i64>>,
-    /// The row's interest in its media file; dropped when the row is unbound.
-    watch: Rc<RefCell<Vec<Watch>>>,
 }
 
 impl RelmListItem for MessageRow {
@@ -216,6 +193,8 @@ impl RelmListItem for MessageRow {
     type Widgets = MessageRowWidgets;
 
     fn setup(item: &gtk::ListItem) -> (gtk::Box, MessageRowWidgets) {
+        let media = MediaContent::new();
+        let (picture_box, card) = (&media.picture_box, &media.card);
         item.set_activatable(false);
         item.set_focusable(false);
 
@@ -273,97 +252,11 @@ impl RelmListItem for MessageRow {
                                 set_max_width_chars: 40,
                             },
 
-                            #[name = "picture_box"]
-                            gtk::Overlay {
-                                add_css_class: "media",
-                                set_visible: false,
-                                // Rounds the corners: GTK clips to the border radius.
-                                set_overflow: gtk::Overflow::Hidden,
+                            #[local_ref]
+                            picture_box -> gtk::Overlay {},
 
-                                #[name = "picture"]
-                                gtk::Picture {
-                                    set_can_shrink: true,
-                                    set_content_fit: gtk::ContentFit::Cover,
-                                },
-
-                                add_overlay: button = &gtk::Image {
-                                    add_css_class: "osd",
-                                    add_css_class: "media-button",
-                                    set_pixel_size: 24,
-                                    set_halign: gtk::Align::Center,
-                                    set_valign: gtk::Align::Center,
-                                    set_can_target: false,
-                                },
-
-                                add_overlay: chip = &gtk::Label {
-                                    add_css_class: "osd",
-                                    add_css_class: "media-chip",
-                                    set_halign: gtk::Align::Start,
-                                    set_valign: gtk::Align::Start,
-                                    set_can_target: false,
-                                },
-
-                                add_overlay: stamp = &gtk::Label {
-                                    add_css_class: "osd",
-                                    add_css_class: "media-chip",
-                                    add_css_class: "numeric",
-                                    set_halign: gtk::Align::End,
-                                    set_valign: gtk::Align::End,
-                                    set_can_target: false,
-                                },
-
-                                add_overlay: progress = &gtk::ProgressBar {
-                                    add_css_class: "osd",
-                                    set_valign: gtk::Align::End,
-                                    set_visible: false,
-                                    set_can_target: false,
-                                },
-                            },
-
-                            #[name = "card"]
-                            gtk::Box {
-                                set_spacing: 8,
-                                set_visible: false,
-
-                                #[name = "card_button"]
-                                gtk::Button {
-                                    add_css_class: "circular",
-                                    add_css_class: "suggested-action",
-                                    add_css_class: "card-button",
-                                    set_valign: gtk::Align::Center,
-                                },
-
-                                gtk::Box {
-                                    set_orientation: gtk::Orientation::Vertical,
-                                    set_valign: gtk::Align::Center,
-
-                                    #[name = "card_title"]
-                                    gtk::Label {
-                                        add_css_class: "heading",
-                                        set_xalign: 0.0,
-                                        set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                        set_single_line_mode: true,
-                                        set_max_width_chars: 28,
-                                    },
-
-                                    #[name = "waveform"]
-                                    gtk::DrawingArea {
-                                        set_content_width: WAVEFORM_WIDTH,
-                                        set_content_height: WAVEFORM_HEIGHT,
-                                        set_halign: gtk::Align::Start,
-                                        set_visible: false,
-                                    },
-
-                                    #[name = "card_detail"]
-                                    gtk::Label {
-                                        add_css_class: "caption",
-                                        add_css_class: "dim-label",
-                                        set_xalign: 0.0,
-                                        set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                        set_single_line_mode: true,
-                                    },
-                                },
-                            },
+                            #[local_ref]
+                            card -> gtk::Box {},
 
                             #[name = "text_row"]
                             gtk::Box {
@@ -395,24 +288,6 @@ impl RelmListItem for MessageRow {
 
         let menu = gio::Menu::new();
         add_context_menu(&bubble, &menu);
-        let media = MediaWidgets {
-            picture_box,
-            picture,
-            button,
-            chip,
-            stamp,
-            progress,
-            card,
-            card_button,
-            card_title,
-            card_detail,
-            waveform,
-            waveform_data: Rc::default(),
-            message_id: Rc::default(),
-            watch: Rc::default(),
-        };
-        connect_media(&media);
-
         (
             root,
             MessageRowWidgets {
@@ -486,234 +361,19 @@ impl RelmListItem for MessageRow {
         widgets.text.set_visible(!self.plain.is_empty());
         widgets.date.set_label(&self.date_label());
         // A picture without a caption carries the time on a chip over its corner.
-        let has_stamp = self.bind_media(&widgets.media);
+        let has_stamp = widgets.media.bind(
+            self.id,
+            self.media.as_ref(),
+            self.plain.is_empty(),
+            &self.date_label(),
+        );
         widgets.text_row.set_visible(!has_stamp);
         fill_message_menu(&widgets.menu, self);
     }
 
     fn unbind(&mut self, widgets: &mut MessageRowWidgets, _root: &mut gtk::Box) {
-        widgets.media.message_id.set(0);
-        widgets.media.watch.borrow_mut().clear();
+        widgets.media.unbind();
     }
-}
-
-impl MessageRow {
-    /// Shows the row's media, or hides the media widgets. Returns whether the time is on
-    /// a chip over the picture instead of in the text row.
-    fn bind_media(&self, widgets: &MediaWidgets) -> bool {
-        widgets.message_id.set(self.id);
-        widgets.watch.borrow_mut().clear();
-        widgets.picture_box.set_visible(false);
-        widgets.card.set_visible(false);
-        let Some(media) = &self.media else {
-            return false;
-        };
-
-        let has_stamp = media.kind.is_visual() && self.plain.is_empty();
-        if media.kind.is_visual() {
-            self.bind_picture(widgets, media);
-            widgets.stamp.set_label(&self.date_label());
-        } else {
-            widgets.card.set_visible(true);
-            widgets.card_title.set_label(&media.title);
-            let is_voice = media.kind == MediaKind::VoiceNote;
-            widgets.card_title.set_visible(!is_voice);
-            widgets.waveform.set_visible(is_voice);
-            widgets.waveform_data.replace(media.waveform.clone());
-            widgets.waveform.queue_draw();
-        }
-        widgets.stamp.set_visible(has_stamp);
-
-        refresh_media(widgets, media, &downloads::latest(&media.file));
-        let (view, shown) = (widgets.clone(), media.clone());
-        let watch = downloads::watch(&media.file, move |file| {
-            refresh_media(&view, &shown, file);
-        });
-        widgets.watch.borrow_mut().push(watch);
-
-        let file = downloads::latest(&media.file);
-        if media::auto_downloads(media) && media::media_state(&file) == MediaState::Download {
-            downloads::download(&media.file);
-        }
-        has_stamp
-    }
-
-    /// The picture's size is final here, before any download: the placeholder paintable
-    /// reports it, and textures are decoded to exactly it.
-    fn bind_picture(&self, widgets: &MediaWidgets, media: &Media) {
-        let size = media.size;
-        // The shown picture is another file than the one the viewer opens: interest in it
-        // too, so a row scrolled past cancels its pending download.
-        if let Some(image) = &media.image {
-            let watch = downloads::watch(image, |_| {});
-            widgets.watch.borrow_mut().push(watch);
-        }
-        widgets.picture_box.set_visible(true);
-        widgets.picture_box.set_size_request(-1, size.1);
-        widgets.picture_box.set_css_classes(match media.kind {
-            MediaKind::VideoNote => &["media", "circle"],
-            MediaKind::Sticker => &["media", "sticker"],
-            _ => &["media"],
-        });
-        widgets
-            .picture
-            .set_paintable(Some(&media::placeholder(size)));
-
-        let has_full = Rc::new(Cell::new(false));
-        let show = {
-            let (picture, current, has_full) = (
-                widgets.picture.clone(),
-                widgets.message_id.clone(),
-                has_full.clone(),
-            );
-            let id = self.id;
-            move |texture: &gdk::Texture, is_full: bool| {
-                if current.get() != id || (has_full.get() && !is_full) {
-                    return;
-                }
-                has_full.set(has_full.get() || is_full);
-                picture.set_paintable(Some(texture));
-            }
-        };
-
-        if let Some(image) = media.image.clone() {
-            let on_full = show.clone();
-            let cached = media::texture(&image, size, {
-                let image = image.clone();
-                move || {
-                    if let Some(texture) = media::texture(&image, size, || {}) {
-                        on_full(&texture, true);
-                    }
-                }
-            });
-            if let Some(texture) = cached {
-                show(&texture, true);
-                return;
-            }
-        }
-        if let Some(bytes) = &media.mini {
-            let on_mini = show.clone();
-            let cached = media::mini_texture(bytes, size, {
-                let bytes = bytes.clone();
-                move || {
-                    if let Some(texture) = media::mini_texture(&bytes, size, || {}) {
-                        on_mini(&texture, false);
-                    }
-                }
-            });
-            if let Some(texture) = cached {
-                show(&texture, false);
-            }
-        }
-    }
-}
-
-/// Narrow enough for a voice card to fit the chat pane at its smallest width.
-const WAVEFORM_WIDTH: i32 = 96;
-const WAVEFORM_HEIGHT: i32 = 24;
-
-/// The button, chip, progress bar and card text for the file's state.
-fn refresh_media(widgets: &MediaWidgets, media: &Media, file: &File) {
-    let state = media::media_state(file);
-    let is_active = state == MediaState::Active;
-    let is_playing = media::player::is_playing(file);
-    let total = format::format_file_size(file.size.max(file.expected_size));
-    let done = format::format_file_size(if file.remote.is_uploading_active {
-        file.remote.uploaded_size
-    } else {
-        file.local.downloaded_size
-    });
-    let transfer = format!("{done} / {total}");
-
-    if media.kind.is_visual() {
-        let icon = match (media.kind, state) {
-            (MediaKind::Photo | MediaKind::Sticker, _) => None,
-            (_, MediaState::Active) => Some("process-stop-symbolic"),
-            (_, MediaState::Download) => Some("folder-download-symbolic"),
-            (_, MediaState::Open) => Some("media-playback-start-symbolic"),
-        };
-        widgets.button.set_visible(icon.is_some());
-        widgets.button.set_icon_name(icon);
-
-        let chip = match media.kind {
-            _ if is_active => transfer,
-            MediaKind::Photo | MediaKind::Sticker => String::new(),
-            _ => format::format_duration(media.duration),
-        };
-        widgets.chip.set_visible(!chip.is_empty());
-        widgets.chip.set_label(&chip);
-        widgets.progress.set_visible(is_active);
-        widgets.progress.set_fraction(media::progress(file));
-        return;
-    }
-
-    let icon = match (media.kind, state) {
-        (_, MediaState::Active) => "process-stop-symbolic",
-        (_, MediaState::Download) => "folder-download-symbolic",
-        (MediaKind::Document, MediaState::Open) => "document-open-symbolic",
-        (_, MediaState::Open) if is_playing => "media-playback-pause-symbolic",
-        (_, MediaState::Open) => "media-playback-start-symbolic",
-    };
-    widgets.card_button.set_icon_name(icon);
-    widgets
-        .card_detail
-        .set_label(if is_active { &transfer } else { &media.detail });
-}
-
-/// Hooks the media widgets up: the waveform's drawing and the clicks.
-fn connect_media(widgets: &MediaWidgets) {
-    let data = widgets.waveform_data.clone();
-    widgets
-        .waveform
-        .set_draw_func(move |area, cr, width, height| {
-            draw_waveform(area, cr, width, height, &data.borrow());
-        });
-
-    // A click on the picture opens the viewer; the card's button downloads, plays or opens.
-    let click = gtk::GestureClick::builder()
-        .button(gdk::BUTTON_PRIMARY)
-        .build();
-    let id = widgets.message_id.clone();
-    click.connect_released(move |gesture, _, _, _| {
-        if let Some(widget) = gesture.widget() {
-            let _ = widget.activate_action("msg.open-media", Some(&id.get().to_variant()));
-        }
-    });
-    widgets.picture_box.add_controller(click);
-
-    let id = widgets.message_id.clone();
-    widgets.card_button.connect_clicked(move |button| {
-        let _ = button.activate_action("msg.media-action", Some(&id.get().to_variant()));
-    });
-}
-
-/// One bar per sample, 2 px wide with 1 px gaps, in the label's colour.
-fn draw_waveform(
-    area: &gtk::DrawingArea,
-    cr: &relm4::gtk::cairo::Context,
-    width: i32,
-    height: i32,
-    samples: &[u8],
-) {
-    if samples.is_empty() {
-        return;
-    }
-
-    let color = area.color();
-    cr.set_source_rgba(
-        f64::from(color.red()),
-        f64::from(color.green()),
-        f64::from(color.blue()),
-        f64::from(color.alpha()),
-    );
-    let bars = usize::try_from(width / 3).unwrap_or_default().max(1);
-    for bar in 0..bars {
-        let sample = samples[bar * samples.len() / bars];
-        let bar_height = (f64::from(sample) / 31.0 * f64::from(height)).max(2.0);
-        let x = bar as f64 * 3.0;
-        cr.rectangle(x, (f64::from(height) - bar_height) / 2.0, 2.0, bar_height);
-    }
-    let _ = cr.fill();
 }
 
 fn name_color(accent: i32) -> &'static str {
