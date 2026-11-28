@@ -559,6 +559,13 @@ impl MessageHistory {
         self.find_row(message_id)?.1.media
     }
 
+    fn present_viewer(&self, message_id: i64, media: &Media, root: &gtk::Overlay) {
+        let (Some(chat_id), Some((_, row))) = (self.chat_id, self.find_row(message_id)) else {
+            return;
+        };
+        viewer::present(root, chat_id, message_id, media, &row.plain);
+    }
+
     /// A click on a picture: photos and videos open in the viewer.
     fn open_media(&self, message_id: i64, root: &gtk::Overlay) {
         if self.selection.is_some() {
@@ -570,7 +577,7 @@ impl MessageHistory {
 
         match media.kind {
             MediaKind::Sticker => {}
-            kind if kind.is_visual() => viewer::present(root, &media),
+            kind if kind.is_visual() => self.present_viewer(message_id, &media, root),
             _ => self.media_action(message_id, root),
         }
     }
@@ -595,7 +602,7 @@ impl MessageHistory {
                         .iter()
                         .for_each(media::downloads::touch);
                 }
-                _ => viewer::present(root, &media),
+                _ => self.present_viewer(message_id, &media, root),
             },
         }
     }

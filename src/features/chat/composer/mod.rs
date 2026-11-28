@@ -1,4 +1,5 @@
 mod attach;
+mod attach_preview;
 mod drafts;
 mod join;
 mod state;
@@ -6,7 +7,6 @@ mod typing;
 
 use std::cell::Cell;
 use std::future::Future;
-use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use relm4::adw::prelude::*;
@@ -19,6 +19,7 @@ use tdlib_rs::types::{Error, FormattedText, InputMessageText, Message};
 use crate::libs::tdlib;
 use crate::modules::message_body;
 use crate::modules::store::SharedStore;
+use attach::Attachment;
 use drafts::{DraftChange, DraftState, draft_change, markdown_source, parse_markdown, reply_to};
 use state::{ComposeTarget, ComposerState, Event};
 use typing::Typing;
@@ -77,7 +78,7 @@ pub enum ComposerMsg {
     Send,
     Cancel,
     Attach,
-    SendFile(PathBuf),
+    SendFile(Attachment),
     Join,
 }
 
@@ -359,10 +360,15 @@ impl Component for Composer {
             ComposerMsg::Send => self.send(&sender),
             ComposerMsg::Cancel => self.cancel(),
             ComposerMsg::Attach => {
-                let sender = sender.clone();
-                attach::pick_file(root, move |path| sender.input(ComposerMsg::SendFile(path)));
+                let (parent, sender) = (root.clone(), sender.clone());
+                attach::pick_file(root, move |path| {
+                    let sender = sender.clone();
+                    attach_preview::present(&parent, path, move |attachment| {
+                        sender.input(ComposerMsg::SendFile(attachment));
+                    });
+                });
             }
-            ComposerMsg::SendFile(path) => self.send_file(&path, &sender),
+            ComposerMsg::SendFile(attachment) => self.send_file(attachment, &sender),
             ComposerMsg::Join => self.join(&sender),
         }
 
@@ -620,18 +626,24 @@ impl Composer {
         });
     }
 
-    fn send_file(&mut self, path: &Path, sender: &ComponentSender<Self>) {
+    fn send_file(&mut self, attachment: Attachment, sender: &ComponentSender<Self>) {
         let Some(chat_id) = self.chat_id else {
             return;
         };
         let reply = self.state.reply_id().map(reply_to);
-        let content = attach::file_content(path);
 
         if reply.is_some() {
             self.set_state(Event::Sent);
         }
         run(sender, async move {
-            functions::send_message(chat_id, None, reply, None, content, tdlib::client_id())
+            let id = tdlib::client_id();
+            let caption = if attachment.caption.is_empty() {
+                None
+            } else {
+                Some(parse_markdown(attachment.caption, id).await)
+            };
+            let content = attach::file_content(&attachment.path, caption, attachment.as_photo);
+            functions::send_message(chat_id, None, reply, None, content, id)
                 .await
                 .map(drop)
         });
