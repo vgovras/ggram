@@ -3,11 +3,12 @@ use std::rc::Rc;
 
 use relm4::adw::prelude::*;
 use relm4::{adw, gtk};
-use tdlib_rs::types::{Chat, File};
+use tdlib_rs::enums::UserStatus;
+use tdlib_rs::types::{Chat, File, User};
 
 use crate::modules::avatars;
-use crate::modules::identity::{Identity, Special};
-use crate::modules::store::Store;
+use crate::modules::identity::{Identity, Special, identity_of};
+use crate::modules::store::{Store, user_name, user_status};
 
 #[derive(Clone, Copy)]
 pub struct TileLayout {
@@ -38,6 +39,17 @@ impl ChatTileData {
             special: store.special(chat),
             identity: store.identity(chat, in_list),
             is_online: store.is_online(chat),
+        }
+    }
+
+    pub fn from_user(user: &User) -> Self {
+        Self {
+            title: user_name(user),
+            subtitle: user_status(user),
+            photo: user.profile_photo.as_ref().map(|photo| photo.small.clone()),
+            special: None,
+            identity: identity_of(user.verification_status.as_ref(), user.is_premium),
+            is_online: matches!(user.status, UserStatus::Online(_)),
         }
     }
 }

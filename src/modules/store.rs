@@ -491,7 +491,7 @@ pub fn user_name(user: &User) -> String {
         .to_owned()
 }
 
-fn user_status(user: &User) -> String {
+pub fn user_status(user: &User) -> String {
     let status = match &user.status {
         UserStatus::Online(_) => "online",
         UserStatus::Offline(s) => return format!("last seen {}", format_last_seen(s.was_online)),

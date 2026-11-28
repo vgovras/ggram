@@ -11,8 +11,8 @@ use tdlib_rs::types::{
 const SUPERGROUP_CHAT_ID_BASE: i64 = -1_000_000_000_000;
 
 #[cfg_attr(
-    not(feature = "bench"),
-    expect(dead_code, reason = "only the bench's synthetic data uses it")
+    not(any(feature = "bench", test)),
+    expect(dead_code, reason = "only the bench's synthetic data and tests use it")
 )]
 pub fn user(id: i64) -> User {
     User {

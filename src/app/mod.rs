@@ -13,12 +13,14 @@ use tdlib_rs::enums::{AuthorizationState, Update};
 use crate::bench;
 use crate::features::auth::{AuthMsg, AuthOutput, AuthPage};
 use crate::features::chat::{ChatPage, ChatPageMsg, ChatPageOutput};
+use crate::features::new_group::{NewGroup, NewGroupMsg, NewGroupOutput};
 use crate::features::sidebar::{SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
 use crate::libs::tdlib;
 use crate::libs::tdlib::{fire, run};
 use crate::modules::store::SharedStore;
 
-const SIDEBAR_WIDTH: f64 = 320.0;
+const SIDEBAR_WIDTH: f64 = 376.0;
+const COLLAPSED_SIDEBAR_MIN_WIDTH: f64 = 0.0;
 const COLLAPSED_SIDEBAR_MAX_WIDTH: f64 = 10_000.0;
 const QUIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 /// How long a deleted message can be brought back with Undo.
@@ -75,6 +77,12 @@ const ACTIONS: &[WindowAction] = &[
         msg: || AppMsg::SelectChat(SelectDirection::Previous),
     },
     WindowAction {
+        name: "new-group",
+        title: "New Group",
+        accels: &[],
+        msg: || AppMsg::NewGroup,
+    },
+    WindowAction {
         name: "close-chat",
         title: "Close Chat",
         accels: &["<Control>w"],
@@ -87,6 +95,7 @@ pub struct App {
     auth: Controller<AuthPage>,
     sidebar: Controller<Sidebar>,
     chat_page: Controller<ChatPage>,
+    new_group: Controller<NewGroup>,
     is_ready: bool,
     /// Quit requested: the next `Closed` ends the app instead of starting a new client.
     is_quitting: bool,
@@ -118,6 +127,7 @@ pub enum AppMsg {
     /// The open chat's draft is stored: TDLib can close.
     DraftSaved,
     ShowArchive(bool),
+    NewGroup,
     ShowShortcuts,
     ShowAbout,
     LogOut,
@@ -201,9 +211,17 @@ impl Component for App {
                     message_id,
                 },
                 SidebarOutput::Restore(chat_id) => AppMsg::RestoreChat(chat_id),
+                SidebarOutput::NewGroup => AppMsg::NewGroup,
                 SidebarOutput::Toast(text) => AppMsg::Toast(text),
             },
         );
+        let new_group =
+            NewGroup::builder()
+                .launch(store.clone())
+                .forward(sender.input_sender(), |output| match output {
+                    NewGroupOutput::Created(chat_id) => AppMsg::ShowChat(chat_id),
+                    NewGroupOutput::Toast(text) => AppMsg::Toast(text),
+                });
         let chat_page = ChatPage::builder().launch(store.clone()).forward(
             sender.input_sender(),
             |out| match out {
@@ -219,6 +237,7 @@ impl Component for App {
             auth,
             sidebar,
             chat_page,
+            new_group,
             // The benchmark has no login: its synthetic chats show at once.
             is_ready: bench::is_enabled(),
             is_quitting: false,
@@ -283,6 +302,7 @@ impl Component for App {
             }
             AppMsg::Collapsed(is_collapsed) => {
                 self.chat_page.emit(ChatPageMsg::SetCollapsed(is_collapsed));
+                self.sidebar.emit(SidebarMsg::Collapsed(is_collapsed));
             }
             AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
             AppMsg::Search => self.sidebar.emit(SidebarMsg::SetSearching(true)),
@@ -292,6 +312,10 @@ impl Component for App {
             }
             AppMsg::DraftSaved => close_client(),
             AppMsg::ShowArchive(is_shown) => self.sidebar.emit(SidebarMsg::ShowArchive(is_shown)),
+            AppMsg::NewGroup => {
+                self.new_group.emit(NewGroupMsg::Open);
+                self.new_group.widget().present(Some(root));
+            }
             AppMsg::ShowShortcuts => shortcuts_dialog().present(Some(root)),
             AppMsg::ShowAbout => about_dialog().present(Some(root)),
             AppMsg::LogOut => {
@@ -411,9 +435,14 @@ fn load_main_chat_list(sender: &ComponentSender<App>) {
 }
 
 fn add_breakpoint(window: &adw::ApplicationWindow, split_view: &adw::OverlaySplitView) {
-    let condition = adw::BreakpointCondition::parse("max-width: 600sp").expect("valid breakpoint");
+    let condition = adw::BreakpointCondition::parse("max-width: 680sp").expect("valid breakpoint");
     let breakpoint = adw::Breakpoint::new(condition);
     breakpoint.add_setter(split_view, "collapsed", Some(&true.to_value()));
+    breakpoint.add_setter(
+        split_view,
+        "min-sidebar-width",
+        Some(&COLLAPSED_SIDEBAR_MIN_WIDTH.to_value()),
+    );
     breakpoint.add_setter(
         split_view,
         "max-sidebar-width",

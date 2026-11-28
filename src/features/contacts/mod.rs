@@ -1,0 +1,241 @@
+pub mod load;
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use relm4::adw::prelude::*;
+use relm4::typed_view::list::{RelmListItem, TypedListView};
+use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
+use tdlib_rs::enums;
+use tdlib_rs::functions;
+
+use crate::libs::tdlib::{self, TdError, call};
+use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
+use crate::modules::store::SharedStore;
+use load::Fetched;
+
+pub struct ContactRow {
+    id: i64,
+    tile: ChatTileData,
+}
+
+impl RelmListItem for ContactRow {
+    type Root = gtk::Box;
+    type Widgets = ChatTile;
+
+    fn setup(_item: &gtk::ListItem) -> (gtk::Box, ChatTile) {
+        let tile = ChatTile::new(TileLayout {
+            avatar_size: 48,
+            row_spacing: 4,
+            has_subtitle: true,
+            is_heading: true,
+            has_online_dot: true,
+        });
+
+        (tile.root.clone(), tile)
+    }
+
+    fn bind(&mut self, tile: &mut ChatTile, _root: &mut gtk::Box) {
+        tile.bind(&self.tile);
+    }
+}
+
+pub struct Contacts {
+    store: SharedStore,
+    list: TypedListView<ContactRow, gtk::SingleSelection>,
+    /// Shared with the list's filter: the lowercase search text.
+    query: Rc<RefCell<String>>,
+    is_loaded: bool,
+    has_contacts: bool,
+}
+
+#[derive(Debug)]
+pub enum ContactsMsg {
+    Load,
+    Loaded(Result<Fetched, TdError>),
+    Search(String),
+    Activate(u32),
+    Activated(Result<i64, TdError>),
+    Clear,
+}
+
+#[derive(Debug)]
+pub enum ContactsOutput {
+    /// The private chat with a contact, created if needed.
+    Open(i64),
+    NewGroup,
+    Toast(String),
+}
+
+#[relm4::component(pub)]
+impl Component for Contacts {
+    type Init = SharedStore;
+    type Input = ContactsMsg;
+    type Output = ContactsOutput;
+    type CommandOutput = ();
+
+    view! {
+        adw::ToolbarView {
+            add_top_bar = &adw::HeaderBar {
+                #[wrap(Some)]
+                set_title_widget = &adw::WindowTitle::new("Contacts", "") {},
+
+                pack_end = &gtk::Button {
+                    set_label: "New Group",
+                    set_tooltip_text: Some("New Group"),
+                    update_property: &[gtk::accessible::Property::Label("New Group")],
+                    connect_clicked[sender] => move |_| {
+                        sender.output_sender().emit(ContactsOutput::NewGroup);
+                    },
+                },
+            },
+
+            #[name = "search"]
+            add_top_bar = &gtk::SearchEntry {
+                set_placeholder_text: Some("Search contacts"),
+                set_margin_start: 12,
+                set_margin_end: 12,
+                set_margin_bottom: 8,
+                connect_search_changed[sender] => move |entry| {
+                    sender.input(ContactsMsg::Search(entry.text().into()));
+                },
+            },
+
+            #[wrap(Some)]
+            set_content = &gtk::Overlay {
+                #[wrap(Some)]
+                set_child = &gtk::Stack {
+                    add_named[Some("list")] = &gtk::ScrolledWindow {
+                        set_hscrollbar_policy: gtk::PolicyType::Never,
+
+                        #[local_ref]
+                        list_view -> gtk::ListView {
+                            add_css_class: "navigation-sidebar",
+                            set_single_click_activate: true,
+                            connect_activate[sender] => move |_, position| {
+                                sender.input(ContactsMsg::Activate(position));
+                            },
+                        },
+                    },
+
+                    add_named[Some("empty")] = &adw::StatusPage {
+                        set_icon_name: Some("system-users-symbolic"),
+                        set_title: "No Contacts",
+                        set_description: Some("Contacts you add in Telegram appear here"),
+                    },
+
+                    #[watch]
+                    set_visible_child_name: if model.is_loaded && !model.has_contacts {
+                        "empty"
+                    } else {
+                        "list"
+                    },
+                },
+
+                add_overlay = &adw::Spinner {
+                    #[watch]
+                    set_visible: !model.is_loaded,
+                },
+            },
+        }
+    }
+
+    fn init(
+        store: SharedStore,
+        root: Self::Root,
+        sender: ComponentSender<Self>,
+    ) -> ComponentParts<Self> {
+        let query = Rc::new(RefCell::new(String::new()));
+        let filter_query = query.clone();
+        let mut list = TypedListView::<ContactRow, gtk::SingleSelection>::new();
+        list.add_filter(move |row| {
+            row.tile
+                .title
+                .to_lowercase()
+                .contains(filter_query.borrow().as_str())
+        });
+        list.selection_model.set_autoselect(false);
+
+        let model = Contacts {
+            store,
+            list,
+            query,
+            is_loaded: false,
+            has_contacts: false,
+        };
+        let list_view = &model.list.view;
+        let widgets = view_output!();
+
+        ComponentParts { model, widgets }
+    }
+
+    fn update_with_view(
+        &mut self,
+        widgets: &mut Self::Widgets,
+        msg: ContactsMsg,
+        sender: ComponentSender<Self>,
+        _root: &Self::Root,
+    ) {
+        match msg {
+            ContactsMsg::Load => {
+                let known: HashSet<i64> = self.store.borrow().users.keys().copied().collect();
+                relm4::spawn(async move {
+                    let fetched = load::fetch(known).await;
+                    sender.input(ContactsMsg::Loaded(fetched));
+                });
+            }
+            ContactsMsg::Loaded(Ok(fetched)) => {
+                let ids = load::cache(&self.store, fetched);
+                self.is_loaded = true;
+                self.has_contacts = !ids.is_empty();
+
+                self.list.clear();
+                let store = self.store.borrow();
+                self.list
+                    .extend_from_iter(ids.iter().filter_map(|id| store.users.get(id)).map(
+                        |user| ContactRow {
+                            id: user.id,
+                            tile: ChatTileData::from_user(user),
+                        },
+                    ));
+            }
+            ContactsMsg::Loaded(Err(error)) => {
+                self.is_loaded = true;
+                let _ = sender.output(ContactsOutput::Toast(error.to_string()));
+            }
+            ContactsMsg::Search(text) => {
+                *self.query.borrow_mut() = text.trim().to_lowercase();
+                self.list.notify_filter_changed(0);
+            }
+            ContactsMsg::Activate(position) => {
+                let Some(user_id) = self.list.get_visible(position).map(|item| item.borrow().id)
+                else {
+                    return;
+                };
+                relm4::spawn(async move {
+                    let chat = call(functions::create_private_chat(
+                        user_id,
+                        false,
+                        tdlib::client_id(),
+                    ))
+                    .await
+                    .map(|enums::Chat::Chat(chat)| chat.id);
+                    sender.input(ContactsMsg::Activated(chat));
+                });
+            }
+            ContactsMsg::Activated(Ok(chat_id)) => {
+                let _ = sender.output(ContactsOutput::Open(chat_id));
+            }
+            ContactsMsg::Activated(Err(error)) => {
+                let _ = sender.output(ContactsOutput::Toast(error.to_string()));
+            }
+            ContactsMsg::Clear => {
+                self.list.clear();
+                self.is_loaded = false;
+                self.has_contacts = false;
+                widgets.search.set_text("");
+            }
+        }
+    }
+}
