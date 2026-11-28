@@ -7,19 +7,20 @@ use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, gdk_pixbuf, glib};
 use relm4::{adw, gtk};
 use tdlib_rs::enums::{
-    ChatList, MessageContent, MessageReplyTo, MessageSender, ReactionType, TextEntityType,
+    ChatList, MessageContent, MessageReplyTo, MessageSender, ReactionType, TextEntityType, Update,
     UserStatus,
 };
 use tdlib_rs::types::{
-    Chat, ChatPosition, FormattedText, Message, MessageInteractionInfo, MessageReaction,
-    MessageReactions, MessageReplyToMessage, MessageSenderUser, MessageText, ReactionTypeEmoji,
-    TextEntity, User,
+    Chat, ChatFolderInfo, ChatFolderName, ChatListFolder, ChatPosition, FormattedText, Message,
+    MessageInteractionInfo, MessageReaction, MessageReactions, MessageReplyToMessage,
+    MessageSenderUser, MessageText, ReactionTypeEmoji, TextEntity, UpdateChatFolders,
+    UpdateUnreadChatCount, User,
 };
 
 use super::fixtures;
 use super::synthetic::SyntheticHistory;
 use crate::app::AppMsg;
-use crate::modules::store::Store;
+use crate::modules::store::{self, Store};
 
 const CHAT_COUNT: i64 = 100;
 pub(super) const MESSAGE_COUNT: i64 = 200;
@@ -99,6 +100,8 @@ const PARAGRAPHS: [&str; 6] = [
     "И напоследок: не забудьте обновить зависимости и прогнать проверки перед слиянием. Спасибо всем за работу, вы лучшие! 💪🔥",
 ];
 const LINK: &str = "https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtklistbase.c";
+/// Synthetic chat folders; `folder_has_chat` decides which chats each one holds.
+const FOLDER_NAMES: [(i32, &str); 2] = [(1, "Personal"), (2, "Work")];
 
 pub(super) fn is_enabled() -> bool {
     static IS_ENABLED: OnceLock<bool> = OnceLock::new();
@@ -130,10 +133,67 @@ pub fn fill_store(store: &mut Store) -> Vec<i64> {
 
     let chats: Vec<Chat> = (1..=CHAT_COUNT).map(synthetic_chat).collect();
     let ids = chats.iter().map(|chat| chat.id).collect();
+    for list in synthetic_lists() {
+        store.apply(unread_count_update(&chats, list));
+    }
+    store.apply(Update::ChatFolders(UpdateChatFolders {
+        chat_folders: FOLDER_NAMES
+            .iter()
+            .map(|&(id, name)| ChatFolderInfo {
+                id,
+                name: ChatFolderName {
+                    text: plain_text(name),
+                    animate_custom_emoji: false,
+                },
+                ..Default::default()
+            })
+            .collect(),
+        main_chat_list_position: 0,
+        are_tags_enabled: false,
+    }));
     store
         .chats
         .extend(chats.into_iter().map(|chat| (chat.id, chat)));
     ids
+}
+
+fn synthetic_lists() -> Vec<ChatList> {
+    std::iter::once(ChatList::Main)
+        .chain(
+            FOLDER_NAMES
+                .iter()
+                .map(|&(id, _)| ChatList::Folder(ChatListFolder { chat_folder_id: id })),
+        )
+        .collect()
+}
+
+fn unread_count_update(chats: &[Chat], list: ChatList) -> Update {
+    let in_list = || {
+        chats
+            .iter()
+            .filter(|chat| store::list_order(chat, &list) != 0)
+    };
+    let unread_count = in_list().filter(|chat| chat.unread_count > 0).count() as i32;
+    let unread_unmuted_count = in_list()
+        .filter(|chat| chat.unread_count > 0 && !store::is_muted(chat))
+        .count() as i32;
+
+    Update::UnreadChatCount(UpdateUnreadChatCount {
+        total_count: in_list().count() as i32,
+        chat_list: list,
+        unread_count,
+        unread_unmuted_count,
+        marked_as_unread_count: 0,
+        marked_as_unread_unmuted_count: 0,
+    })
+}
+
+/// Folder 1 takes every other chat, folder 2 every third one.
+fn folder_has_chat(folder_id: i32, index: i64) -> bool {
+    match folder_id {
+        1 => index % 2 == 0,
+        _ => index % 3 == 0,
+    }
 }
 
 /// A `get_chat_history` page; see `SyntheticHistory::page`.
@@ -183,16 +243,25 @@ fn synthetic_chat(index: i64) -> Chat {
     }
 
     let unread_count = if index % 4 == 0 { index as i32 * 3 } else { 0 };
+    let order = last_message.as_ref().map_or(1, |m| i64::from(m.date));
+    let lists = std::iter::once(ChatList::Main).chain(
+        FOLDER_NAMES
+            .iter()
+            .filter(|&&(id, _)| folder_has_chat(id, index))
+            .map(|&(id, _)| ChatList::Folder(ChatListFolder { chat_folder_id: id })),
+    );
 
     Chat {
         title,
         accent_color_id: (index % 7) as i32,
-        positions: vec![ChatPosition {
-            list: ChatList::Main,
-            order: last_message.as_ref().map_or(1, |m| i64::from(m.date)),
-            is_pinned: false,
-            source: None,
-        }],
+        positions: lists
+            .map(|list| ChatPosition {
+                list,
+                order,
+                is_pinned: false,
+                source: None,
+            })
+            .collect(),
         last_read_outbox_message_id: last_message.as_ref().map_or(0, |m| m.id - 3),
         last_read_inbox_message_id: last_message
             .as_ref()
@@ -569,6 +638,8 @@ enum Action {
     Show(i64),
     Close,
     Scroll(Edge),
+    /// Clicks the folder tab at this index: 0 is "All Chats".
+    Folder(u32),
 }
 
 #[derive(Clone, Copy)]
@@ -650,6 +721,12 @@ fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
         let pairs = opened.iter().map(|&id| [Action::Show(id), Action::Close]);
         pairs.flatten().collect()
     };
+    // Tab 0 is "All Chats", then the folders in order.
+    let switch_folders = || -> Vec<Action> {
+        (0..4)
+            .flat_map(|_| [Action::Folder(1), Action::Folder(0)])
+            .collect()
+    };
 
     // Scrolling to the top loads the next history page, until all of it is loaded.
     let mut open_group_chat = vec![Action::Resize(1500), Action::Show(group_chat)];
@@ -672,6 +749,7 @@ fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
     );
     add(None, vec![Action::Resize(1100)], true);
     add(Some("Switch chat, two panes"), show_all(), true);
+    add(Some("Switch folder"), switch_folders(), true);
 
     (scenarios, steps)
 }
@@ -780,8 +858,23 @@ impl Bench {
             Action::Show(chat_id) => self.input.emit(AppMsg::ShowChat(chat_id)),
             Action::Close => self.input.emit(AppMsg::CloseChat),
             Action::Scroll(edge) => self.scroll_messages(edge),
+            Action::Folder(index) => self.click_folder_tab(index),
         }
         glib::ControlFlow::Continue
+    }
+
+    fn click_folder_tab(&self, index: u32) {
+        let Some(tabs) = find_with_class::<gtk::Box>(self.window.upcast_ref(), "folder-tabs")
+        else {
+            return;
+        };
+        let tab = tabs
+            .observe_children()
+            .item(index)
+            .and_then(|tab| tab.downcast::<gtk::ToggleButton>().ok());
+        if let Some(tab) = tab {
+            tab.set_active(true);
+        }
     }
 
     fn scroll_messages(&self, edge: Edge) {
@@ -816,16 +909,20 @@ impl Bench {
 }
 
 fn find_message_list(widget: &gtk::Widget) -> Option<gtk::ListView> {
-    if let Some(list) = widget.downcast_ref::<gtk::ListView>()
-        && list.has_css_class("messages")
+    find_with_class(widget, "messages")
+}
+
+fn find_with_class<T: IsA<gtk::Widget>>(widget: &gtk::Widget, class: &str) -> Option<T> {
+    if let Some(found) = widget.downcast_ref::<T>()
+        && widget.has_css_class(class)
     {
-        return Some(list.clone());
+        return Some(found.clone());
     }
 
     let mut child = widget.first_child();
     while let Some(widget) = child {
-        if let Some(list) = find_message_list(&widget) {
-            return Some(list);
+        if let Some(found) = find_with_class(&widget, class) {
+            return Some(found);
         }
         child = widget.next_sibling();
     }

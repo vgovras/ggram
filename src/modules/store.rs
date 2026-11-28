@@ -10,7 +10,8 @@ use tdlib_rs::enums::{
     MessageSender, Update, UserStatus,
 };
 use tdlib_rs::types::{
-    BasicGroup, Chat, ChatPosition, DraftMessage, File, Message, Supergroup, UpdateChatAction, User,
+    BasicGroup, Chat, ChatFolderInfo, ChatPosition, DraftMessage, File, Message, Supergroup,
+    UpdateChatAction, User,
 };
 
 pub type SharedStore = Rc<RefCell<Store>>;
@@ -19,6 +20,11 @@ pub type SharedStore = Rc<RefCell<Store>>;
 pub struct Store {
     pub chats: HashMap<i64, Chat>,
     pub users: HashMap<i64, User>,
+    /// Chat folders in TDLib's order, and the position of the main list among them.
+    pub chat_folders: Vec<ChatFolderInfo>,
+    pub main_chat_list_position: i32,
+    /// Unread chats of each list, from `updateUnreadChatCount`.
+    unread_counts: Vec<(ChatList, i32)>,
     /// Who is typing (or recording, uploading…) in each chat. TDLib sends `Cancel` when it stops.
     actions: HashMap<i64, Vec<(MessageSender, ChatAction)>>,
     /// Groups as TDLib last sent them, by supergroup / basic group id.
@@ -156,8 +162,25 @@ impl Store {
                 self.users.get_mut(&u.user_id)?.status = u.status;
                 self.chats.contains_key(&u.user_id).then_some(u.user_id)
             }
+            Update::ChatFolders(u) => {
+                self.chat_folders = u.chat_folders;
+                self.main_chat_list_position = u.main_chat_list_position;
+                None
+            }
+            Update::UnreadChatCount(u) => {
+                self.unread_counts.retain(|(list, _)| *list != u.chat_list);
+                self.unread_counts.push((u.chat_list, u.unread_count));
+                None
+            }
             _ => None,
         }
+    }
+
+    pub fn unread_count(&self, list: &ChatList) -> i32 {
+        self.unread_counts
+            .iter()
+            .find(|(counted, _)| counted == list)
+            .map_or(0, |(_, count)| *count)
     }
 
     fn set_action(&mut self, update: UpdateChatAction) {
@@ -536,10 +559,12 @@ impl Store {
 mod store_tests {
     use tdlib_rs::enums::{ChatList, ChatMemberStatus, InputMessageContent, OptionValue, Update};
     use tdlib_rs::types::{
-        ChatMemberStatusCreator, ChatMemberStatusMember, ChatNotificationSettings, ChatPosition,
-        DraftMessage, FormattedText, InputMessageText, OptionValueInteger, UpdateChatDraftMessage,
-        UpdateChatIsMarkedAsUnread, UpdateChatNotificationSettings, UpdateChatPosition,
-        UpdateChatUnreadMentionCount, UpdateNewChat, UpdateOption, UpdateSupergroup,
+        ChatFolderInfo, ChatFolderName, ChatListFolder, ChatMemberStatusCreator,
+        ChatMemberStatusMember, ChatNotificationSettings, ChatPosition, DraftMessage,
+        FormattedText, InputMessageText, OptionValueInteger, UpdateChatDraftMessage,
+        UpdateChatFolders, UpdateChatIsMarkedAsUnread, UpdateChatNotificationSettings,
+        UpdateChatPosition, UpdateChatUnreadMentionCount, UpdateNewChat, UpdateOption,
+        UpdateSupergroup, UpdateUnreadChatCount,
     };
 
     use super::{Store, draft_text, is_muted, list_order};
@@ -744,5 +769,45 @@ mod store_tests {
         let chat = &store.chats[&5];
         assert_eq!(store.special(chat), Some(Special::SavedMessages));
         assert_eq!(store.display_title(chat), "Saved Messages");
+    }
+
+    #[test]
+    fn folders_and_unread_counts_are_kept_per_list() {
+        let mut store = Store::default();
+        let folder = ChatList::Folder(ChatListFolder { chat_folder_id: 1 });
+        let unread = |count| {
+            Update::UnreadChatCount(UpdateUnreadChatCount {
+                chat_list: folder.clone(),
+                total_count: 9,
+                unread_count: count,
+                unread_unmuted_count: count,
+                marked_as_unread_count: 0,
+                marked_as_unread_unmuted_count: 0,
+            })
+        };
+
+        let changed = store.apply(Update::ChatFolders(UpdateChatFolders {
+            chat_folders: vec![ChatFolderInfo {
+                id: 1,
+                name: ChatFolderName {
+                    text: FormattedText {
+                        text: "Work".into(),
+                        entities: Vec::new(),
+                    },
+                    animate_custom_emoji: false,
+                },
+                ..Default::default()
+            }],
+            main_chat_list_position: 1,
+            are_tags_enabled: false,
+        }));
+        store.apply(unread(4));
+        store.apply(unread(2));
+
+        assert_eq!(changed, None);
+        assert_eq!(store.chat_folders[0].name.text.text, "Work");
+        assert_eq!(store.main_chat_list_position, 1);
+        assert_eq!(store.unread_count(&folder), 2);
+        assert_eq!(store.unread_count(&ChatList::Main), 0);
     }
 }

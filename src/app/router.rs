@@ -28,6 +28,10 @@ impl App {
                 self.chat_page.emit(ChatPageMsg::Td(Box::new(update)));
             }
             Update::File(u) => media::downloads::file_updated(u.file),
+            Update::ChatFolders(_) | Update::UnreadChatCount(_) => {
+                self.store.borrow_mut().apply(update);
+                self.sidebar.emit(SidebarMsg::FoldersChanged);
+            }
             Update::MessageSendSucceeded(_)
             | Update::MessageSendFailed(_)
             | Update::MessageIsPinned(_)

@@ -23,7 +23,7 @@ Source: `telegram-gtk-design.zip` in the repo root, unpacked to `/tmp/ggram-desi
 | P6 | Multi-select with bulk forward / copy / delete — `features/chat/selection/` | M | done |
 | P7 | Attachment preview with compress toggle; media viewer "1 of N" + caption | M | done |
 | P8 | Global search filter tabs (Chats / Messages / Media / Links) via `searchMessages` filters | S | done |
-| P9 | Folder tabs (`updateChatFolders`, `ChatList::Folder`) — `features/sidebar/folders/`; bench folder switch | M | |
+| P9 | Folder tabs (`updateChatFolders`, `ChatList::Folder`) — `features/sidebar/folders/`; bench folder switch | M | done |
 | P10 | Rail (Chats / Contacts / Settings), Contacts screen (`getContacts`, `searchContacts`), New group dialog (`createNewBasicGroupChat`) | L | |
 | P11 | Settings: theme, accent override, notifications, privacy, sessions, folders, language — `features/settings/`, `modules/preferences.rs` | L | |
 | P12 | Wallpaper (gradient + our own pattern, pre-rendered texture) and translucent header | M | |

@@ -4,14 +4,10 @@ use tdlib_rs::enums::ChatList as TdChatList;
 use super::ChatList;
 
 impl ChatList {
-    /// Switches between the main list and the archive: the rows are rebuilt from the store
-    /// (once, at idle) and the archive's first page is requested.
-    pub(super) fn show_archive(&mut self, is_shown: bool, sender: &ComponentSender<Self>) {
-        *self.shown.borrow_mut() = if is_shown {
-            TdChatList::Archive
-        } else {
-            TdChatList::Main
-        };
+    /// Shows the main list, a folder or the archive: the rows are rebuilt from the store
+    /// (once, at idle) and the first page is requested for every list but the main one.
+    pub(super) fn show_list(&mut self, list: TdChatList, sender: &ComponentSender<Self>) {
+        *self.shown.borrow_mut() = list;
         self.list.clear();
         self.has_all_chats = false;
         self.is_loading_chats = false;
@@ -20,7 +16,7 @@ impl ChatList {
         for chat_id in chat_ids {
             self.mark_dirty(chat_id, sender);
         }
-        if is_shown {
+        if !matches!(self.shown_list(), TdChatList::Main) {
             self.request_chats(sender);
         }
     }

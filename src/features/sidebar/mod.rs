@@ -1,4 +1,5 @@
 mod chat_list;
+mod folders;
 mod global_search;
 mod row_actions;
 
@@ -12,6 +13,7 @@ use tdlib_rs::enums::ChatList as TdChatList;
 
 use crate::modules::store::SharedStore;
 use chat_list::{ChatList, ChatListMsg, ChatListOutput};
+use folders::{Folders, FoldersMsg, FoldersOutput};
 use global_search::{GlobalSearch, GlobalSearchMsg, GlobalSearchOutput};
 
 #[derive(Debug)]
@@ -22,16 +24,21 @@ pub enum SelectDirection {
 
 pub struct Sidebar {
     chat_list: Controller<ChatList>,
+    folders: Controller<Folders>,
     search: Controller<GlobalSearch>,
     query: String,
     is_searching: bool,
     connection: Option<&'static str>,
     is_archive_shown: bool,
+    /// The main list or the folder picked in the tabs; the archive shows instead while open.
+    list: TdChatList,
 }
 
 #[derive(Debug)]
 pub enum SidebarMsg {
     Changed(i64),
+    FoldersChanged,
+    SelectList(TdChatList),
     Restore(Option<i64>),
     Loaded,
     Show(i64),
@@ -130,7 +137,9 @@ impl SimpleComponent for Sidebar {
                 set_transition_type: gtk::StackTransitionType::None,
 
                 #[name = "chats_page"]
-                add_named[Some("chats")] = &gtk::Box {},
+                add_named[Some("chats")] = &gtk::Box {
+                    set_orientation: gtk::Orientation::Vertical,
+                },
 
                 #[name = "results_page"]
                 add_named[Some("results")] = &gtk::Box {},
@@ -154,6 +163,12 @@ impl SimpleComponent for Sidebar {
                     ChatListOutput::Restore(chat_id) => SidebarOutput::Restore(chat_id),
                     ChatListOutput::Toast(text) => SidebarOutput::Toast(text),
                 });
+        let folders =
+            Folders::builder()
+                .launch(store.clone())
+                .forward(sender.input_sender(), |output| match output {
+                    FoldersOutput::Select(list) => SidebarMsg::SelectList(list),
+                });
         let search =
             GlobalSearch::builder()
                 .launch(store)
@@ -171,14 +186,17 @@ impl SimpleComponent for Sidebar {
 
         let model = Sidebar {
             chat_list,
+            folders,
             search,
             query: String::new(),
             is_searching: false,
             connection: None,
             is_archive_shown: false,
+            list: TdChatList::Main,
         };
         let search_sender = model.search.sender().clone();
         let widgets = view_output!();
+        widgets.chats_page.append(model.folders.widget());
         widgets.chats_page.append(model.chat_list.widget());
         widgets.results_page.append(model.search.widget());
 
@@ -208,6 +226,13 @@ impl SimpleComponent for Sidebar {
     fn update(&mut self, msg: SidebarMsg, sender: ComponentSender<Self>) {
         match msg {
             SidebarMsg::Changed(chat_id) => self.chat_list.emit(ChatListMsg::Changed(chat_id)),
+            SidebarMsg::FoldersChanged => self.folders.emit(FoldersMsg::Refresh),
+            SidebarMsg::SelectList(list) => {
+                if self.list != list {
+                    self.list = list;
+                    self.show_list();
+                }
+            }
             SidebarMsg::Restore(chat_id) => self.chat_list.emit(ChatListMsg::Restore(chat_id)),
             SidebarMsg::Loaded => self.chat_list.emit(ChatListMsg::Loaded),
             SidebarMsg::Show(chat_id) => self.chat_list.emit(ChatListMsg::Show(chat_id)),
@@ -215,13 +240,15 @@ impl SimpleComponent for Sidebar {
             SidebarMsg::Select(direction) => self.chat_list.emit(ChatListMsg::Select(direction)),
             SidebarMsg::ShowArchive(is_shown) => {
                 self.is_archive_shown = is_shown;
-                self.chat_list.emit(ChatListMsg::ShowArchive(is_shown));
-                self.search
-                    .emit(GlobalSearchMsg::ShowList(shown_list(is_shown)));
+                self.folders.emit(FoldersMsg::ArchiveShown(is_shown));
+                self.show_list();
             }
             SidebarMsg::Clear => {
                 self.query.clear();
                 self.is_archive_shown = false;
+                self.list = TdChatList::Main;
+                self.folders.emit(FoldersMsg::ArchiveShown(false));
+                self.folders.emit(FoldersMsg::Clear);
                 self.chat_list.emit(ChatListMsg::Clear);
                 self.search.emit(GlobalSearchMsg::Clear);
                 self.search
@@ -250,11 +277,21 @@ impl SimpleComponent for Sidebar {
     }
 }
 
-fn shown_list(is_archive_shown: bool) -> TdChatList {
-    if is_archive_shown {
-        TdChatList::Archive
-    } else {
-        TdChatList::Main
+impl Sidebar {
+    /// The list the rows and the global search show: the archive while it's open, else the
+    /// main list or the picked folder.
+    fn shown_list(&self) -> TdChatList {
+        if self.is_archive_shown {
+            TdChatList::Archive
+        } else {
+            self.list.clone()
+        }
+    }
+
+    fn show_list(&self) {
+        let list = self.shown_list();
+        self.chat_list.emit(ChatListMsg::ShowList(list.clone()));
+        self.search.emit(GlobalSearchMsg::ShowList(list));
     }
 }
 

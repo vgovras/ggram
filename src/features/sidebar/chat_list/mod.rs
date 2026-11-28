@@ -1,4 +1,4 @@
-mod archive;
+mod lists;
 mod row;
 
 use std::cell::RefCell;
@@ -63,7 +63,7 @@ pub enum ChatListMsg {
     Select(SelectDirection),
     /// Open a chat found by search; it may not be in the list.
     OpenChat(i64),
-    ShowArchive(bool),
+    ShowList(TdChatList),
     Failed(String),
 }
 
@@ -217,7 +217,7 @@ impl SimpleComponent for ChatList {
                 self.open_chat_id = Some(chat_id);
                 let _ = sender.output(ChatListOutput::Open(chat_id));
             }
-            ChatListMsg::ShowArchive(is_shown) => self.show_archive(is_shown, &sender),
+            ChatListMsg::ShowList(list) => self.show_list(list, &sender),
             ChatListMsg::Failed(error) => {
                 let _ = sender.output(ChatListOutput::Toast(error));
             }

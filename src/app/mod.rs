@@ -324,6 +324,7 @@ impl App {
         for &chat_id in &chat_ids {
             self.sidebar.emit(SidebarMsg::Changed(chat_id));
         }
+        self.sidebar.emit(SidebarMsg::FoldersChanged);
         bench::start(window, sender.input_sender(), &chat_ids);
     }
 

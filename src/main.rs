@@ -14,6 +14,8 @@ const STYLES: &str = concat!(
     "\n",
     include_str!("features/sidebar/chat_list/chat_list.css"),
     "\n",
+    include_str!("features/sidebar/folders/folders.css"),
+    "\n",
     include_str!("features/chat/header.css"),
     "\n",
     include_str!("features/chat/history/history.css"),
