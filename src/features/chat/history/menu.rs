@@ -1,7 +1,7 @@
 use relm4::gtk::gio;
 
+use super::HistoryMsg;
 use super::row::MessageRow;
-use crate::features::chat::ChatPageMsg;
 use crate::features::chat::pinned;
 use crate::features::forward;
 use crate::libs::widgets::{IdAction, MenuEntry, fill_menu};
@@ -48,41 +48,41 @@ fn delete(row: &MessageRow) -> Option<MenuEntry> {
     item("Delete", "msg.delete", row)
 }
 
-pub(in crate::features::chat) const MESSAGE_ACTIONS: &[IdAction<ChatPageMsg>] = &[
+pub(super) const MESSAGE_ACTIONS: &[IdAction<HistoryMsg>] = &[
     IdAction {
         name: "reply",
-        msg: ChatPageMsg::Reply,
+        msg: HistoryMsg::Reply,
     },
     IdAction {
         name: "open-media",
-        msg: ChatPageMsg::OpenMedia,
+        msg: HistoryMsg::OpenMedia,
     },
     IdAction {
         name: "media-action",
-        msg: ChatPageMsg::MediaAction,
+        msg: HistoryMsg::MediaAction,
     },
     IdAction {
         name: "forward",
-        msg: ChatPageMsg::Forward,
+        msg: HistoryMsg::Forward,
     },
     IdAction {
         name: "pin",
-        msg: ChatPageMsg::Pin,
+        msg: HistoryMsg::Pin,
     },
     IdAction {
         name: "unpin",
-        msg: ChatPageMsg::Unpin,
+        msg: HistoryMsg::Unpin,
     },
     IdAction {
         name: "edit",
-        msg: ChatPageMsg::Edit,
+        msg: HistoryMsg::Edit,
     },
     IdAction {
         name: "copy",
-        msg: ChatPageMsg::Copy,
+        msg: HistoryMsg::Copy,
     },
     IdAction {
         name: "delete",
-        msg: ChatPageMsg::Delete,
+        msg: HistoryMsg::Delete,
     },
 ];

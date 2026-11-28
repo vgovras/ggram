@@ -1,16 +1,12 @@
 use super::source::{HistorySource, request_history};
-use crate::features::chat::*;
+use super::*;
 
-pub(in crate::features::chat) const PAGE_SIZE: i32 = 50;
+pub(super) const PAGE_SIZE: i32 = 50;
 /// Keep loading history until the viewport has at least this many messages.
-pub(in crate::features::chat) const MIN_LOADED: u32 = 30;
+pub(super) const MIN_LOADED: u32 = 30;
 
-impl ChatPage {
-    pub(in crate::features::chat) fn open_history(
-        &mut self,
-        chat_id: i64,
-        sender: &ComponentSender<Self>,
-    ) {
+impl MessageHistory {
+    pub(super) fn open_history(&mut self, chat_id: i64, sender: &ComponentSender<Self>) {
         let (unread_count, last_read_id) = self
             .store
             .borrow()
@@ -34,7 +30,7 @@ impl ChatPage {
         self.request_local_page(chat_id, 0, sender);
     }
 
-    pub(in crate::features::chat) fn begin_loading(&mut self, sender: &ComponentSender<Self>) {
+    pub(super) fn begin_loading(&mut self, sender: &ComponentSender<Self>) {
         self.is_loading = true;
         if !self.messages.is_empty() {
             return;
@@ -42,11 +38,11 @@ impl ChatPage {
 
         let (generation, sender) = (self.generation, sender.clone());
         glib::timeout_add_local_once(SPINNER_DELAY, move || {
-            sender.input(ChatPageMsg::SpinnerDue(generation));
+            sender.input(HistoryMsg::SpinnerDue(generation));
         });
     }
 
-    pub(in crate::features::chat) fn request_local_page(
+    pub(super) fn request_local_page(
         &self,
         chat_id: i64,
         from_message_id: i64,
@@ -59,7 +55,7 @@ impl ChatPage {
             from_message_id,
             0,
             true,
-            move |chat_id, messages| ChatPageCmd::LocalHistory {
+            move |chat_id, messages| HistoryCmd::LocalHistory {
                 chat_id,
                 generation,
                 messages,
@@ -67,14 +63,10 @@ impl ChatPage {
         );
     }
 
-    pub(in crate::features::chat) fn request_sync_page(
-        &self,
-        chat_id: i64,
-        sender: &ComponentSender<Self>,
-    ) {
+    pub(super) fn request_sync_page(&self, chat_id: i64, sender: &ComponentSender<Self>) {
         let generation = self.generation;
         request_history(sender, chat_id, 0, 0, false, move |chat_id, messages| {
-            ChatPageCmd::SyncHistory {
+            HistoryCmd::SyncHistory {
                 chat_id,
                 generation,
                 messages,
@@ -82,7 +74,7 @@ impl ChatPage {
         });
     }
 
-    pub(in crate::features::chat) fn show_local_history(
+    pub(super) fn show_local_history(
         &mut self,
         chat_id: i64,
         generation: u64,
@@ -117,7 +109,7 @@ impl ChatPage {
         }
     }
 
-    pub(in crate::features::chat) fn merge_history(
+    pub(super) fn merge_history(
         &mut self,
         chat_id: i64,
         generation: u64,
@@ -141,11 +133,7 @@ impl ChatPage {
     }
 
     /// Returns whether newer messages were added.
-    pub(in crate::features::chat) fn merge_page(
-        &mut self,
-        page: &[Message],
-        sender: &ComponentSender<Self>,
-    ) -> bool {
+    pub(super) fn merge_page(&mut self, page: &[Message], sender: &ComponentSender<Self>) -> bool {
         let loaded = self.message_ids();
         let page_ids: Vec<i64> = page.iter().map(|message| message.id).collect();
         let missing = split_missing(&loaded, &page_ids);
@@ -174,7 +162,7 @@ impl ChatPage {
     }
 
     /// The database page may lack the target itself: then the view scrolls once it arrives.
-    pub(in crate::features::chat) fn merge_around(
+    pub(super) fn merge_around(
         &mut self,
         chat_id: i64,
         generation: u64,
@@ -193,28 +181,13 @@ impl ChatPage {
         }
     }
 
-    pub(in crate::features::chat) fn message_ids(&self) -> Vec<i64> {
+    pub(super) fn message_ids(&self) -> Vec<i64> {
         (0..self.messages.len())
             .filter_map(|position| self.messages.get(position).map(|item| item.borrow().id))
             .collect()
     }
 
-    pub(in crate::features::chat) fn close(&mut self) {
-        let Some(chat_id) = self.chat_id.take() else {
-            return;
-        };
-
-        self.composer.emit(ComposerMsg::Close);
-        relm4::spawn(async move {
-            let _ = functions::close_chat(chat_id, tdlib::client_id()).await;
-        });
-        self.pinned.emit(PinnedMsg::Close);
-        self.end_search();
-        self.reset_history();
-        self.header.emit(HeaderMsg::Close);
-    }
-
-    pub(in crate::features::chat) fn reset_history(&mut self) {
+    pub(super) fn reset_history(&mut self) {
         self.messages.clear();
         self.generation += 1;
         self.shows_spinner = false;
@@ -230,7 +203,7 @@ impl ChatPage {
 
     /// Turns ✓ into ✓✓ for outgoing messages up to the last one the peer read.
     /// Walks from the newest message and stops at the first one already marked read.
-    pub(in crate::features::chat) fn refresh_receipts(&mut self) {
+    pub(super) fn refresh_receipts(&mut self) {
         let last_read_id = self
             .chat_id
             .and_then(|id| {
@@ -264,7 +237,7 @@ impl ChatPage {
         }
     }
 
-    pub(in crate::features::chat) fn load_older(&mut self, sender: &ComponentSender<Self>) {
+    pub(super) fn load_older(&mut self, sender: &ComponentSender<Self>) {
         let Some(chat_id) = self.chat_id else {
             return;
         };
@@ -280,12 +253,12 @@ impl ChatPage {
             from_message_id,
             0,
             false,
-            |chat_id, messages| ChatPageCmd::History { chat_id, messages },
+            |chat_id, messages| HistoryCmd::History { chat_id, messages },
         );
     }
 
     /// After a jump: the next page below the newest loaded message.
-    pub(in crate::features::chat) fn load_newer(&mut self, sender: &ComponentSender<Self>) {
+    pub(super) fn load_newer(&mut self, sender: &ComponentSender<Self>) {
         let Some(chat_id) = self.chat_id else {
             return;
         };
@@ -303,11 +276,11 @@ impl ChatPage {
             newest_id,
             1 - PAGE_SIZE,
             false,
-            |chat_id, messages| ChatPageCmd::Newer { chat_id, messages },
+            |chat_id, messages| HistoryCmd::Newer { chat_id, messages },
         );
     }
 
-    pub(in crate::features::chat) fn prepend_history(
+    pub(super) fn prepend_history(
         &mut self,
         chat_id: i64,
         messages: Vec<Message>,
@@ -331,7 +304,7 @@ impl ChatPage {
         }
     }
 
-    pub(in crate::features::chat) fn append_newer(
+    pub(super) fn append_newer(
         &mut self,
         chat_id: i64,
         messages: Vec<Message>,
@@ -356,7 +329,7 @@ impl ChatPage {
     }
 
     /// The page around a search hit replaces the history; the hit scrolls into view.
-    pub(in crate::features::chat) fn show_around(
+    pub(super) fn show_around(
         &mut self,
         chat_id: i64,
         generation: u64,
@@ -371,7 +344,7 @@ impl ChatPage {
         self.show_around_page(target_id, &messages, sender);
     }
 
-    pub(in crate::features::chat) fn show_local_around(
+    pub(super) fn show_local_around(
         &mut self,
         chat_id: i64,
         generation: u64,
@@ -393,7 +366,7 @@ impl ChatPage {
         self.request_around(chat_id, target_id, AroundKind::Sync, sender);
     }
 
-    pub(in crate::features::chat) fn show_around_page(
+    pub(super) fn show_around_page(
         &mut self,
         target_id: i64,
         messages: &[Message],
@@ -406,7 +379,7 @@ impl ChatPage {
         self.scroll_to_target(target_id);
     }
 
-    pub(in crate::features::chat) fn scroll_to_target(&mut self, target_id: i64) -> bool {
+    pub(super) fn scroll_to_target(&mut self, target_id: i64) -> bool {
         let Some(position) = self.messages.find(|row| row.id == target_id) else {
             return false;
         };
@@ -433,7 +406,7 @@ impl ChatPage {
     ///
     /// A page that opens below unread messages must not mark them read: the user has not
     /// scrolled to them.
-    pub(in crate::features::chat) fn insert_messages(
+    pub(super) fn insert_messages(
         &mut self,
         position: u32,
         messages: &[Message],
@@ -466,11 +439,7 @@ impl ChatPage {
     }
 
     /// Replaces the history with the page around `message_id`.
-    pub(in crate::features::chat) fn jump_to(
-        &mut self,
-        message_id: i64,
-        sender: &ComponentSender<Self>,
-    ) {
+    pub(super) fn jump_to(&mut self, message_id: i64, sender: &ComponentSender<Self>) {
         let Some(chat_id) = self.chat_id else {
             return;
         };
@@ -485,7 +454,7 @@ impl ChatPage {
         self.request_around(chat_id, message_id, kind, sender);
     }
 
-    pub(in crate::features::chat) fn request_around(
+    pub(super) fn request_around(
         &self,
         chat_id: i64,
         target_id: i64,
@@ -500,19 +469,19 @@ impl ChatPage {
             -PAGE_SIZE / 2,
             kind == AroundKind::Local,
             move |chat_id, messages| match kind {
-                AroundKind::Local => ChatPageCmd::LocalAround {
+                AroundKind::Local => HistoryCmd::LocalAround {
                     chat_id,
                     generation,
                     target_id,
                     messages,
                 },
-                AroundKind::Network => ChatPageCmd::Around {
+                AroundKind::Network => HistoryCmd::Around {
                     chat_id,
                     generation,
                     target_id,
                     messages,
                 },
-                AroundKind::Sync => ChatPageCmd::SyncAround {
+                AroundKind::Sync => HistoryCmd::SyncAround {
                     chat_id,
                     generation,
                     messages,
@@ -522,7 +491,7 @@ impl ChatPage {
     }
 
     /// The scroll-down button: after a jump it reloads the latest page.
-    pub(in crate::features::chat) fn jump_to_latest(&mut self, sender: &ComponentSender<Self>) {
+    pub(super) fn jump_to_latest(&mut self, sender: &ComponentSender<Self>) {
         if !self.has_newer {
             self.scroll_to_bottom();
             return;
@@ -534,7 +503,7 @@ impl ChatPage {
 
     /// Prefetches a screen ahead in both directions, tracks the jump button and the sticky
     /// day. Returns whether the visible state changed.
-    pub(in crate::features::chat) fn on_scroll(&mut self, sender: &ComponentSender<Self>) -> bool {
+    pub(super) fn on_scroll(&mut self, sender: &ComponentSender<Self>) -> bool {
         let Some(adjustment) = self.messages.view.vadjustment() else {
             return false;
         };
@@ -569,7 +538,7 @@ impl ChatPage {
         true
     }
 
-    pub(in crate::features::chat) fn mark_unread_loaded(&self) {
+    pub(super) fn mark_unread_loaded(&self) {
         let Some(chat_id) = self.chat_id else {
             return;
         };
@@ -591,7 +560,7 @@ impl ChatPage {
     }
 
     /// Day of the row under the top edge; rows store it as their widget name.
-    pub(in crate::features::chat) fn top_day(&self) -> String {
+    pub(super) fn top_day(&self) -> String {
         let view = &self.messages.view;
         let x = f64::from(view.width()) / 2.0;
 
@@ -601,14 +570,14 @@ impl ChatPage {
             .unwrap_or_default()
     }
 
-    pub(in crate::features::chat) fn is_at_bottom(&self) -> bool {
+    pub(super) fn is_at_bottom(&self) -> bool {
         let Some(adjustment) = self.messages.view.vadjustment() else {
             return true;
         };
         adjustment.value() + adjustment.page_size() >= adjustment.upper() - 48.0
     }
 
-    pub(in crate::features::chat) fn scroll_to_bottom(&self) {
+    pub(super) fn scroll_to_bottom(&self) {
         let count = self.messages.len();
         if count == 0 {
             return;
@@ -621,7 +590,7 @@ impl ChatPage {
 }
 
 /// Sets grouping flags inside a page, against its neighbours in the list.
-pub(in crate::features::chat) fn group_rows(
+pub(super) fn group_rows(
     rows: &mut [MessageRow],
     previous: Option<&MessageRow>,
     next: Option<&MessageRow>,
@@ -638,7 +607,7 @@ pub(in crate::features::chat) fn group_rows(
 /// Replaces `removed` rows at `position` with `rows` in one `items-changed`.
 /// `TypedListView` has no splice; unsorted and unfiltered, its selection model wraps the
 /// `gio::ListStore` of `BoxedAnyObject`s directly.
-pub(in crate::features::chat) fn splice_rows(
+pub(super) fn splice_rows(
     list: &TypedListView<MessageRow, gtk::NoSelection>,
     position: u32,
     removed: u32,
@@ -659,17 +628,14 @@ pub(in crate::features::chat) fn splice_rows(
 /// `get_chat_history` page from `from_message_id`; a negative `offset` reaches newer messages.
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(in crate::features::chat) enum AroundKind {
+pub(super) enum AroundKind {
     Local,
     Network,
     Sync,
 }
 
 /// Latest index first, so inserting one run doesn't shift the next. `loaded` is ascending.
-pub(in crate::features::chat) fn middle_runs(
-    loaded: &[i64],
-    middle: &[i64],
-) -> Vec<(usize, Vec<i64>)> {
+pub(super) fn middle_runs(loaded: &[i64], middle: &[i64]) -> Vec<(usize, Vec<i64>)> {
     let mut runs: Vec<(usize, Vec<i64>)> = Vec::new();
 
     for &id in middle {
@@ -684,15 +650,15 @@ pub(in crate::features::chat) fn middle_runs(
 }
 
 #[derive(Debug, Default, PartialEq)]
-pub(in crate::features::chat) struct Missing {
-    pub(in crate::features::chat) older: Vec<i64>,
+pub(super) struct Missing {
+    pub(super) older: Vec<i64>,
     /// Inside the loaded range (a gap in TDLib's database).
-    pub(in crate::features::chat) middle: Vec<i64>,
-    pub(in crate::features::chat) newer: Vec<i64>,
+    pub(super) middle: Vec<i64>,
+    pub(super) newer: Vec<i64>,
 }
 
 /// `loaded` is ascending.
-pub(in crate::features::chat) fn split_missing(loaded: &[i64], page: &[i64]) -> Missing {
+pub(super) fn split_missing(loaded: &[i64], page: &[i64]) -> Missing {
     let (first, last) = (loaded.first().copied(), loaded.last().copied());
     let mut missing = Missing::default();
 
@@ -709,7 +675,7 @@ pub(in crate::features::chat) fn split_missing(loaded: &[i64], page: &[i64]) -> 
     missing
 }
 
-pub(in crate::features::chat) fn mark_read(chat_id: i64, message_ids: Vec<i64>) {
+pub(super) fn mark_read(chat_id: i64, message_ids: Vec<i64>) {
     relm4::spawn(async move {
         let _ =
             functions::view_messages(chat_id, message_ids, None, true, tdlib::client_id()).await;
@@ -721,8 +687,7 @@ mod tests {
     use super::{Missing, middle_runs, split_missing};
 
     #[test]
-    pub(in crate::features::chat) fn network_page_adds_only_the_missing_messages_where_they_belong()
-    {
+    pub(super) fn network_page_adds_only_the_missing_messages_where_they_belong() {
         // The page is newest first, as TDLib returns it.
         let page = [9, 8, 7, 6, 5, 4, 3];
 
@@ -748,7 +713,7 @@ mod tests {
     }
 
     #[test]
-    pub(in crate::features::chat) fn missing_messages_inside_the_range_go_in_one_run_per_gap() {
+    pub(super) fn missing_messages_inside_the_range_go_in_one_run_per_gap() {
         let runs = middle_runs(&[1, 5, 9], &[8, 7, 3, 2]);
 
         assert_eq!(runs, vec![(2, vec![8, 7]), (1, vec![3, 2])]);

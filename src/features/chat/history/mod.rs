@@ -1,5 +1,540 @@
-pub mod live;
+use std::future::Future;
+use std::time::Duration;
+
+use relm4::adw::prelude::*;
+use relm4::gtk::{gio, glib};
+use relm4::typed_view::list::TypedListView;
+use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, adw, gtk};
+use tdlib_rs::enums::{self, MessageReplyTo, Messages, Update};
+use tdlib_rs::functions;
+use tdlib_rs::types::{FormattedText, Message};
+
+use crate::bench;
+use crate::features::forward;
+use crate::features::media::{self, Media, MediaKind, MediaState, viewer};
+use crate::libs::format;
+use crate::libs::tdlib;
+use crate::libs::widgets::{confirm, id_actions};
+use crate::modules::message_body;
+use crate::modules::store;
+use crate::modules::store::SharedStore;
+use menu::MESSAGE_ACTIONS;
+use row::{MessageRow, Reply};
+
+mod live;
 pub mod menu;
-pub mod paging;
+mod paging;
 pub mod row;
-pub mod source;
+mod source;
+
+/// A chat TDLib answers from its database at once never flashes the spinner.
+const SPINNER_DELAY: Duration = Duration::from_millis(300);
+
+pub struct MessageHistory {
+    store: SharedStore,
+    chat_id: Option<i64>,
+    messages: TypedListView<MessageRow, gtk::NoSelection>,
+    is_loading: bool,
+    shows_spinner: bool,
+    generation: u64,
+    /// The unread count of a chat opened at its first unread message.
+    reveals_unread: Option<i32>,
+    pending_target: Option<i64>,
+    has_more: bool,
+    /// After jumping to an old message: newer messages exist below the loaded ones.
+    has_newer: bool,
+    is_at_bottom: bool,
+    /// Messages that arrived while scrolled up.
+    unseen_count: u32,
+    /// Day of the topmost visible message, pinned over the list while scrolled.
+    sticky_day: String,
+}
+
+#[derive(Debug)]
+pub enum HistoryMsg {
+    Open(i64),
+    Close,
+    Td(Box<Update>),
+    /// Read state of the open chat changed in the store.
+    ChatChanged,
+    JumpTo(i64),
+    Scrolled,
+    SpinnerDue(u64),
+    ScrollToBottom,
+    Reply(i64),
+    Edit(i64),
+    Forward(i64),
+    ForwardTo {
+        from_chat_id: i64,
+        message_id: i64,
+        to_chat_id: i64,
+    },
+    Pin(i64),
+    Unpin(i64),
+    /// A click on a message's picture: the viewer.
+    OpenMedia(i64),
+    /// A click on a card's button, or a video's: download, cancel, play or open.
+    MediaAction(i64),
+    Copy(i64),
+    Delete(i64),
+    ConfirmDelete(i64),
+}
+
+#[derive(Debug)]
+pub enum HistoryOutput {
+    Toast(String),
+    Reply {
+        message_id: i64,
+        author: String,
+        summary: String,
+    },
+    Edit {
+        message_id: i64,
+        plain: String,
+        formatted: FormattedText,
+    },
+    Pin(i64),
+    Unpin(i64),
+    PinChanged,
+    PinnedDeleted(Vec<i64>),
+}
+
+#[derive(Debug)]
+pub enum HistoryCmd {
+    /// An older page, newest first.
+    History {
+        chat_id: i64,
+        messages: Vec<Message>,
+    },
+    LocalHistory {
+        chat_id: i64,
+        generation: u64,
+        messages: Vec<Message>,
+    },
+    SyncHistory {
+        chat_id: i64,
+        generation: u64,
+        messages: Vec<Message>,
+    },
+    /// A newer page after a jump, newest first.
+    Newer {
+        chat_id: i64,
+        messages: Vec<Message>,
+    },
+    Around {
+        chat_id: i64,
+        generation: u64,
+        target_id: i64,
+        messages: Vec<Message>,
+    },
+    LocalAround {
+        chat_id: i64,
+        generation: u64,
+        target_id: i64,
+        messages: Vec<Message>,
+    },
+    SyncAround {
+        chat_id: i64,
+        generation: u64,
+        messages: Vec<Message>,
+    },
+    ReplyLoaded {
+        message_id: i64,
+        replied: Box<Message>,
+    },
+    /// A one-off result for a toast.
+    Notice(String),
+    Failed(String),
+    Done,
+}
+
+#[relm4::component(pub)]
+impl Component for MessageHistory {
+    type Init = SharedStore;
+    type Input = HistoryMsg;
+    type Output = HistoryOutput;
+    type CommandOutput = HistoryCmd;
+
+    view! {
+        gtk::Overlay {
+            add_css_class: "messages",
+
+
+        #[name = "scroller"]
+        gtk::ScrolledWindow {
+            set_hscrollbar_policy: gtk::PolicyType::Never,
+            set_vexpand: true,
+            set_margin_bottom: 12,
+
+            // Width limit around the whole list (not a Clamp per row): rows
+            // stay simple and wide windows resize without re-wrapping text.
+            adw::ClampScrollable {
+                set_maximum_size: 800,
+
+                #[local_ref]
+                message_list -> gtk::ListView {
+                    add_css_class: "messages",
+                },
+            },
+        },
+
+        add_overlay = &gtk::Label {
+            add_css_class: "day-separator",
+            add_css_class: "sticky-day",
+            set_halign: gtk::Align::Center,
+            set_valign: gtk::Align::Start,
+            set_margin_top: 8,
+            set_can_target: false,
+            #[watch]
+            set_label: &model.sticky_day,
+            #[watch]
+            set_visible: !model.sticky_day.is_empty(),
+        },
+
+        add_overlay = &adw::Spinner {
+            #[watch]
+            set_visible: model.shows_spinner && model.messages.is_empty(),
+        },
+
+        add_overlay = &gtk::Overlay {
+            set_halign: gtk::Align::End,
+            set_valign: gtk::Align::End,
+            set_margin_all: 16,
+            #[watch]
+            set_visible: !model.is_at_bottom || model.has_newer,
+
+            gtk::Button {
+                set_icon_name: "go-bottom-symbolic",
+                set_tooltip_text: Some("Scroll to Bottom"),
+                update_property: &[gtk::accessible::Property::Label("Scroll to Bottom")],
+                add_css_class: "circular",
+                add_css_class: "osd",
+                set_margin_top: 8,
+                connect_clicked => HistoryMsg::ScrollToBottom,
+            },
+
+            add_overlay = &gtk::Label {
+                add_css_class: "unread-badge",
+                add_css_class: "numeric",
+                set_halign: gtk::Align::Center,
+                set_valign: gtk::Align::Start,
+                set_can_target: false,
+                #[watch]
+                set_label: &model.unseen_count.to_string(),
+                #[watch]
+                set_visible: model.unseen_count > 0,
+            },
+        },
+        }
+    }
+
+    fn init(
+        store: SharedStore,
+        root: Self::Root,
+        sender: ComponentSender<Self>,
+    ) -> ComponentParts<Self> {
+        let model = MessageHistory {
+            store,
+            chat_id: None,
+            messages: TypedListView::new(),
+            is_loading: false,
+            shows_spinner: false,
+            generation: 0,
+            reveals_unread: None,
+            pending_target: None,
+            has_more: true,
+            has_newer: false,
+            is_at_bottom: true,
+            unseen_count: 0,
+            sticky_day: String::new(),
+        };
+        let message_list = &model.messages.view;
+        let widgets = view_output!();
+
+        let scroll_sender = sender.clone();
+        widgets
+            .scroller
+            .vadjustment()
+            .connect_value_changed(move |_| scroll_sender.input(HistoryMsg::Scrolled));
+        let emit = {
+            let sender = sender.clone();
+            move |msg| sender.input(msg)
+        };
+        root.insert_action_group("msg", Some(&id_actions(MESSAGE_ACTIONS, emit)));
+
+        ComponentParts { model, widgets }
+    }
+
+    fn update_with_view(
+        &mut self,
+        widgets: &mut Self::Widgets,
+        msg: HistoryMsg,
+        sender: ComponentSender<Self>,
+        root: &Self::Root,
+    ) {
+        // Fires for every scrolled pixel: re-render only when the view state changes.
+        if let HistoryMsg::Scrolled = msg {
+            if self.on_scroll(&sender) {
+                self.update_view(widgets, sender);
+            }
+            return;
+        }
+
+        match msg {
+            HistoryMsg::Open(chat_id) => self.open(chat_id, &sender),
+            HistoryMsg::Close => self.close(),
+            HistoryMsg::Td(update) => self.apply(*update, &sender),
+            HistoryMsg::ChatChanged => self.refresh_receipts(),
+            HistoryMsg::Scrolled => {}
+            HistoryMsg::SpinnerDue(generation) => {
+                self.shows_spinner =
+                    generation == self.generation && self.is_loading && self.messages.is_empty();
+            }
+            HistoryMsg::JumpTo(message_id) => self.jump_to(message_id, &sender),
+            HistoryMsg::ScrollToBottom => self.jump_to_latest(&sender),
+            HistoryMsg::Reply(message_id) => self.start_reply(message_id, &sender),
+            HistoryMsg::Edit(message_id) => self.start_edit(message_id, &sender),
+            HistoryMsg::Forward(message_id) => self.pick_forward_target(message_id, root, &sender),
+            HistoryMsg::ForwardTo {
+                from_chat_id,
+                message_id,
+                to_chat_id,
+            } => forward(from_chat_id, message_id, to_chat_id, &sender),
+            HistoryMsg::Pin(message_id) => {
+                let _ = sender.output(HistoryOutput::Pin(message_id));
+            }
+            HistoryMsg::Unpin(message_id) => {
+                let _ = sender.output(HistoryOutput::Unpin(message_id));
+            }
+            HistoryMsg::OpenMedia(message_id) => self.open_media(message_id, root),
+            HistoryMsg::MediaAction(message_id) => self.media_action(message_id, root),
+            HistoryMsg::Copy(message_id) => self.copy(message_id, root, &sender),
+            HistoryMsg::Delete(message_id) => {
+                let sender = sender.clone();
+                confirm(
+                    root,
+                    "Delete Message?",
+                    "The message will be deleted for everyone in this chat",
+                    "_Delete",
+                    move || sender.input(HistoryMsg::ConfirmDelete(message_id)),
+                );
+            }
+            HistoryMsg::ConfirmDelete(message_id) => self.delete(message_id, &sender),
+        }
+
+        self.update_view(widgets, sender);
+    }
+
+    fn update_cmd(&mut self, cmd: HistoryCmd, sender: ComponentSender<Self>, _root: &Self::Root) {
+        match cmd {
+            HistoryCmd::History { chat_id, messages } => {
+                self.prepend_history(chat_id, messages, &sender)
+            }
+            HistoryCmd::Newer { chat_id, messages } => {
+                self.append_newer(chat_id, messages, &sender)
+            }
+            HistoryCmd::LocalHistory {
+                chat_id,
+                generation,
+                messages,
+            } => self.show_local_history(chat_id, generation, messages, &sender),
+            HistoryCmd::SyncHistory {
+                chat_id,
+                generation,
+                messages,
+            } => self.merge_history(chat_id, generation, messages, &sender),
+            HistoryCmd::Around {
+                chat_id,
+                generation,
+                target_id,
+                messages,
+            } => self.show_around(chat_id, generation, target_id, messages, &sender),
+            HistoryCmd::LocalAround {
+                chat_id,
+                generation,
+                target_id,
+                messages,
+            } => self.show_local_around(chat_id, generation, target_id, messages, &sender),
+            HistoryCmd::SyncAround {
+                chat_id,
+                generation,
+                messages,
+            } => self.merge_around(chat_id, generation, messages, &sender),
+            HistoryCmd::ReplyLoaded {
+                message_id,
+                replied,
+            } => self.set_reply(message_id, &replied),
+            HistoryCmd::Notice(text) => {
+                let _ = sender.output(HistoryOutput::Toast(text));
+            }
+            HistoryCmd::Failed(error) => {
+                self.is_loading = false;
+                let _ = sender.output(HistoryOutput::Toast(error));
+            }
+            HistoryCmd::Done => {}
+        }
+    }
+}
+
+impl MessageHistory {
+    fn open(&mut self, chat_id: i64, sender: &ComponentSender<Self>) {
+        self.close();
+        self.chat_id = Some(chat_id);
+        self.generation += 1;
+        self.open_history(chat_id, sender);
+    }
+
+    fn close(&mut self) {
+        if self.chat_id.take().is_some() {
+            self.reset_history();
+        }
+    }
+
+    fn media_of(&self, message_id: i64) -> Option<Media> {
+        self.find_row(message_id)?.1.media
+    }
+
+    /// A click on a picture: photos and videos open in the viewer.
+    fn open_media(&self, message_id: i64, root: &gtk::Overlay) {
+        let Some(media) = self.media_of(message_id) else {
+            return;
+        };
+
+        match media.kind {
+            MediaKind::Sticker => {}
+            kind if kind.is_visual() => viewer::present(root, &media),
+            _ => self.media_action(message_id, root),
+        }
+    }
+
+    /// The media's button: download, cancel the transfer, or open the finished file.
+    fn media_action(&self, message_id: i64, root: &gtk::Overlay) {
+        let Some(media) = self.media_of(message_id) else {
+            return;
+        };
+
+        let file = media::downloads::latest(&media.file);
+        match media::media_state(&file) {
+            MediaState::Download => media::downloads::download(&media.file),
+            MediaState::Active => media::downloads::cancel(&media.file),
+            MediaState::Open => match media.kind {
+                MediaKind::Document => {
+                    let window = root.root().and_downcast::<gtk::Window>();
+                    media::playback::open_with_default_app(window.as_ref(), &file.local.path);
+                }
+                MediaKind::Audio | MediaKind::VoiceNote => {
+                    media::player::toggle_play(&file)
+                        .iter()
+                        .for_each(media::downloads::touch);
+                }
+                _ => viewer::present(root, &media),
+            },
+        }
+    }
+
+    fn start_reply(&self, message_id: i64, sender: &ComponentSender<Self>) {
+        let Some((_, row)) = self.find_row(message_id) else {
+            return;
+        };
+
+        let _ = sender.output(HistoryOutput::Reply {
+            message_id,
+            author: row.author,
+            summary: row.summary,
+        });
+    }
+
+    fn start_edit(&self, message_id: i64, sender: &ComponentSender<Self>) {
+        let Some((_, row)) = self.find_row(message_id) else {
+            return;
+        };
+        let Some(formatted) = row.formatted else {
+            return;
+        };
+
+        let _ = sender.output(HistoryOutput::Edit {
+            message_id,
+            plain: row.plain,
+            formatted,
+        });
+    }
+
+    fn pick_forward_target(
+        &self,
+        message_id: i64,
+        root: &gtk::Overlay,
+        sender: &ComponentSender<Self>,
+    ) {
+        let Some(from_chat_id) = self.chat_id else {
+            return;
+        };
+
+        let sender = sender.clone();
+        forward::present(root, &self.store.borrow(), move |to_chat_id| {
+            sender.input(HistoryMsg::ForwardTo {
+                from_chat_id,
+                message_id,
+                to_chat_id,
+            });
+        });
+    }
+
+    fn copy(&self, message_id: i64, root: &gtk::Overlay, sender: &ComponentSender<Self>) {
+        let Some((_, row)) = self.find_row(message_id) else {
+            return;
+        };
+
+        root.clipboard().set_text(&row.plain);
+        let _ = sender.output(HistoryOutput::Toast("Message copied".into()));
+    }
+
+    fn delete(&self, message_id: i64, sender: &ComponentSender<Self>) {
+        let Some(chat_id) = self.chat_id else {
+            return;
+        };
+
+        run(sender, async move {
+            functions::delete_messages(chat_id, vec![message_id], true, tdlib::client_id()).await
+        });
+    }
+}
+
+/// The bound row widget under `widget`: the child of the list item cell, a direct
+/// child of the list view.
+fn row_root(widget: &gtk::Widget, view: &gtk::ListView) -> Option<gtk::Widget> {
+    let mut cell = widget.clone();
+    loop {
+        let parent = cell.parent()?;
+        if parent == *view.upcast_ref::<gtk::Widget>() {
+            return cell.first_child();
+        }
+        cell = parent;
+    }
+}
+
+/// Fires a request whose only interesting result is an error.
+fn run<T: Send + 'static>(
+    sender: &ComponentSender<MessageHistory>,
+    request: impl Future<Output = Result<T, tdlib_rs::types::Error>> + Send + 'static,
+) {
+    sender.oneshot_command(async move {
+        match request.await {
+            Ok(_) => HistoryCmd::Done,
+            Err(error) => HistoryCmd::Failed(error.message),
+        }
+    });
+}
+
+fn forward(
+    from_chat_id: i64,
+    message_id: i64,
+    to_chat_id: i64,
+    sender: &ComponentSender<MessageHistory>,
+) {
+    sender.oneshot_command(async move {
+        match forward::request::forward_message(from_chat_id, message_id, to_chat_id).await {
+            Ok(()) => HistoryCmd::Notice("Message forwarded".into()),
+            Err(error) => HistoryCmd::Failed(error.to_string()),
+        }
+    });
+}

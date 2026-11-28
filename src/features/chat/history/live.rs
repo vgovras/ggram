@@ -1,12 +1,8 @@
 use super::paging::{mark_read, splice_rows};
-use crate::features::chat::*;
+use super::*;
 
-impl ChatPage {
-    pub(in crate::features::chat) fn apply(
-        &mut self,
-        update: Update,
-        sender: &ComponentSender<Self>,
-    ) {
+impl MessageHistory {
+    pub(super) fn apply(&mut self, update: Update, sender: &ComponentSender<Self>) {
         match update {
             Update::NewMessage(u) => self.append_message(&u.message, sender),
             Update::MessageSendSucceeded(u) => {
@@ -20,21 +16,17 @@ impl ChatPage {
             }
             Update::DeleteMessages(u) if u.is_permanent && self.chat_id == Some(u.chat_id) => {
                 u.message_ids.iter().for_each(|&id| self.remove_message(id));
-                self.pinned.emit(PinnedMsg::Deleted(u.message_ids));
+                let _ = sender.output(HistoryOutput::PinnedDeleted(u.message_ids));
             }
             Update::MessageIsPinned(u) if self.chat_id == Some(u.chat_id) => {
                 self.update_row(u.message_id, |row| row.is_pinned = u.is_pinned);
-                self.pinned.emit(PinnedMsg::PinChanged);
+                let _ = sender.output(HistoryOutput::PinChanged);
             }
             _ => {}
         }
     }
 
-    pub(in crate::features::chat) fn append_message(
-        &mut self,
-        message: &Message,
-        sender: &ComponentSender<Self>,
-    ) {
+    pub(super) fn append_message(&mut self, message: &Message, sender: &ComponentSender<Self>) {
         if self.chat_id != Some(message.chat_id) {
             return;
         }
@@ -60,7 +52,7 @@ impl ChatPage {
     }
 
     /// A sent message gets its server id; it keeps its place and grouping.
-    pub(in crate::features::chat) fn replace_message(
+    pub(super) fn replace_message(
         &mut self,
         old_id: i64,
         message: &Message,
@@ -82,7 +74,7 @@ impl ChatPage {
         );
     }
 
-    pub(in crate::features::chat) fn remove_message(&mut self, id: i64) {
+    pub(super) fn remove_message(&mut self, id: i64) {
         let Some(position) = self.messages.find(|row| row.id == id) else {
             return;
         };
@@ -94,7 +86,7 @@ impl ChatPage {
         self.regroup(position);
     }
 
-    pub(in crate::features::chat) fn set_reply(&mut self, message_id: i64, replied: &Message) {
+    pub(super) fn set_reply(&mut self, message_id: i64, replied: &Message) {
         let reply = Reply {
             author: self.store.borrow().message_author(replied),
             text: message_body::snippet(&message_body::message_text(&replied.content)),
@@ -103,7 +95,7 @@ impl ChatPage {
     }
 
     /// `pending` holds rows of a page that are built but not inserted yet.
-    pub(in crate::features::chat) fn build_row(
+    pub(super) fn build_row(
         &self,
         message: &Message,
         sender: &ComponentSender<Self>,
@@ -159,7 +151,7 @@ impl ChatPage {
     }
 
     /// The quoted message from the loaded rows, or a placeholder while TDLib fetches it.
-    pub(in crate::features::chat) fn find_reply(
+    pub(super) fn find_reply(
         &self,
         message: &Message,
         replied_id: i64,
@@ -181,11 +173,11 @@ impl ChatPage {
         let (chat_id, message_id) = (message.chat_id, message.id);
         sender.oneshot_command(async move {
             match functions::get_replied_message(chat_id, message_id, tdlib::client_id()).await {
-                Ok(enums::Message::Message(replied)) => ChatPageCmd::ReplyLoaded {
+                Ok(enums::Message::Message(replied)) => HistoryCmd::ReplyLoaded {
                     message_id,
                     replied: Box::new(replied),
                 },
-                Err(_) => ChatPageCmd::Done,
+                Err(_) => HistoryCmd::Done,
             }
         });
         Reply {
@@ -194,23 +186,23 @@ impl ChatPage {
         }
     }
 
-    pub(in crate::features::chat) fn row_at(&self, position: u32) -> Option<MessageRow> {
+    pub(super) fn row_at(&self, position: u32) -> Option<MessageRow> {
         self.messages
             .get(position)
             .map(|item| item.borrow().clone())
     }
 
-    pub(in crate::features::chat) fn find_row(&self, id: i64) -> Option<(u32, MessageRow)> {
+    pub(super) fn find_row(&self, id: i64) -> Option<(u32, MessageRow)> {
         let position = self.messages.find(|row| row.id == id)?;
         Some((position, self.row_at(position)?))
     }
 
-    pub(in crate::features::chat) fn newest_id(&self) -> Option<i64> {
+    pub(super) fn newest_id(&self) -> Option<i64> {
         let last = self.messages.len().checked_sub(1)?;
         self.row_at(last).map(|row| row.id)
     }
 
-    pub(in crate::features::chat) fn last_message_id(&self) -> i64 {
+    pub(super) fn last_message_id(&self) -> i64 {
         let store = self.store.borrow();
         self.chat_id
             .and_then(|id| store.chats.get(&id))
@@ -218,11 +210,7 @@ impl ChatPage {
             .map_or(0, |message| message.id)
     }
 
-    pub(in crate::features::chat) fn update_row(
-        &mut self,
-        id: i64,
-        change: impl FnOnce(&mut MessageRow),
-    ) {
+    pub(super) fn update_row(&mut self, id: i64, change: impl FnOnce(&mut MessageRow)) {
         let Some((position, mut row)) = self.find_row(id) else {
             return;
         };
@@ -232,12 +220,12 @@ impl ChatPage {
     }
 
     /// Rows are immutable once bound: remove and insert to show a change.
-    pub(in crate::features::chat) fn set_row(&mut self, position: u32, row: MessageRow) {
+    pub(super) fn set_row(&mut self, position: u32, row: MessageRow) {
         splice_rows(&self.messages, position, 1, vec![row]);
     }
 
     /// Recomputes the day separator and grouping flags from both neighbours.
-    pub(in crate::features::chat) fn regroup(&mut self, position: u32) {
+    pub(super) fn regroup(&mut self, position: u32) {
         let Some(mut row) = self.row_at(position) else {
             return;
         };
