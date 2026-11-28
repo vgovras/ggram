@@ -9,13 +9,15 @@ cargo build --release
 rm -rf "$APPDIR"
 mkdir -p dist
 
-# Pass 1: binary, desktop entry, icon, GTK 4 and its libraries.
+# Pass 1: binary, desktop entry, icon, GTK 4 and its libraries, GStreamer (GTK's media
+# backend: voice notes, videos) with the plugins installed in the container.
 DEPLOY_GTK_VERSION=4 linuxdeploy-x86_64.AppImage \
   --appdir "$APPDIR" \
   --executable /cargo-target/release/ggram \
   --desktop-file data/dev.ggram.Ggram.desktop \
   --icon-file data/dev.ggram.Ggram.svg \
-  --plugin gtk
+  --plugin gtk \
+  --plugin gstreamer
 
 # The GTK hook forces X11 and GTK_THEME=Adwaita: keep native Wayland and libadwaita's own styling.
 sed -i '/^export GDK_BACKEND=/d; /^export GTK_THEME=/d' "$HOOK"

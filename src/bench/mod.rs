@@ -10,19 +10,22 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use relm4::adw::prelude::*;
-use relm4::gtk::{gdk, glib};
+use relm4::gtk::{gdk, gdk_pixbuf, glib};
 use relm4::{adw, gtk};
 use tdlib_rs::enums::{
-    ChatAvailableReactions, ChatList, ChatType, MessageContent, MessageReplyTo, MessageSender,
-    TextEntityType, UserStatus, UserType,
+    ChatList, MessageContent, MessageReplyTo, MessageSender, TextEntityType, UserStatus,
 };
 use tdlib_rs::types::{
-    Chat, ChatPosition, ChatTypeBasicGroup, ChatTypePrivate, FormattedText, Message,
-    MessageReplyToMessage, MessageSenderUser, MessageText, TextEntity, User,
+    Chat, ChatPosition, FormattedText, Message, MessageReplyToMessage, MessageSenderUser,
+    MessageText, TextEntity, User,
 };
+
+pub mod fixtures;
+mod synthetic;
 
 use crate::app::AppMsg;
 use crate::td::Store;
+use synthetic::SyntheticHistory;
 
 const CHAT_COUNT: i64 = 100;
 const MESSAGE_COUNT: i64 = 200;
@@ -34,6 +37,14 @@ const RESIZE_STEP: usize = 12;
 const HISTORY_PAGES: usize = 4;
 /// How long TDLib takes to answer a history request from its local database.
 pub const HISTORY_LATENCY: Duration = Duration::from_millis(15);
+
+#[expect(
+    dead_code,
+    reason = "called by HistorySource::Synthetic once chat_view uses it"
+)]
+pub fn simulate_history_latency() {
+    std::thread::sleep(HISTORY_LATENCY);
+}
 /// A step is over once no frame was drawn for this long.
 const QUIET: Duration = Duration::from_millis(40);
 const POLL: Duration = Duration::from_millis(5);
@@ -121,7 +132,6 @@ impl Dice {
     }
 }
 
-/// Fills the store with synthetic chats and users; returns the chat ids, newest first.
 pub fn fill_store(store: &mut Store) -> Vec<i64> {
     let user_ids = (1..=CHAT_COUNT).chain(GROUP_MEMBER_IDS);
     store
@@ -136,19 +146,9 @@ pub fn fill_store(store: &mut Store) -> Vec<i64> {
     ids
 }
 
-/// A `get_chat_history` page: up to `limit` messages older than `from_message_id`
-/// (0 = from the newest), newest first. Negative offsets (newer pages) are empty.
+/// A `get_chat_history` page; see `SyntheticHistory::page`.
 pub fn history_page(chat_id: i64, from_message_id: i64, offset: i32, limit: i32) -> Vec<Message> {
-    if offset < 0 {
-        return Vec::new();
-    }
-
-    history(chat_id)
-        .into_iter()
-        .rev()
-        .filter(|message| from_message_id == 0 || message.id < from_message_id)
-        .take(usize::try_from(limit).unwrap_or_default())
-        .collect()
+    SyntheticHistory::page(chat_id, from_message_id, offset, limit, false)
 }
 
 fn is_group_chat(index: i64) -> bool {
@@ -164,69 +164,39 @@ fn synthetic_user(id: i64) -> User {
     };
 
     User {
-        id,
         first_name: dice.pick(&FIRST_NAMES).into(),
         last_name: dice.pick(&LAST_NAMES).into(),
-        usernames: None,
-        phone_number: String::new(),
         status,
-        profile_photo: None,
         accent_color_id: (id % 7) as i32,
-        background_custom_emoji_id: 0,
-        upgraded_gift_colors: None,
-        profile_accent_color_id: 0,
-        profile_background_custom_emoji_id: 0,
-        emoji_status: None,
-        is_contact: true,
-        is_mutual_contact: true,
-        is_close_friend: false,
-        verification_status: None,
-        is_premium: false,
-        is_support: false,
-        restriction_info: None,
-        active_story_state: None,
-        restricts_new_chats: false,
-        paid_message_star_count: 0,
-        have_access: true,
-        r#type: UserType::Regular,
-        language_code: String::new(),
-        added_to_attachment_menu: false,
+        ..fixtures::user(id)
     }
 }
 
 fn synthetic_chat(index: i64) -> Chat {
-    let (id, r#type, title) = if is_group_chat(index) {
+    let (base, title) = if is_group_chat(index) {
         let title = GROUP_TITLES[(index as usize / 3) % GROUP_TITLES.len()];
-        let r#type = ChatType::BasicGroup(ChatTypeBasicGroup {
-            basic_group_id: index,
-        });
-        (-index, r#type, format!("{title} {index}"))
+        (
+            fixtures::basic_group_chat(index),
+            format!("{title} {index}"),
+        )
     } else {
         let user = synthetic_user(index);
-        let r#type = ChatType::Private(ChatTypePrivate { user_id: index });
         (
-            index,
-            r#type,
+            fixtures::private_chat(index),
             format!("{} {}", user.first_name, user.last_name),
         )
     };
-    let last_message = history(id).pop();
+    let last_message = history(base.id).pop();
     let mut notification_settings = tdlib_rs::types::ChatNotificationSettings::default();
     if index % 5 == 0 {
         notification_settings.mute_for = i32::MAX;
     }
 
+    let unread_count = if index % 4 == 0 { index as i32 * 3 } else { 0 };
+
     Chat {
-        id,
-        r#type,
         title,
-        photo: None,
         accent_color_id: (index % 7) as i32,
-        background_custom_emoji_id: 0,
-        upgraded_gift_colors: None,
-        profile_accent_color_id: 0,
-        profile_background_custom_emoji_id: 0,
-        permissions: Default::default(),
         positions: vec![ChatPosition {
             list: ChatList::Main,
             order: last_message.as_ref().map_or(1, |m| i64::from(m.date)),
@@ -234,41 +204,16 @@ fn synthetic_chat(index: i64) -> Chat {
             source: None,
         }],
         last_read_outbox_message_id: last_message.as_ref().map_or(0, |m| m.id - 3),
+        last_read_inbox_message_id: last_message
+            .as_ref()
+            .map_or(0, |m| m.id - i64::from(unread_count).min(MESSAGE_COUNT - 1)),
         last_message,
-        chat_lists: vec![ChatList::Main],
-        message_sender_id: None,
-        block_list: None,
-        has_protected_content: false,
-        is_translatable: false,
-        is_marked_as_unread: false,
-        view_as_topics: false,
-        has_scheduled_messages: false,
-        can_be_deleted_only_for_self: true,
-        can_be_deleted_for_all_users: true,
-        can_be_reported: false,
-        default_disable_notification: false,
-        unread_count: if index % 4 == 0 { index as i32 * 3 } else { 0 },
-        last_read_inbox_message_id: 0,
-        unread_mention_count: 0,
-        unread_reaction_count: 0,
+        unread_count,
         notification_settings,
-        available_reactions: ChatAvailableReactions::All(Default::default()),
-        message_auto_delete_time: 0,
-        emoji_status: None,
-        background: None,
-        theme: None,
-        action_bar: None,
-        business_bot_manage_bar: None,
-        video_chat: Default::default(),
-        pending_join_requests: None,
-        reply_markup_message_id: 0,
-        draft_message: None,
-        client_data: String::new(),
+        ..base
     }
 }
 
-/// The whole history of a chat, oldest first: short replies, a few sentences, and long
-/// multi-paragraph posts with emoji and a link.
 fn history(chat_id: i64) -> Vec<Message> {
     let mut dice = Dice(chat_id.unsigned_abs() + 17);
     let now = glib::DateTime::now_local().map_or(0, |now| now.to_unix()) as i32;
@@ -294,7 +239,7 @@ fn history(chat_id: i64) -> Vec<Message> {
             });
             let text = synthetic_text(&mut dice);
 
-            synthetic_message(MessageSeed {
+            let mut message = synthetic_message(MessageSeed {
                 id,
                 chat_id,
                 sender_id,
@@ -302,9 +247,223 @@ fn history(chat_id: i64) -> Vec<Message> {
                 date: date.min(now),
                 reply_to,
                 text,
-            })
+            });
+            if id % MEDIA_EVERY == 0 && has_media() {
+                message.content = media_content(chat_id, id, &mut dice);
+            }
+            message
         })
         .collect()
+}
+
+/// Every this many messages is a photo, video, sticker, document or voice note (25%).
+const MEDIA_EVERY: i64 = 4;
+
+/// `GGRAM_BENCH_MEDIA=0` runs the same history without media, for comparing.
+fn has_media() -> bool {
+    std::env::var("GGRAM_BENCH_MEDIA").map_or(true, |value| value != "0")
+}
+
+/// Pictures the synthetic media messages point to, written once. TDLib isn't running, so
+/// their files are local already and decode like real downloads.
+struct MediaFiles {
+    landscape: String,
+    portrait: String,
+    thumbnail: String,
+    sticker: String,
+}
+
+fn media_files() -> &'static MediaFiles {
+    static FILES: OnceLock<MediaFiles> = OnceLock::new();
+    FILES.get_or_init(|| {
+        let dir = std::env::temp_dir().join("ggram-bench-media");
+        let _ = std::fs::create_dir_all(&dir);
+        let write = |name: &str, width: i32, height: i32, format: &str| {
+            let path = dir.join(name).to_string_lossy().into_owned();
+            write_picture(&path, width, height, format);
+            path
+        };
+        let files = MediaFiles {
+            landscape: write("landscape.jpg", 1280, 960, "jpeg"),
+            portrait: write("portrait.jpg", 960, 1280, "jpeg"),
+            thumbnail: write("thumbnail.jpg", 320, 240, "jpeg"),
+            sticker: write("sticker.png", 512, 512, "png"),
+        };
+        time_decode(&files.landscape);
+        files
+    })
+}
+
+/// A picture with detail, so the decode costs what a photo's does.
+fn write_picture(path: &str, width: i32, height: i32, format: &str) {
+    let Some(pixbuf) =
+        gdk_pixbuf::Pixbuf::new(gdk_pixbuf::Colorspace::Rgb, false, 8, width, height)
+    else {
+        return;
+    };
+    for y in 0..height {
+        for x in 0..width {
+            let noise = (x.wrapping_mul(31) ^ y.wrapping_mul(17)) as u8;
+            pixbuf.put_pixel(
+                x as u32,
+                y as u32,
+                (x * 255 / width) as u8 ^ (noise & 15),
+                (y * 255 / height) as u8,
+                noise,
+                255,
+            );
+        }
+    }
+    let _ = pixbuf.savev(path, format, &[]);
+}
+
+fn time_decode(path: &str) {
+    // The first decode starts the loader; time the second of each.
+    let _ = gdk_pixbuf::Pixbuf::from_file_at_scale(path, 432, 324, false);
+    let start = Instant::now();
+    let scaled = gdk_pixbuf::Pixbuf::from_file_at_scale(path, 432, 324, false);
+    let at_scale = start.elapsed();
+    let _ = gdk_pixbuf::Pixbuf::from_file(path);
+
+    let start = Instant::now();
+    let full = gdk_pixbuf::Pixbuf::from_file(path)
+        .ok()
+        .and_then(|p| p.scale_simple(432, 324, gdk_pixbuf::InterpType::Bilinear));
+    let full_then_scale = start.elapsed();
+    eprintln!(
+        "decode 1280x960 -> 432x324: from_file_at_scale {at_scale:?} (ok: {}), \
+         from_file + scale_simple {full_then_scale:?} (ok: {})",
+        scaled.is_ok(),
+        full.is_some()
+    );
+}
+
+fn local_file(id: i64, path: &str, size: i64) -> tdlib_rs::types::File {
+    tdlib_rs::types::File {
+        id: i32::try_from(id).unwrap_or_default(),
+        size,
+        expected_size: size,
+        local: tdlib_rs::types::LocalFile {
+            path: path.into(),
+            is_downloading_completed: true,
+            downloaded_size: size,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+fn remote_file(id: i64, size: i64) -> tdlib_rs::types::File {
+    tdlib_rs::types::File {
+        id: i32::try_from(id).unwrap_or_default(),
+        size,
+        expected_size: size,
+        local: tdlib_rs::types::LocalFile {
+            can_be_downloaded: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+fn media_content(chat_id: i64, id: i64, dice: &mut Dice) -> MessageContent {
+    use tdlib_rs::enums::{StickerFormat, StickerFullType, ThumbnailFormat};
+    use tdlib_rs::types::{
+        Document, MessageDocument, MessagePhoto, MessageSticker, MessageVideo, MessageVoiceNote,
+        Photo, PhotoSize, Sticker, Thumbnail, Video, VoiceNote,
+    };
+
+    let files = media_files();
+    let file_id = chat_id.abs() * 1000 + id;
+    let photo = |path: &str, width: i32, height: i32, caption: FormattedText| {
+        MessageContent::MessagePhoto(MessagePhoto {
+            photo: Photo {
+                has_stickers: false,
+                minithumbnail: None,
+                sizes: vec![PhotoSize {
+                    r#type: "x".into(),
+                    photo: local_file(file_id, path, 200_000),
+                    width,
+                    height,
+                    progressive_sizes: Vec::new(),
+                }],
+            },
+            caption,
+            show_caption_above_media: false,
+            has_spoiler: false,
+            is_secret: false,
+        })
+    };
+
+    match (id / MEDIA_EVERY) % 7 {
+        0 => photo(&files.landscape, 1280, 960, plain_text("")),
+        1 => photo(&files.portrait, 960, 1280, plain_text("")),
+        2 => photo(&files.landscape, 1280, 960, synthetic_text(dice)),
+        3 => MessageContent::MessageVideo(MessageVideo {
+            video: Video {
+                duration: 47,
+                width: 1280,
+                height: 720,
+                file_name: "clip.mp4".into(),
+                mime_type: "video/mp4".into(),
+                thumbnail: Some(Thumbnail {
+                    format: ThumbnailFormat::Jpeg,
+                    width: 320,
+                    height: 180,
+                    file: local_file(file_id + 500, &files.thumbnail, 12_000),
+                }),
+                has_stickers: false,
+                supports_streaming: true,
+                minithumbnail: None,
+                video: remote_file(file_id, 8_400_000),
+            },
+            alternative_videos: Vec::new(),
+            storyboards: Vec::new(),
+            cover: None,
+            start_timestamp: 0,
+            caption: plain_text(""),
+            show_caption_above_media: false,
+            has_spoiler: false,
+            is_secret: false,
+        }),
+        4 => MessageContent::MessageSticker(MessageSticker {
+            sticker: Sticker {
+                id: file_id,
+                set_id: 0,
+                width: 512,
+                height: 512,
+                emoji: "🙂".into(),
+                format: StickerFormat::Webp,
+                full_type: StickerFullType::Regular(Default::default()),
+                thumbnail: None,
+                sticker: local_file(file_id, &files.sticker, 30_000),
+            },
+            is_premium: false,
+        }),
+        5 => MessageContent::MessageDocument(MessageDocument {
+            document: Document {
+                file_name: "report-2026.pdf".into(),
+                mime_type: "application/pdf".into(),
+                minithumbnail: None,
+                thumbnail: None,
+                document: remote_file(file_id, 2_400_000),
+            },
+            caption: plain_text(""),
+        }),
+        _ => MessageContent::MessageVoiceNote(MessageVoiceNote {
+            voice_note: VoiceNote {
+                duration: 12,
+                waveform:
+                    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+                        .into(),
+                mime_type: "audio/ogg".into(),
+                voice: remote_file(file_id, 40_000),
+                ..Default::default()
+            },
+            caption: plain_text(""),
+            is_listened: false,
+        }),
+    }
 }
 
 fn synthetic_sender(chat_id: i64, dice: &mut Dice) -> i64 {
@@ -329,7 +488,6 @@ fn plain_text(text: &str) -> FormattedText {
     }
 }
 
-/// Three to six paragraphs: a bold first sentence and a link at the end.
 fn long_post(dice: &mut Dice) -> FormattedText {
     let count = 3 + dice.roll(4);
     let paragraphs: Vec<&str> = (0..count).map(|_| dice.pick(&PARAGRAPHS)).collect();
@@ -369,63 +527,28 @@ struct MessageSeed {
 
 fn synthetic_message(seed: MessageSeed) -> Message {
     Message {
-        id: seed.id,
         sender_id: MessageSender::User(MessageSenderUser {
             user_id: seed.sender_id,
         }),
-        chat_id: seed.chat_id,
-        sending_state: None,
-        scheduling_state: None,
         is_outgoing: seed.is_outgoing,
-        is_pinned: false,
-        is_from_offline: false,
-        can_be_saved: true,
-        has_timestamped_media: false,
-        is_channel_post: false,
-        is_paid_star_suggested_post: false,
-        is_paid_ton_suggested_post: false,
-        contains_unread_mention: false,
         date: seed.date,
         edit_date: if seed.id % 9 == 0 { seed.date } else { 0 },
-        forward_info: None,
-        import_info: None,
-        interaction_info: None,
-        unread_reactions: Vec::new(),
-        fact_check: None,
-        suggested_post_info: None,
         reply_to: seed.reply_to,
-        topic_id: None,
-        self_destruct_type: None,
-        self_destruct_in: 0.0,
-        auto_delete_in: 0.0,
-        via_bot_user_id: 0,
-        sender_business_bot_user_id: 0,
-        sender_boost_count: 0,
-        paid_message_star_count: 0,
-        author_signature: String::new(),
-        media_album_id: 0,
-        effect_id: 0,
-        restriction_info: None,
-        summary_language_code: String::new(),
         content: MessageContent::MessageText(MessageText {
             text: seed.text,
             link_preview: None,
             link_preview_options: None,
         }),
-        reply_markup: None,
+        ..fixtures::message(seed.chat_id, seed.id, "")
     }
 }
-
-// ---- Script --------------------------------------------------------------------------
 
 #[derive(Clone, Copy)]
 enum Action {
     Resize(i32),
     /// Opens a chat the way a click on its row does.
     Show(i64),
-    /// Back to the list (Escape).
     Close,
-    /// Scrolls the message list to an end.
     Scroll(Edge),
 }
 
@@ -470,7 +593,6 @@ struct Bench {
     last_activity: Instant,
 }
 
-/// Builds the script. Widths cross the 600 px breakpoint of the split view.
 fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
     let mut scenarios = Vec::new();
     let mut steps = Vec::new();
@@ -540,7 +662,6 @@ fn is_selected(title: &str, filter: &str) -> bool {
     filter == "layout" || title.to_lowercase().contains(&filter.to_lowercase())
 }
 
-/// Starts the benchmark once the window is on screen.
 pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, chat_ids: &[i64]) {
     let (scenarios, steps) = script(chat_ids);
     // A blinking cursor animates with frames of its own, which would dilute the numbers.
@@ -619,7 +740,6 @@ impl Bench {
         }
     }
 
-    /// Timer fallback: moves on when the frames have stopped.
     fn poll(&mut self) -> glib::ControlFlow {
         if self.last_activity.elapsed() < QUIET {
             return glib::ControlFlow::Continue;
@@ -676,7 +796,6 @@ impl Bench {
     }
 }
 
-/// The history `ListView`, found by its CSS class.
 fn find_message_list(widget: &gtk::Widget) -> Option<gtk::ListView> {
     if let Some(list) = widget.downcast_ref::<gtk::ListView>()
         && list.has_css_class("messages")
@@ -694,7 +813,6 @@ fn find_message_list(widget: &gtk::Widget) -> Option<gtk::ListView> {
     None
 }
 
-/// "p50 / p95 / max" in milliseconds.
 fn percentiles(durations: impl Iterator<Item = Duration>) -> String {
     let mut sorted: Vec<f64> = durations.map(|d| d.as_secs_f64() * 1000.0).collect();
     sorted.sort_by(f64::total_cmp);

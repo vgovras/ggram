@@ -1,68 +1,60 @@
-//! Conversation pane: history, live messages, in-chat search, message actions and the
-//! composer (Unigram's `DialogViewModel`).
+//! Conversation pane: history, live messages, in-chat search and message actions
+//! (Unigram's `DialogViewModel`).
 
-use std::cell::Cell;
 use std::future::Future;
-use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::time::Duration;
 
 use relm4::adw::prelude::*;
-use relm4::gtk::{gdk, gio, glib};
+use relm4::gtk::{gio, glib};
 use relm4::typed_view::list::TypedListView;
-use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, adw, gtk};
-use tdlib_rs::enums::{
-    self, FoundChatMessages, InputFile, InputMessageContent, InputMessageReplyTo, MessageReplyTo,
-    Messages, Update,
+use relm4::{
+    Component, ComponentController, ComponentParts, ComponentSender, Controller, RelmWidgetExt,
+    adw, gtk,
 };
+use tdlib_rs::enums::{self, MessageReplyTo, Messages, Update};
 use tdlib_rs::functions;
-use tdlib_rs::types::{
-    FormattedText, InputFileLocal, InputMessageDocument, InputMessagePhoto,
-    InputMessageReplyToMessage, InputMessageText, Message,
-};
+use tdlib_rs::types::Message;
 
-use crate::message_row::{MessageRow, Reply, SearchResultRow};
+use crate::bench;
+use crate::features::chat::composer::{Composer, ComposerMsg, ComposerOutput};
+use crate::features::chat::header::{Header, HeaderMsg, HeaderOutput};
+use crate::features::chat::history::row::{MessageRow, Reply};
+use crate::features::chat::message_search::{
+    ChatSearch, ChatSearchInit, ChatSearchMsg, ChatSearchOutput,
+};
+use crate::features::chat::pinned::{PinnedBar, PinnedMsg, PinnedOutput};
+use crate::features::forward;
+use crate::features::media::{self, Media, MediaKind, MediaState, viewer};
+use crate::libs::format;
+use crate::libs::widgets::{IdAction, confirm, id_actions};
 use crate::td::{self, SharedStore};
-use crate::{avatars, bench, chat_info};
 
 const PAGE_SIZE: i32 = 50;
 /// Keep loading history until the viewport has at least this many messages.
 const MIN_LOADED: u32 = 30;
-const SEARCH_LIMIT: i32 = 50;
+/// A chat TDLib answers from its database at once never flashes the spinner.
+const SPINNER_DELAY: Duration = Duration::from_millis(300);
 /// Chat switch and page fade duration, within the 150–200 ms the design asks for.
 const FADE_MS: u32 = 180;
-const PHOTO_EXTENSIONS: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
-
-#[derive(Clone, Copy, PartialEq)]
-enum ComposeKind {
-    Reply,
-    Edit,
-}
-
-/// The message the composer replies to or edits, shown in a bar above it.
-struct ComposeTarget {
-    kind: ComposeKind,
-    message_id: i64,
-    title: String,
-    text: String,
-}
 
 pub struct ChatView {
     store: SharedStore,
     chat_id: Option<i64>,
-    title: String,
-    subtitle: String,
-    header_avatar: Option<gdk::Texture>,
+    header: Controller<Header>,
+    search: Controller<ChatSearch>,
     messages: TypedListView<MessageRow, gtk::NoSelection>,
-    search_results: TypedListView<SearchResultRow, gtk::SingleSelection>,
     /// The in-chat search bar is open.
     is_searching: bool,
     /// A query ran: the results page replaces the history.
     has_search_results: bool,
-    composer: gtk::TextBuffer,
-    compose: Option<ComposeTarget>,
-    /// Mirrors `compose.is_some()` for the composer's key handler, which must answer synchronously.
-    is_composing: Rc<Cell<bool>>,
+    composer: Controller<Composer>,
+    pinned: Controller<PinnedBar>,
     is_loading: bool,
+    shows_spinner: bool,
+    generation: u64,
+    /// The unread count of a chat opened at its first unread message.
+    reveals_unread: Option<i32>,
+    pending_target: Option<i64>,
     has_more: bool,
     /// After jumping to an old message: newer messages exist below the loaded ones.
     has_newer: bool,
@@ -71,8 +63,6 @@ pub struct ChatView {
     unseen_count: u32,
     /// Day of the topmost visible message, pinned over the list while scrolled.
     sticky_day: String,
-    /// The window shows one pane at a time: the header gets a back button.
-    is_collapsed: bool,
 }
 
 #[derive(Debug)]
@@ -81,24 +71,38 @@ pub enum ChatViewMsg {
     Close,
     SetCollapsed(bool),
     Back,
-    Send,
     Td(Box<Update>),
+    /// Quitting: store the draft, then answer with `DraftSaved`.
+    FlushDraft,
+    Forward(i64),
+    ForwardTo {
+        from_chat_id: i64,
+        message_id: i64,
+        to_chat_id: i64,
+    },
+    Pin(i64),
+    /// A click on a message's picture: the viewer.
+    OpenMedia(i64),
+    /// A click on a card's button, or a video's: download, cancel, play or open.
+    MediaAction(i64),
+    Unpin(i64),
+    JumpTo(i64),
     /// Title, status, typing or read state of a chat changed in the store.
     ChatChanged(i64),
     Scrolled,
+    SpinnerDue(u64),
     ScrollToBottom,
     Reply(i64),
     Edit(i64),
     Copy(i64),
     Delete(i64),
     ConfirmDelete(i64),
-    CancelCompose,
-    ShowProfile,
-    SetSearching(bool),
-    Search(String),
-    SearchResultSelected,
-    Attach,
-    SendFile(PathBuf),
+    Toast(String),
+    SearchToggled(bool),
+    SearchClosed,
+    SearchHasResults(bool),
+    SearchJump(i64),
+    DraftSaved,
 }
 
 #[derive(Debug)]
@@ -106,6 +110,8 @@ pub enum ChatViewOutput {
     Toast(String),
     /// The back button of the narrow layout.
     Back,
+    /// The draft is stored (or there was none): TDLib can close.
+    DraftSaved,
 }
 
 #[derive(Debug)]
@@ -115,30 +121,44 @@ pub enum ChatViewCmd {
         chat_id: i64,
         messages: Vec<Message>,
     },
+    LocalHistory {
+        chat_id: i64,
+        generation: u64,
+        messages: Vec<Message>,
+    },
+    SyncHistory {
+        chat_id: i64,
+        generation: u64,
+        messages: Vec<Message>,
+    },
     /// A newer page after a jump, newest first.
     Newer {
         chat_id: i64,
         messages: Vec<Message>,
     },
-    /// The page around a search hit.
     Around {
         chat_id: i64,
+        generation: u64,
         target_id: i64,
         messages: Vec<Message>,
     },
-    SearchResults {
+    LocalAround {
         chat_id: i64,
+        generation: u64,
+        target_id: i64,
+        messages: Vec<Message>,
+    },
+    SyncAround {
+        chat_id: i64,
+        generation: u64,
         messages: Vec<Message>,
     },
     ReplyLoaded {
         message_id: i64,
         replied: Box<Message>,
     },
-    /// Markdown source of the message being edited.
-    EditText {
-        message_id: i64,
-        text: String,
-    },
+    /// A one-off result for a toast.
+    Notice(String),
     Failed(String),
     Done,
 }
@@ -157,103 +177,13 @@ impl Component for ChatView {
             add_css_class: "chat-pane",
             set_bottom_bar_style: adw::ToolbarStyle::Flat,
 
-            // Chat identity sits at the start, left-aligned, like other messengers.
-            add_top_bar = &adw::HeaderBar {
-                set_show_title: false,
+            add_top_bar: model.header.widget(),
+            add_top_bar: model.search.widget(),
 
-                pack_start = &gtk::Button {
-                    set_icon_name: "go-previous-symbolic",
-                    set_tooltip_text: Some("Back"),
-                    update_property: &[gtk::accessible::Property::Label("Back")],
-                    #[watch]
-                    set_visible: model.is_collapsed,
-                    connect_clicked => ChatViewMsg::Back,
-                },
-
-                pack_start = &gtk::Button {
-                    add_css_class: "flat",
-                    set_tooltip_text: Some("Chat Info"),
-                    update_property: &[gtk::accessible::Property::Label("Chat Info")],
-                    #[watch]
-                    set_visible: model.chat_id.is_some(),
-                    connect_clicked => ChatViewMsg::ShowProfile,
-
-                    gtk::Box {
-                        set_spacing: 8,
-
-                        adw::Avatar {
-                            set_size: 32,
-                            set_show_initials: true,
-                            #[watch]
-                            set_text: Some(&model.title),
-                            #[watch]
-                            set_custom_image: model.header_avatar.as_ref(),
-                        },
-
-                        gtk::Box {
-                            set_orientation: gtk::Orientation::Vertical,
-                            set_valign: gtk::Align::Center,
-
-                            gtk::Label {
-                                add_css_class: "heading",
-                                set_xalign: 0.0,
-                                set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                #[watch]
-                                set_label: &model.title,
-                            },
-
-                            gtk::Label {
-                                add_css_class: "chat-status",
-                                add_css_class: "dim-label",
-                                set_xalign: 0.0,
-                                set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                #[watch]
-                                set_label: &model.subtitle,
-                            },
-                        },
-                    },
-                },
-
-                pack_end = &gtk::MenuButton {
-                    set_icon_name: "view-more-symbolic",
-                    set_tooltip_text: Some("Chat Menu"),
-                    update_property: &[gtk::accessible::Property::Label("Chat Menu")],
-                    #[watch]
-                    set_visible: model.chat_id.is_some(),
-                    set_menu_model: Some(&chat_menu()),
-                },
-
-                pack_end = &gtk::ToggleButton {
-                    set_icon_name: "system-search-symbolic",
-                    set_tooltip_text: Some("Search in Chat"),
-                    update_property: &[gtk::accessible::Property::Label("Search in Chat")],
-                    #[watch]
-                    set_visible: model.chat_id.is_some(),
-                    #[watch]
-                    set_active: model.is_searching,
-                    connect_toggled[sender] => move |button| {
-                        sender.input(ChatViewMsg::SetSearching(button.is_active()));
-                    },
-                },
-            },
-
-            #[name = "search_bar"]
-            add_top_bar = &gtk::SearchBar {
+            add_top_bar = &gtk::Box {
                 #[watch]
-                set_search_mode: model.is_searching,
-                connect_search_mode_enabled_notify[sender] => move |bar| {
-                    sender.input(ChatViewMsg::SetSearching(bar.is_search_mode()));
-                },
-
-                #[wrap(Some)]
-                #[name = "search_entry"]
-                set_child = &gtk::SearchEntry {
-                    set_placeholder_text: Some("Search messages"),
-                    set_hexpand: true,
-                    connect_search_changed[sender] => move |entry| {
-                        sender.input(ChatViewMsg::Search(entry.text().into()));
-                    },
-                },
+                set_visible: model.page() == "chat",
+                append: model.pinned.widget(),
             },
 
             #[wrap(Some)]
@@ -303,7 +233,7 @@ impl Component for ChatView {
 
                     add_overlay = &adw::Spinner {
                         #[watch]
-                        set_visible: model.is_loading && model.messages.is_empty(),
+                        set_visible: model.shows_spinner && model.messages.is_empty(),
                     },
 
                     add_overlay = &gtk::Overlay {
@@ -337,185 +267,14 @@ impl Component for ChatView {
                     },
                 },
 
-                add_named[Some("search")] = &gtk::Overlay {
-                    gtk::ScrolledWindow {
-                        set_hscrollbar_policy: gtk::PolicyType::Never,
-
-                        #[local_ref]
-                        search_list -> gtk::ListView {
-                            add_css_class: "navigation-sidebar",
-                            set_single_click_activate: true,
-                        },
-                    },
-
-                    add_overlay = &adw::StatusPage {
-                        set_icon_name: Some("system-search-symbolic"),
-                        set_title: "No Results Found",
-                        set_description: Some("Try a different search"),
-                        #[watch]
-                        set_visible: model.search_results.is_empty(),
-                    },
-                },
+                add_named: (&search_page, Some("search")),
 
                 // After the pages, so the names exist when first applied.
                 #[watch]
                 set_visible_child_name: model.page(),
             },
 
-            add_bottom_bar = &adw::Clamp {
-                set_maximum_size: 800,
-                #[watch]
-                set_visible: model.chat_id.is_some(),
-
-                gtk::Box {
-                    set_orientation: gtk::Orientation::Vertical,
-
-                    gtk::Box {
-                        set_spacing: 12,
-                        set_margin_start: 16,
-                        set_margin_end: 8,
-                        set_margin_top: 8,
-                        #[watch]
-                        set_visible: model.compose.is_some(),
-
-                        gtk::Image {
-                            add_css_class: "accent",
-                            #[watch]
-                            set_icon_name: Some(compose_icon(model.compose.as_ref())),
-                        },
-
-                        gtk::Box {
-                            set_orientation: gtk::Orientation::Vertical,
-                            set_hexpand: true,
-
-                            gtk::Label {
-                                add_css_class: "caption-heading",
-                                add_css_class: "accent",
-                                set_xalign: 0.0,
-                                set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                #[watch]
-                                set_label: model.compose.as_ref().map_or("", |c| c.title.as_str()),
-                            },
-
-                            gtk::Label {
-                                add_css_class: "caption",
-                                add_css_class: "dim-label",
-                                set_xalign: 0.0,
-                                set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                set_single_line_mode: true,
-                                #[watch]
-                                set_label: model.compose.as_ref().map_or("", |c| c.text.as_str()),
-                            },
-                        },
-
-                        gtk::Button {
-                            set_icon_name: "window-close-symbolic",
-                            set_tooltip_text: Some("Cancel"),
-                            update_property: &[gtk::accessible::Property::Label("Cancel")],
-                            set_valign: gtk::Align::Center,
-                            add_css_class: "flat",
-                            connect_clicked => ChatViewMsg::CancelCompose,
-                        },
-                    },
-
-                    // Unigram's composer: one 48 px bar with the buttons inside, bottom-aligned
-                    // so they stay level with the last line while the text grows.
-                    gtk::Box {
-                        add_css_class: "composer",
-                        set_margin_all: 8,
-
-                        gtk::Button {
-                            set_tooltip_text: Some("Attach File"),
-                            update_property: &[gtk::accessible::Property::Label("Attach File")],
-                            set_valign: gtk::Align::End,
-                            add_css_class: "flat",
-                            add_css_class: "composer-button",
-                            connect_clicked => ChatViewMsg::Attach,
-
-                            gtk::Image {
-                                set_icon_name: Some("mail-attachment-symbolic"),
-                                set_pixel_size: 20,
-                            },
-                        },
-
-                        gtk::Overlay {
-                            set_hexpand: true,
-
-                            gtk::ScrolledWindow {
-                                set_propagate_natural_height: true,
-                                set_max_content_height: 192,
-                                set_hscrollbar_policy: gtk::PolicyType::Never,
-                                // No scrollbar minimum height: one line stays exactly 48 px.
-                                set_vscrollbar_policy: gtk::PolicyType::External,
-
-                                #[name = "composer_view"]
-                                gtk::TextView {
-                                    set_buffer: Some(&model.composer),
-                                    set_wrap_mode: gtk::WrapMode::WordChar,
-                                    set_accepts_tab: false,
-                                    set_top_margin: 13,
-                                    set_bottom_margin: 13,
-                                    set_left_margin: 4,
-                                    set_right_margin: 4,
-                                    update_property: &[gtk::accessible::Property::Label("Message")],
-                                    add_controller = gtk::EventControllerKey {
-                                        connect_key_pressed[sender, is_composing = model.is_composing.clone()] => move |_, key, _, state| {
-                                            composer_key(&sender, &is_composing, key, state)
-                                        },
-                                    },
-                                },
-                            },
-
-                            add_overlay: placeholder = &gtk::Label {
-                                set_label: "Message",
-                                add_css_class: "dim-label",
-                                set_halign: gtk::Align::Start,
-                                set_valign: gtk::Align::Center,
-                                set_margin_start: 4,
-                                set_can_target: false,
-                            },
-                        },
-
-                        gtk::MenuButton {
-                            set_tooltip_text: Some("Insert Emoji"),
-                            update_property: &[gtk::accessible::Property::Label("Insert Emoji")],
-                            set_valign: gtk::Align::End,
-                            add_css_class: "flat",
-                            add_css_class: "composer-button",
-
-                            #[wrap(Some)]
-                            set_child = &gtk::Image {
-                                set_icon_name: Some("face-smile-symbolic"),
-                                set_pixel_size: 20,
-                            },
-
-                            #[wrap(Some)]
-                            set_popover = &gtk::EmojiChooser {
-                                connect_emoji_picked[composer = model.composer.clone()] => move |_, emoji| {
-                                    composer.insert_at_cursor(emoji);
-                                },
-                            },
-                        },
-
-                        #[name = "send_button"]
-                        gtk::Button {
-                            set_tooltip_text: Some("Send Message"),
-                            update_property: &[gtk::accessible::Property::Label("Send Message")],
-                            set_valign: gtk::Align::End,
-                            set_sensitive: false,
-                            add_css_class: "flat",
-                            add_css_class: "composer-button",
-                            add_css_class: "send-button",
-                            connect_clicked => ChatViewMsg::Send,
-
-                            gtk::Image {
-                                set_icon_name: Some("mail-send-symbolic"),
-                                set_pixel_size: 20,
-                            },
-                        },
-                    },
-                },
-            },
+            add_bottom_bar: model.composer.widget(),
         }
     }
 
@@ -524,29 +283,68 @@ impl Component for ChatView {
         root: Self::Root,
         sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
+        let composer =
+            Composer::builder()
+                .launch(store.clone())
+                .forward(sender.input_sender(), |output| match output {
+                    ComposerOutput::Toast(text) => ChatViewMsg::Toast(text),
+                    ComposerOutput::DraftSaved => ChatViewMsg::DraftSaved,
+                });
+
+        let pinned =
+            PinnedBar::builder()
+                .launch(store.clone())
+                .forward(sender.input_sender(), |output| match output {
+                    PinnedOutput::JumpTo(message_id) => ChatViewMsg::JumpTo(message_id),
+                    PinnedOutput::Toast(text) => ChatViewMsg::Toast(text),
+                });
+
+        let header =
+            Header::builder()
+                .launch(store.clone())
+                .forward(sender.input_sender(), |output| match output {
+                    HeaderOutput::Back => ChatViewMsg::Back,
+                    HeaderOutput::SearchToggled(is_searching) => {
+                        ChatViewMsg::SearchToggled(is_searching)
+                    }
+                });
+        let search_page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let search = ChatSearch::builder()
+            .launch(ChatSearchInit {
+                store: store.clone(),
+                results_page: search_page.clone(),
+            })
+            .forward(sender.input_sender(), |output| match output {
+                ChatSearchOutput::JumpTo(message_id) => ChatViewMsg::SearchJump(message_id),
+                ChatSearchOutput::Closed => ChatViewMsg::SearchClosed,
+                ChatSearchOutput::HasResults(has_results) => {
+                    ChatViewMsg::SearchHasResults(has_results)
+                }
+                ChatSearchOutput::Toast(text) => ChatViewMsg::Toast(text),
+            });
+
         let model = ChatView {
             store,
             chat_id: None,
-            title: String::new(),
-            subtitle: String::new(),
-            header_avatar: None,
+            header,
+            search,
             messages: TypedListView::new(),
-            search_results: TypedListView::new(),
             is_searching: false,
             has_search_results: false,
-            composer: gtk::TextBuffer::new(None),
-            compose: None,
-            is_composing: Rc::new(Cell::new(false)),
+            composer,
+            pinned,
             is_loading: false,
+            shows_spinner: false,
+            generation: 0,
+            reveals_unread: None,
+            pending_target: None,
             has_more: true,
             has_newer: false,
             is_at_bottom: true,
             unseen_count: 0,
             sticky_day: String::new(),
-            is_collapsed: false,
         };
         let message_list = &model.messages.view;
-        let search_list = &model.search_results.view;
         let widgets = view_output!();
 
         let scroll_sender = sender.clone();
@@ -554,26 +352,11 @@ impl Component for ChatView {
             .scroller
             .vadjustment()
             .connect_value_changed(move |_| scroll_sender.input(ChatViewMsg::Scrolled));
-        root.insert_action_group("msg", Some(&message_actions(&sender)));
-        widgets.search_bar.connect_entry(&widgets.search_entry);
-        clear_entry_on_close(&widgets.search_bar, &widgets.search_entry);
-
-        model.search_results.selection_model.set_autoselect(false);
-        model.search_results.selection_model.set_can_unselect(true);
-        let result_sender = sender.clone();
-        model
-            .search_results
-            .selection_model
-            .connect_selected_notify(move |_| {
-                result_sender.input(ChatViewMsg::SearchResultSelected)
-            });
-
-        let (placeholder, send_button) = (widgets.placeholder.clone(), widgets.send_button.clone());
-        model.composer.connect_changed(move |buffer| {
-            let is_empty = buffer.char_count() == 0;
-            placeholder.set_visible(is_empty);
-            send_button.set_sensitive(!is_empty);
-        });
+        let emit = {
+            let sender = sender.clone();
+            move |msg| sender.input(msg)
+        };
+        root.insert_action_group("msg", Some(&id_actions(MESSAGE_ACTIONS, emit)));
 
         ComponentParts { model, widgets }
     }
@@ -600,41 +383,69 @@ impl Component for ChatView {
         }
 
         match msg {
-            ChatViewMsg::Open(chat_id) => {
-                self.open(chat_id, &sender);
-                widgets.composer_view.grab_focus();
-            }
+            ChatViewMsg::Open(chat_id) => self.open(chat_id, &sender),
             ChatViewMsg::Close => self.close(),
-            ChatViewMsg::SetCollapsed(is_collapsed) => self.is_collapsed = is_collapsed,
+            ChatViewMsg::SetCollapsed(is_collapsed) => {
+                self.header.emit(HeaderMsg::SetCollapsed(is_collapsed));
+            }
             ChatViewMsg::Back => {
                 let _ = sender.output(ChatViewOutput::Back);
             }
-            ChatViewMsg::Send => self.send(&sender),
             ChatViewMsg::Td(update) => self.apply(*update, &sender),
             ChatViewMsg::ChatChanged(chat_id) if self.chat_id == Some(chat_id) => {
-                self.refresh_header(&sender);
+                self.header.emit(HeaderMsg::ChatChanged);
                 self.refresh_receipts();
+                self.composer.emit(ComposerMsg::ChatChanged);
+                self.pinned.emit(PinnedMsg::ChatChanged);
             }
             ChatViewMsg::ChatChanged(_) | ChatViewMsg::Scrolled => {}
+            ChatViewMsg::SpinnerDue(generation) => {
+                self.shows_spinner =
+                    generation == self.generation && self.is_loading && self.messages.is_empty();
+            }
+            ChatViewMsg::FlushDraft => self.composer.emit(ComposerMsg::FlushDraft),
+            ChatViewMsg::Toast(text) => {
+                let _ = sender.output(ChatViewOutput::Toast(text));
+            }
+            ChatViewMsg::DraftSaved => {
+                let _ = sender.output(ChatViewOutput::DraftSaved);
+            }
+            ChatViewMsg::Forward(message_id) => self.pick_forward_target(message_id, root, &sender),
+            ChatViewMsg::ForwardTo {
+                from_chat_id,
+                message_id,
+                to_chat_id,
+            } => forward(from_chat_id, message_id, to_chat_id, &sender),
+            ChatViewMsg::OpenMedia(message_id) => self.open_media(message_id, root),
+            ChatViewMsg::MediaAction(message_id) => self.media_action(message_id, root),
+            ChatViewMsg::Pin(message_id) => self.pinned.emit(PinnedMsg::Pin(message_id)),
+            ChatViewMsg::Unpin(message_id) => self.pinned.emit(PinnedMsg::Unpin(message_id)),
+            ChatViewMsg::JumpTo(message_id) => self.jump_to(message_id, &sender),
             ChatViewMsg::ScrollToBottom => self.jump_to_latest(&sender),
-            ChatViewMsg::Reply(message_id) => {
-                self.start_reply(message_id);
-                widgets.composer_view.grab_focus();
-            }
-            ChatViewMsg::Edit(message_id) => {
-                self.start_edit(message_id, &sender);
-                widgets.composer_view.grab_focus();
-            }
+            ChatViewMsg::Reply(message_id) => self.start_reply(message_id),
+            ChatViewMsg::Edit(message_id) => self.start_edit(message_id),
             ChatViewMsg::Copy(message_id) => self.copy(message_id, root, &sender),
-            ChatViewMsg::Delete(message_id) => confirm_delete(message_id, root, &sender),
+            ChatViewMsg::Delete(message_id) => {
+                let sender = sender.clone();
+                confirm(
+                    root,
+                    "Delete Message?",
+                    "The message will be deleted for everyone in this chat",
+                    "_Delete",
+                    move || sender.input(ChatViewMsg::ConfirmDelete(message_id)),
+                );
+            }
             ChatViewMsg::ConfirmDelete(message_id) => self.delete(message_id, &sender),
-            ChatViewMsg::CancelCompose => self.cancel_compose(),
-            ChatViewMsg::ShowProfile => self.show_profile(root),
-            ChatViewMsg::SetSearching(is_searching) => self.set_searching(is_searching),
-            ChatViewMsg::Search(query) => self.search(query, &sender),
-            ChatViewMsg::SearchResultSelected => self.open_search_result(&sender),
-            ChatViewMsg::Attach => pick_file(root, &sender),
-            ChatViewMsg::SendFile(path) => self.send_file(&path, &sender),
+            ChatViewMsg::SearchToggled(is_searching) => {
+                self.is_searching = is_searching;
+                self.search.emit(ChatSearchMsg::Activate(is_searching));
+            }
+            ChatViewMsg::SearchClosed => self.end_search(),
+            ChatViewMsg::SearchHasResults(has_results) => self.has_search_results = has_results,
+            ChatViewMsg::SearchJump(message_id) => {
+                self.end_search();
+                self.jump_to(message_id, &sender);
+            }
         }
 
         self.update_view(widgets, sender);
@@ -648,26 +459,39 @@ impl Component for ChatView {
             ChatViewCmd::Newer { chat_id, messages } => {
                 self.append_newer(chat_id, messages, &sender)
             }
+            ChatViewCmd::LocalHistory {
+                chat_id,
+                generation,
+                messages,
+            } => self.show_local_history(chat_id, generation, messages, &sender),
+            ChatViewCmd::SyncHistory {
+                chat_id,
+                generation,
+                messages,
+            } => self.merge_history(chat_id, generation, messages, &sender),
             ChatViewCmd::Around {
                 chat_id,
+                generation,
                 target_id,
                 messages,
-            } => self.show_around(chat_id, target_id, messages, &sender),
-            ChatViewCmd::SearchResults { chat_id, messages } => {
-                self.show_search_results(chat_id, &messages)
-            }
+            } => self.show_around(chat_id, generation, target_id, messages, &sender),
+            ChatViewCmd::LocalAround {
+                chat_id,
+                generation,
+                target_id,
+                messages,
+            } => self.show_local_around(chat_id, generation, target_id, messages, &sender),
+            ChatViewCmd::SyncAround {
+                chat_id,
+                generation,
+                messages,
+            } => self.merge_around(chat_id, generation, messages, &sender),
             ChatViewCmd::ReplyLoaded {
                 message_id,
                 replied,
             } => self.set_reply(message_id, &replied),
-            ChatViewCmd::EditText { message_id, text } => {
-                let is_editing = self
-                    .compose
-                    .as_ref()
-                    .is_some_and(|c| c.kind == ComposeKind::Edit && c.message_id == message_id);
-                if is_editing {
-                    self.composer.set_text(&text);
-                }
+            ChatViewCmd::Notice(text) => {
+                let _ = sender.output(ChatViewOutput::Toast(text));
             }
             ChatViewCmd::Failed(error) => {
                 self.is_loading = false;
@@ -701,11 +525,196 @@ impl ChatView {
         }
 
         self.chat_id = Some(chat_id);
-        self.refresh_header(sender);
+        self.header.emit(HeaderMsg::Open(chat_id));
+        self.search.emit(ChatSearchMsg::Open(chat_id));
+        self.composer.emit(ComposerMsg::Open(chat_id));
         run(sender, async move {
             functions::open_chat(chat_id, td::client_id()).await
         });
-        self.load_older(sender);
+        self.pinned.emit(PinnedMsg::Open(chat_id));
+        self.generation += 1;
+        self.open_history(chat_id, sender);
+    }
+
+    fn open_history(&mut self, chat_id: i64, sender: &ComponentSender<Self>) {
+        let (unread_count, last_read_id) = self
+            .store
+            .borrow()
+            .chats
+            .get(&chat_id)
+            .map_or((0, 0), |chat| {
+                (chat.unread_count, chat.last_read_inbox_message_id)
+            });
+
+        if unread_count > 0 && last_read_id != 0 {
+            self.jump_to(last_read_id, sender);
+            self.reveals_unread = Some(unread_count);
+            return;
+        }
+        if bench::is_enabled() {
+            self.load_older(sender);
+            return;
+        }
+
+        self.begin_loading(sender);
+        self.request_local_page(chat_id, 0, sender);
+    }
+
+    fn begin_loading(&mut self, sender: &ComponentSender<Self>) {
+        self.is_loading = true;
+        if !self.messages.is_empty() {
+            return;
+        }
+
+        let (generation, sender) = (self.generation, sender.clone());
+        glib::timeout_add_local_once(SPINNER_DELAY, move || {
+            sender.input(ChatViewMsg::SpinnerDue(generation));
+        });
+    }
+
+    fn request_local_page(
+        &self,
+        chat_id: i64,
+        from_message_id: i64,
+        sender: &ComponentSender<Self>,
+    ) {
+        let generation = self.generation;
+        request_history(
+            sender,
+            chat_id,
+            from_message_id,
+            0,
+            true,
+            move |chat_id, messages| ChatViewCmd::LocalHistory {
+                chat_id,
+                generation,
+                messages,
+            },
+        );
+    }
+
+    fn request_sync_page(&self, chat_id: i64, sender: &ComponentSender<Self>) {
+        let generation = self.generation;
+        request_history(sender, chat_id, 0, 0, false, move |chat_id, messages| {
+            ChatViewCmd::SyncHistory {
+                chat_id,
+                generation,
+                messages,
+            }
+        });
+    }
+
+    fn show_local_history(
+        &mut self,
+        chat_id: i64,
+        generation: u64,
+        messages: Vec<Message>,
+        sender: &ComponentSender<Self>,
+    ) {
+        if self.chat_id != Some(chat_id) || self.generation != generation {
+            return;
+        }
+
+        if messages.is_empty() {
+            if self.messages.is_empty() {
+                self.is_loading = false;
+                self.load_older(sender);
+            } else {
+                self.request_sync_page(chat_id, sender);
+            }
+            return;
+        }
+
+        let is_first_page = self.messages.is_empty();
+        self.insert_messages(0, &messages, true, sender);
+        if is_first_page {
+            self.scroll_to_bottom();
+        }
+
+        if self.messages.len() < MIN_LOADED {
+            let oldest_id = self.messages.get(0).map_or(0, |item| item.borrow().id);
+            self.request_local_page(chat_id, oldest_id, sender);
+        } else {
+            self.request_sync_page(chat_id, sender);
+        }
+    }
+
+    fn merge_history(
+        &mut self,
+        chat_id: i64,
+        generation: u64,
+        page: Vec<Message>,
+        sender: &ComponentSender<Self>,
+    ) {
+        if self.chat_id != Some(chat_id) || self.generation != generation {
+            return;
+        }
+
+        self.is_loading = false;
+        self.has_more = !page.is_empty();
+        let was_at_bottom = self.is_at_bottom();
+
+        if self.merge_page(&page, sender) && was_at_bottom {
+            self.scroll_to_bottom();
+        }
+        if self.has_more && self.messages.len() < MIN_LOADED {
+            self.load_older(sender);
+        }
+    }
+
+    /// Returns whether newer messages were added.
+    fn merge_page(&mut self, page: &[Message], sender: &ComponentSender<Self>) -> bool {
+        let loaded = self.message_ids();
+        let page_ids: Vec<i64> = page.iter().map(|message| message.id).collect();
+        let missing = split_missing(&loaded, &page_ids);
+        let pick = |ids: &[i64]| -> Vec<Message> {
+            page.iter()
+                .filter(|message| ids.contains(&message.id))
+                .cloned()
+                .collect()
+        };
+
+        // Latest position first, so the earlier ones stay valid.
+        for (position, ids) in middle_runs(&loaded, &missing.middle) {
+            let position = u32::try_from(position).unwrap_or_default();
+            self.insert_messages(position, &pick(&ids), true, sender);
+        }
+        if !missing.older.is_empty() {
+            self.insert_messages(0, &pick(&missing.older), true, sender);
+        }
+        if missing.newer.is_empty() {
+            return false;
+        }
+
+        let end = self.messages.len();
+        self.insert_messages(end, &pick(&missing.newer), true, sender);
+        true
+    }
+
+    /// The database page may lack the target itself: then the view scrolls once it arrives.
+    fn merge_around(
+        &mut self,
+        chat_id: i64,
+        generation: u64,
+        page: Vec<Message>,
+        sender: &ComponentSender<Self>,
+    ) {
+        if self.chat_id != Some(chat_id) || self.generation != generation {
+            return;
+        }
+
+        self.is_loading = false;
+        self.merge_page(&page, sender);
+        self.has_newer = self.newest_id() < Some(self.last_message_id());
+        if let Some(target_id) = self.pending_target {
+            self.scroll_to_target(target_id);
+        }
+    }
+
+    fn message_ids(&self) -> Vec<i64> {
+        (0..self.messages.len())
+            .filter_map(|position| self.messages.get(position).map(|item| item.borrow().id))
+            .collect()
     }
 
     fn close(&mut self) {
@@ -713,54 +722,28 @@ impl ChatView {
             return;
         };
 
+        self.composer.emit(ComposerMsg::Close);
         relm4::spawn(async move {
             let _ = functions::close_chat(chat_id, td::client_id()).await;
         });
-        self.composer.set_text("");
-        self.set_compose(None);
-        self.set_searching(false);
+        self.pinned.emit(PinnedMsg::Close);
+        self.end_search();
         self.reset_history();
-        self.title.clear();
-        self.subtitle.clear();
-        self.header_avatar = None;
+        self.header.emit(HeaderMsg::Close);
     }
 
     fn reset_history(&mut self) {
         self.messages.clear();
+        self.generation += 1;
+        self.shows_spinner = false;
+        self.reveals_unread = None;
+        self.pending_target = None;
         self.is_loading = false;
         self.has_more = true;
         self.has_newer = false;
         self.is_at_bottom = true;
         self.unseen_count = 0;
         self.sticky_day.clear();
-    }
-
-    fn refresh_header(&mut self, sender: &ComponentSender<Self>) {
-        let store = self.store.borrow();
-        let Some(chat) = self.chat_id.and_then(|id| store.chats.get(&id)) else {
-            return;
-        };
-
-        self.title = chat.title.clone();
-        self.subtitle = store
-            .chat_activity(chat)
-            .unwrap_or_else(|| store.chat_subtitle(chat));
-        let chat_id = chat.id;
-        let sender = sender.clone();
-        self.header_avatar = td::chat_photo(chat).and_then(|file| {
-            avatars::get(file, move || {
-                sender.input(ChatViewMsg::ChatChanged(chat_id))
-            })
-        });
-    }
-
-    fn show_profile(&self, root: &adw::ToolbarView) {
-        let store = self.store.borrow();
-        let Some(chat) = self.chat_id.and_then(|id| store.chats.get(&id)) else {
-            return;
-        };
-
-        chat_info::present(root, &store, chat, self.header_avatar.as_ref());
     }
 
     /// Turns ✓ into ✓✓ for outgoing messages up to the last one the peer read.
@@ -807,11 +790,16 @@ impl ChatView {
             return;
         }
 
-        self.is_loading = true;
+        self.begin_loading(sender);
         let from_message_id = self.messages.get(0).map_or(0, |item| item.borrow().id);
-        request_history(sender, chat_id, from_message_id, 0, |chat_id, messages| {
-            ChatViewCmd::History { chat_id, messages }
-        });
+        request_history(
+            sender,
+            chat_id,
+            from_message_id,
+            0,
+            false,
+            |chat_id, messages| ChatViewCmd::History { chat_id, messages },
+        );
     }
 
     /// After a jump: the next page below the newest loaded message.
@@ -832,6 +820,7 @@ impl ChatView {
             chat_id,
             newest_id,
             1 - PAGE_SIZE,
+            false,
             |chat_id, messages| ChatViewCmd::Newer { chat_id, messages },
         );
     }
@@ -850,7 +839,7 @@ impl ChatView {
         self.has_more = !messages.is_empty();
         let is_first_page = self.messages.is_empty();
 
-        self.insert_messages(0, &messages, sender);
+        self.insert_messages(0, &messages, true, sender);
 
         if is_first_page {
             self.scroll_to_bottom();
@@ -878,7 +867,9 @@ impl ChatView {
             return;
         }
 
-        self.insert_messages(self.messages.len(), &newer, sender);
+        // Messages below the viewport stay unread until the user scrolls to the bottom.
+        let reaches_latest = newer.iter().any(|m| m.id >= self.last_message_id());
+        self.insert_messages(self.messages.len(), &newer, reaches_latest, sender);
         self.has_newer = self.newest_id() < Some(self.last_message_id());
     }
 
@@ -886,24 +877,70 @@ impl ChatView {
     fn show_around(
         &mut self,
         chat_id: i64,
+        generation: u64,
         target_id: i64,
         messages: Vec<Message>,
         sender: &ComponentSender<Self>,
     ) {
-        if self.chat_id != Some(chat_id) {
+        if self.chat_id != Some(chat_id) || self.generation != generation {
             return;
         }
 
-        self.is_loading = false;
-        self.insert_messages(0, &messages, sender);
-        self.has_newer = self.newest_id() < Some(self.last_message_id());
+        self.show_around_page(target_id, &messages, sender);
+    }
 
-        let Some(position) = self.messages.find(|row| row.id == target_id) else {
+    fn show_local_around(
+        &mut self,
+        chat_id: i64,
+        generation: u64,
+        target_id: i64,
+        messages: Vec<Message>,
+        sender: &ComponentSender<Self>,
+    ) {
+        if self.chat_id != Some(chat_id) || self.generation != generation {
             return;
+        }
+
+        if messages.is_empty() {
+            self.request_around(chat_id, target_id, AroundKind::Network, sender);
+            return;
+        }
+
+        self.show_around_page(target_id, &messages, sender);
+        self.is_loading = true;
+        self.request_around(chat_id, target_id, AroundKind::Sync, sender);
+    }
+
+    fn show_around_page(
+        &mut self,
+        target_id: i64,
+        messages: &[Message],
+        sender: &ComponentSender<Self>,
+    ) {
+        self.is_loading = false;
+        self.insert_messages(0, messages, false, sender);
+        self.has_newer = self.newest_id() < Some(self.last_message_id());
+        self.is_at_bottom = !self.has_newer;
+        self.scroll_to_target(target_id);
+    }
+
+    fn scroll_to_target(&mut self, target_id: i64) -> bool {
+        let Some(position) = self.messages.find(|row| row.id == target_id) else {
+            return false;
+        };
+        self.pending_target = None;
+        // Opened at the last read message: its successor, the first unread, shows.
+        let scroll_to = match self.reveals_unread.take() {
+            Some(unread_count) => {
+                self.unseen_count = u32::try_from(unread_count).unwrap_or_default();
+                (position + 1).min(self.messages.len() - 1)
+            }
+            None => position,
         };
         self.messages
             .view
-            .scroll_to(position, gtk::ListScrollFlags::NONE, None);
+            .scroll_to(scroll_to, gtk::ListScrollFlags::NONE, None);
+        true
     }
 
     /// Inserts a TDLib page (newest first) at `position`, oldest first so replies inside
@@ -911,10 +948,14 @@ impl ChatView {
     /// Inserts a TDLib page (newest first) at `position` with one `items-changed`: rows are
     /// built oldest first (so replies find quotes inside the page), grouped, then spliced
     /// in. Only the two neighbours outside the page are regrouped afterwards.
+    ///
+    /// A page that opens below unread messages must not mark them read: the user has not
+    /// scrolled to them.
     fn insert_messages(
         &mut self,
         position: u32,
         messages: &[Message],
+        marks_read: bool,
         sender: &ComponentSender<Self>,
     ) {
         let mut rows: Vec<MessageRow> = Vec::with_capacity(messages.len());
@@ -937,88 +978,66 @@ impl ChatView {
         let Some(chat_id) = self.chat_id else {
             return;
         };
-        mark_read(chat_id, messages.iter().map(|m| m.id).collect());
+        if marks_read {
+            mark_read(chat_id, messages.iter().map(|m| m.id).collect());
+        }
     }
 
-    fn send(&mut self, sender: &ComponentSender<Self>) {
-        let Some(chat_id) = self.chat_id else {
+    fn media_of(&self, message_id: i64) -> Option<Media> {
+        self.find_row(message_id)?.1.media
+    }
+
+    /// A click on a picture: photos and videos open in the viewer.
+    fn open_media(&self, message_id: i64, root: &adw::ToolbarView) {
+        let Some(media) = self.media_of(message_id) else {
             return;
         };
-        let (start, end) = self.composer.bounds();
-        let text = self.composer.text(&start, &end, false).trim().to_owned();
 
-        if text.is_empty() {
-            return;
+        match media.kind {
+            MediaKind::Sticker => {}
+            kind if kind.is_visual() => viewer::present(root, &media),
+            _ => self.media_action(message_id, root),
         }
+    }
 
-        self.composer.set_text("");
-        let target = self.compose.as_ref().map(|c| (c.kind, c.message_id));
-        self.set_compose(None);
+    /// The media's button: download, cancel the transfer, or open the finished file.
+    fn media_action(&self, message_id: i64, root: &adw::ToolbarView) {
+        let Some(media) = self.media_of(message_id) else {
+            return;
+        };
 
-        run(sender, async move {
-            let id = td::client_id();
-            let content = text_content(parse_markdown(text, id).await);
-
-            match target {
-                Some((ComposeKind::Edit, message_id)) => {
-                    functions::edit_message_text(chat_id, message_id, content, id)
-                        .await
-                        .map(drop)
+        let file = media::downloads::latest(&media.file);
+        match media::media_state(&file) {
+            MediaState::Download => media::downloads::download(&media.file),
+            MediaState::Active => media::downloads::cancel(&media.file),
+            MediaState::Open => match media.kind {
+                MediaKind::Document => {
+                    let window = root.root().and_downcast::<gtk::Window>();
+                    media::playback::open_with_default_app(window.as_ref(), &file.local.path);
                 }
-                Some((ComposeKind::Reply, message_id)) => functions::send_message(
-                    chat_id,
-                    None,
-                    Some(reply_to(message_id)),
-                    None,
-                    content,
-                    id,
-                )
-                .await
-                .map(drop),
-                None => functions::send_message(chat_id, None, None, None, content, id)
-                    .await
-                    .map(drop),
-            }
-        });
-    }
-
-    /// Sends a picked file: images as photos, anything else as a document.
-    fn send_file(&mut self, path: &Path, sender: &ComponentSender<Self>) {
-        let Some(chat_id) = self.chat_id else {
-            return;
-        };
-        let reply = self
-            .compose
-            .as_ref()
-            .filter(|c| c.kind == ComposeKind::Reply)
-            .map(|c| reply_to(c.message_id));
-        let content = file_content(path);
-
-        if reply.is_some() {
-            self.set_compose(None);
+                MediaKind::Audio | MediaKind::VoiceNote => {
+                    media::player::toggle_play(&file)
+                        .iter()
+                        .for_each(media::downloads::touch);
+                }
+                _ => viewer::present(root, &media),
+            },
         }
-        run(sender, async move {
-            functions::send_message(chat_id, None, reply, None, content, td::client_id())
-                .await
-                .map(drop)
-        });
     }
 
-    fn start_reply(&mut self, message_id: i64) {
+    fn start_reply(&self, message_id: i64) {
         let Some((_, row)) = self.find_row(message_id) else {
             return;
         };
 
-        self.set_compose(Some(ComposeTarget {
-            kind: ComposeKind::Reply,
+        self.composer.emit(ComposerMsg::Reply {
             message_id,
-            title: format!("Reply to {}", row.author),
-            text: td::snippet(&row.plain),
-        }));
+            author: row.author,
+            summary: row.summary,
+        });
     }
 
-    /// Fills the composer with the plain text at once, then with its Markdown source.
-    fn start_edit(&mut self, message_id: i64, sender: &ComponentSender<Self>) {
+    fn start_edit(&self, message_id: i64) {
         let Some((_, row)) = self.find_row(message_id) else {
             return;
         };
@@ -1026,40 +1045,31 @@ impl ChatView {
             return;
         };
 
-        self.composer.set_text(&row.plain);
-        self.set_compose(Some(ComposeTarget {
-            kind: ComposeKind::Edit,
+        self.composer.emit(ComposerMsg::Edit {
             message_id,
-            title: "Edit Message".into(),
-            text: td::snippet(&row.plain),
-        }));
-
-        sender.oneshot_command(async move {
-            match functions::get_markdown_text(formatted, td::client_id()).await {
-                Ok(enums::FormattedText::FormattedText(markdown)) => ChatViewCmd::EditText {
-                    message_id,
-                    text: markdown.text,
-                },
-                Err(error) => ChatViewCmd::Failed(error.message),
-            }
+            plain: row.plain,
+            formatted,
         });
     }
 
-    fn cancel_compose(&mut self) {
-        let is_editing = self
-            .compose
-            .as_ref()
-            .is_some_and(|c| c.kind == ComposeKind::Edit);
+    fn pick_forward_target(
+        &self,
+        message_id: i64,
+        root: &adw::ToolbarView,
+        sender: &ComponentSender<Self>,
+    ) {
+        let Some(from_chat_id) = self.chat_id else {
+            return;
+        };
 
-        if is_editing {
-            self.composer.set_text("");
-        }
-        self.set_compose(None);
-    }
-
-    fn set_compose(&mut self, target: Option<ComposeTarget>) {
-        self.is_composing.set(target.is_some());
-        self.compose = target;
+        let sender = sender.clone();
+        forward::present(root, &self.store.borrow(), move |to_chat_id| {
+            sender.input(ChatViewMsg::ForwardTo {
+                from_chat_id,
+                message_id,
+                to_chat_id,
+            });
+        });
     }
 
     fn copy(&self, message_id: i64, root: &adw::ToolbarView, sender: &ComponentSender<Self>) {
@@ -1081,88 +1091,11 @@ impl ChatView {
         });
     }
 
-    fn set_searching(&mut self, is_searching: bool) {
-        self.is_searching = is_searching;
-        if is_searching {
-            return;
-        }
-
+    fn end_search(&mut self) {
+        self.is_searching = false;
         self.has_search_results = false;
-        self.search_results.clear();
-    }
-
-    fn search(&mut self, query: String, sender: &ComponentSender<Self>) {
-        let Some(chat_id) = self.chat_id else {
-            return;
-        };
-        if query.trim().is_empty() {
-            self.has_search_results = false;
-            self.search_results.clear();
-            return;
-        }
-
-        sender.oneshot_command(async move {
-            let result = functions::search_chat_messages(
-                chat_id,
-                None,
-                query,
-                None,
-                0,
-                0,
-                SEARCH_LIMIT,
-                None,
-                td::client_id(),
-            )
-            .await;
-            match result {
-                Ok(FoundChatMessages::FoundChatMessages(found)) => ChatViewCmd::SearchResults {
-                    chat_id,
-                    messages: found.messages,
-                },
-                Err(error) => ChatViewCmd::Failed(error.message),
-            }
-        });
-    }
-
-    fn show_search_results(&mut self, chat_id: i64, messages: &[Message]) {
-        if self.chat_id != Some(chat_id) || !self.is_searching {
-            return;
-        }
-
-        let store = self.store.borrow();
-        let rows: Vec<SearchResultRow> = messages
-            .iter()
-            .map(|message| SearchResultRow {
-                message_id: message.id,
-                author: message_author(&store, message),
-                date: format!(
-                    "{}, {}",
-                    td::format_day(message.date),
-                    td::format_time(message.date)
-                ),
-                text: td::snippet(&td::message_text(&message.content)),
-            })
-            .collect();
-        drop(store);
-
-        self.search_results.clear();
-        self.search_results.extend_from_iter(rows);
-        self.has_search_results = true;
-    }
-
-    /// Closes the search and jumps to the picked message.
-    fn open_search_result(&mut self, sender: &ComponentSender<Self>) {
-        let position = self.search_results.selection_model.selected();
-        let Some(message_id) = self
-            .search_results
-            .get_visible(position)
-            .map(|item| item.borrow().message_id)
-        else {
-            return;
-        };
-
-        self.set_searching(false);
-        self.jump_to(message_id, sender);
+        self.search.emit(ChatSearchMsg::Activate(false));
+        self.header.emit(HeaderMsg::SetSearching(false));
     }
 
     /// Replaces the history with the page around `message_id`.
@@ -1172,16 +1105,49 @@ impl ChatView {
         };
 
         self.reset_history();
-        self.is_loading = true;
+        self.begin_loading(sender);
+        self.pending_target = Some(message_id);
+        // The bench has no database to ask first.
+        let kind = if bench::is_enabled() {
+            AroundKind::Network
+        } else {
+            AroundKind::Local
+        };
+        self.request_around(chat_id, message_id, kind, sender);
+    }
+
+    fn request_around(
+        &self,
+        chat_id: i64,
+        target_id: i64,
+        kind: AroundKind,
+        sender: &ComponentSender<Self>,
+    ) {
+        let generation = self.generation;
         request_history(
             sender,
             chat_id,
-            message_id,
+            target_id,
             -PAGE_SIZE / 2,
-            move |chat_id, messages| ChatViewCmd::Around {
-                chat_id,
-                target_id: message_id,
-                messages,
+            kind == AroundKind::Local,
+            move |chat_id, messages| match kind {
+                AroundKind::Local => ChatViewCmd::LocalAround {
+                    chat_id,
+                    generation,
+                    target_id,
+                    messages,
+                },
+                AroundKind::Network => ChatViewCmd::Around {
+                    chat_id,
+                    generation,
+                    target_id,
+                    messages,
+                },
+                AroundKind::Sync => ChatViewCmd::SyncAround {
+                    chat_id,
+                    generation,
+                    messages,
+                },
             },
         );
     }
@@ -1211,6 +1177,11 @@ impl ChatView {
             }
             Update::DeleteMessages(u) if u.is_permanent && self.chat_id == Some(u.chat_id) => {
                 u.message_ids.iter().for_each(|&id| self.remove_message(id));
+                self.pinned.emit(PinnedMsg::Deleted(u.message_ids));
+            }
+            Update::MessageIsPinned(u) if self.chat_id == Some(u.chat_id) => {
+                self.update_row(u.message_id, |row| row.is_pinned = u.is_pinned);
+                self.pinned.emit(PinnedMsg::PinChanged);
             }
             _ => {}
         }
@@ -1273,7 +1244,7 @@ impl ChatView {
 
     fn set_reply(&mut self, message_id: i64, replied: &Message) {
         let reply = Reply {
-            author: message_author(&self.store.borrow(), replied),
+            author: self.store.borrow().message_author(replied),
             text: td::snippet(&td::message_text(&replied.content)),
         };
         self.update_row(message_id, |row| row.reply = Some(reply));
@@ -1304,16 +1275,25 @@ impl ChatView {
             id: message.id,
             is_outgoing: message.is_outgoing,
             sender_key: td::sender_key(&message.sender_id),
-            author: message_author(&store, message),
+            author: store.message_author(message),
             shows_author,
             reply,
+            forwarded_from: message
+                .forward_info
+                .as_ref()
+                .map(|info| td::snippet(&store.origin_name(&info.origin))),
             markup: String::new(),
             plain: String::new(),
+            summary: String::new(),
+            media: None,
             formatted: None,
             date_unix: message.date,
-            day: td::format_day(message.date),
-            time: td::format_time(message.date),
+            day: format::format_day(message.date),
+            time: format::format_time(message.date),
             is_edited: message.edit_date > 0,
+            is_pinned: message.is_pinned,
+            can_pin: chat.is_some_and(|chat| store.can_pin(chat)),
+            can_forward: chat.is_some_and(|chat| !chat.has_protected_content),
             receipt: chat.map_or("", |chat| td::receipt(chat, message)),
             starts_day: true,
             starts_group: true,
@@ -1342,7 +1322,7 @@ impl ChatView {
         if let Some(row) = loaded {
             return Reply {
                 author: row.author,
-                text: td::snippet(&row.plain),
+                text: td::snippet(&row.summary),
             };
         }
 
@@ -1438,12 +1418,37 @@ impl ChatView {
             return false;
         }
 
+        let reached_bottom = is_at_bottom && !self.is_at_bottom && !self.has_newer;
         self.is_at_bottom = is_at_bottom;
         self.sticky_day = sticky_day;
         if is_at_bottom {
             self.unseen_count = 0;
         }
+        if reached_bottom {
+            self.mark_unread_loaded();
+        }
         true
+    }
+
+    fn mark_unread_loaded(&self) {
+        let Some(chat_id) = self.chat_id else {
+            return;
+        };
+        let last_read_id = self
+            .store
+            .borrow()
+            .chats
+            .get(&chat_id)
+            .map_or(0, |chat| chat.last_read_inbox_message_id);
+        let unread: Vec<i64> = self
+            .message_ids()
+            .into_iter()
+            .filter(|&id| id > last_read_id)
+            .collect();
+
+        if !unread.is_empty() {
+            mark_read(chat_id, unread);
+        }
     }
 
     /// Day of the row under the top edge; rows store it as their widget name.
@@ -1521,20 +1526,13 @@ fn splice_rows(
     store.splice(position, removed, &objects);
 }
 
-/// "You" for own messages, otherwise the sender's name.
-fn message_author(store: &td::Store, message: &Message) -> String {
-    if message.is_outgoing {
-        return "You".into();
-    }
-    store.sender_name(&message.sender_id)
-}
-
 /// `get_chat_history` page from `from_message_id`; a negative `offset` reaches newer messages.
 fn request_history(
     sender: &ComponentSender<ChatView>,
     chat_id: i64,
     from_message_id: i64,
     offset: i32,
+    only_local: bool,
     into_cmd: impl FnOnce(i64, Vec<Message>) -> ChatViewCmd + Send + 'static,
 ) {
     if bench::is_enabled() {
@@ -1552,7 +1550,7 @@ fn request_history(
             from_message_id,
             offset,
             PAGE_SIZE,
-            false,
+            only_local,
             td::client_id(),
         )
         .await;
@@ -1565,180 +1563,44 @@ fn request_history(
     });
 }
 
-/// Closing the search bar (button or Escape) also clears the query.
-fn clear_entry_on_close(bar: &gtk::SearchBar, entry: &gtk::SearchEntry) {
-    let entry = entry.clone();
-    bar.connect_search_mode_enabled_notify(move |bar| {
-        if !bar.is_search_mode() {
-            entry.set_text("");
-        }
-    });
-}
-
-/// Enter sends, Shift+Enter is a new line, Escape cancels a reply or edit.
-fn composer_key(
-    sender: &ComponentSender<ChatView>,
-    is_composing: &Cell<bool>,
-    key: gdk::Key,
-    state: gdk::ModifierType,
-) -> glib::Propagation {
-    if key == gdk::Key::Escape && is_composing.get() {
-        sender.input(ChatViewMsg::CancelCompose);
-        return glib::Propagation::Stop;
-    }
-
-    let is_enter = key == gdk::Key::Return || key == gdk::Key::KP_Enter;
-    if !is_enter || state.contains(gdk::ModifierType::SHIFT_MASK) {
-        return glib::Propagation::Proceed;
-    }
-
-    sender.input(ChatViewMsg::Send);
-    glib::Propagation::Stop
-}
-
-fn compose_icon(target: Option<&ComposeTarget>) -> &'static str {
-    match target.map(|c| c.kind) {
-        Some(ComposeKind::Edit) => "document-edit-symbolic",
-        _ => "mail-reply-sender-symbolic",
-    }
-}
-
-fn pick_file(root: &adw::ToolbarView, sender: &ComponentSender<ChatView>) {
-    let window = root.root().and_downcast::<gtk::Window>();
-    let dialog = gtk::FileDialog::builder()
-        .title("Send File")
-        .modal(true)
-        .build();
-    let sender = sender.clone();
-
-    dialog.open(window.as_ref(), gio::Cancellable::NONE, move |result| {
-        let Some(path) = result.ok().and_then(|file| file.path()) else {
-            return;
-        };
-        sender.input(ChatViewMsg::SendFile(path));
-    });
-}
-
-fn file_content(path: &Path) -> InputMessageContent {
-    let file = InputFile::Local(InputFileLocal {
-        path: path.to_string_lossy().into_owned(),
-    });
-    let is_photo = path
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            PHOTO_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
-        });
-
-    if !is_photo {
-        return InputMessageContent::InputMessageDocument(InputMessageDocument {
-            document: file,
-            thumbnail: None,
-            disable_content_type_detection: false,
-            caption: None,
-        });
-    }
-    InputMessageContent::InputMessagePhoto(InputMessagePhoto {
-        photo: file,
-        thumbnail: None,
-        added_sticker_file_ids: Vec::new(),
-        width: 0,
-        height: 0,
-        caption: None,
-        show_caption_above_media: false,
-        self_destruct_type: None,
-        has_spoiler: false,
-    })
-}
-
-fn reply_to(message_id: i64) -> InputMessageReplyTo {
-    InputMessageReplyTo::Message(InputMessageReplyToMessage {
-        message_id,
-        quote: None,
-        checklist_task_id: 0,
-    })
-}
-
-/// Parses `**bold**`, `__italic__`, `` `code` `` and `[text](url)`; on error sends the text as is.
-async fn parse_markdown(text: String, client_id: i32) -> FormattedText {
-    let plain = FormattedText {
-        text,
-        entities: Vec::new(),
-    };
-
-    match functions::parse_markdown(plain.clone(), client_id).await {
-        Ok(enums::FormattedText::FormattedText(parsed)) => parsed,
-        Err(_) => plain,
-    }
-}
-
-fn text_content(text: FormattedText) -> InputMessageContent {
-    InputMessageContent::InputMessageText(InputMessageText {
-        text,
-        link_preview_options: None,
-        clear_draft: true,
-    })
-}
-
-/// A `msg.*` action name and the input it sends with the message id.
-struct MessageAction {
-    name: &'static str,
-    msg: fn(i64) -> ChatViewMsg,
-}
-
-const MESSAGE_ACTIONS: &[MessageAction] = &[
-    MessageAction {
+const MESSAGE_ACTIONS: &[IdAction<ChatViewMsg>] = &[
+    IdAction {
         name: "reply",
         msg: ChatViewMsg::Reply,
     },
-    MessageAction {
+    IdAction {
+        name: "open-media",
+        msg: ChatViewMsg::OpenMedia,
+    },
+    IdAction {
+        name: "media-action",
+        msg: ChatViewMsg::MediaAction,
+    },
+    IdAction {
+        name: "forward",
+        msg: ChatViewMsg::Forward,
+    },
+    IdAction {
+        name: "pin",
+        msg: ChatViewMsg::Pin,
+    },
+    IdAction {
+        name: "unpin",
+        msg: ChatViewMsg::Unpin,
+    },
+    IdAction {
         name: "edit",
         msg: ChatViewMsg::Edit,
     },
-    MessageAction {
+    IdAction {
         name: "copy",
         msg: ChatViewMsg::Copy,
     },
-    MessageAction {
+    IdAction {
         name: "delete",
         msg: ChatViewMsg::Delete,
     },
 ];
-
-/// `msg.reply(id)`, `msg.edit(id)`, … used by the per-message context menu.
-fn message_actions(sender: &ComponentSender<ChatView>) -> gio::SimpleActionGroup {
-    let group = gio::SimpleActionGroup::new();
-
-    for &MessageAction { name, msg } in MESSAGE_ACTIONS {
-        let action = gio::SimpleAction::new(name, Some(glib::VariantTy::INT64));
-        let sender = sender.clone();
-        action.connect_activate(move |_, id| {
-            let Some(id) = id.and_then(|v| v.get::<i64>()) else {
-                return;
-            };
-            sender.input(msg(id));
-        });
-        group.add_action(&action);
-    }
-    group
-}
-
-fn confirm_delete(message_id: i64, root: &adw::ToolbarView, sender: &ComponentSender<ChatView>) {
-    let dialog = adw::AlertDialog::new(
-        Some("Delete Message?"),
-        Some("The message will be deleted for everyone in this chat"),
-    );
-    dialog.add_responses(&[("cancel", "_Cancel"), ("delete", "_Delete")]);
-    dialog.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
-    dialog.set_default_response(Some("cancel"));
-    dialog.set_close_response("cancel");
-
-    let sender = sender.clone();
-    dialog.connect_response(Some("delete"), move |_, _| {
-        sender.input(ChatViewMsg::ConfirmDelete(message_id));
-    });
-    dialog.present(Some(root));
-}
 
 /// Fires a request whose only interesting result is an error.
 fn run<T: Send + 'static>(
@@ -1753,14 +1615,109 @@ fn run<T: Send + 'static>(
     });
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AroundKind {
+    Local,
+    Network,
+    Sync,
+}
+
+/// Latest index first, so inserting one run doesn't shift the next. `loaded` is ascending.
+fn middle_runs(loaded: &[i64], middle: &[i64]) -> Vec<(usize, Vec<i64>)> {
+    let mut runs: Vec<(usize, Vec<i64>)> = Vec::new();
+
+    for &id in middle {
+        let index = loaded.partition_point(|&loaded_id| loaded_id < id);
+        match runs.iter_mut().find(|(run_index, _)| *run_index == index) {
+            Some((_, ids)) => ids.push(id),
+            None => runs.push((index, vec![id])),
+        }
+    }
+    runs.sort_by_key(|(index, _)| std::cmp::Reverse(*index));
+    runs
+}
+
+#[derive(Debug, Default, PartialEq)]
+struct Missing {
+    older: Vec<i64>,
+    /// Inside the loaded range (a gap in TDLib's database).
+    middle: Vec<i64>,
+    newer: Vec<i64>,
+}
+
+/// `loaded` is ascending.
+fn split_missing(loaded: &[i64], page: &[i64]) -> Missing {
+    let (first, last) = (loaded.first().copied(), loaded.last().copied());
+    let mut missing = Missing::default();
+
+    for &id in page {
+        if loaded.binary_search(&id).is_ok() {
+            continue;
+        }
+        match (first, last) {
+            (Some(first), _) if id < first => missing.older.push(id),
+            (_, Some(last)) if id < last => missing.middle.push(id),
+            _ => missing.newer.push(id),
+        }
+    }
+    missing
+}
+
+fn forward(
+    from_chat_id: i64,
+    message_id: i64,
+    to_chat_id: i64,
+    sender: &ComponentSender<ChatView>,
+) {
+    sender.oneshot_command(async move {
+        match forward::request::forward_message(from_chat_id, message_id, to_chat_id).await {
+            Ok(()) => ChatViewCmd::Notice("Message forwarded".into()),
+            Err(error) => ChatViewCmd::Failed(error.to_string()),
+        }
+    });
+}
+
 fn mark_read(chat_id: i64, message_ids: Vec<i64>) {
     relm4::spawn(async move {
         let _ = functions::view_messages(chat_id, message_ids, None, true, td::client_id()).await;
     });
 }
 
-fn chat_menu() -> gio::Menu {
-    let menu = gio::Menu::new();
-    menu.append(Some("Close Chat"), Some("win.close-chat"));
-    menu
+#[cfg(test)]
+mod tests {
+    use super::{Missing, middle_runs, split_missing};
+
+    #[test]
+    fn network_page_adds_only_the_missing_messages_where_they_belong() {
+        // The page is newest first, as TDLib returns it.
+        let page = [9, 8, 7, 6, 5, 4, 3];
+
+        assert_eq!(
+            split_missing(&[4, 5, 7, 8], &page),
+            Missing {
+                older: vec![3],
+                middle: vec![6],
+                newer: vec![9],
+            }
+        );
+        assert_eq!(
+            split_missing(&[3, 4, 5, 6, 7, 8, 9], &page),
+            Missing::default()
+        );
+        assert_eq!(
+            split_missing(&[], &[2, 1]),
+            Missing {
+                newer: vec![2, 1],
+                ..Missing::default()
+            }
+        );
+    }
+
+    #[test]
+    fn missing_messages_inside_the_range_go_in_one_run_per_gap() {
+        let runs = middle_runs(&[1, 5, 9], &[8, 7, 3, 2]);
+
+        assert_eq!(runs, vec![(2, vec![8, 7]), (1, vec![3, 2])]);
+        assert!(middle_runs(&[1, 5], &[]).is_empty());
+    }
 }

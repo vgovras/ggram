@@ -1,21 +1,38 @@
 mod app;
-mod auth;
-mod avatars;
 mod bench;
-mod chat_info;
-mod chat_list;
 mod chat_view;
-mod markup;
-mod message_row;
-mod state;
+mod features;
+mod libs;
+mod modules;
 mod td;
 
 use relm4::gtk::{gdk, glib};
 
+/// Every feature's stylesheet, in cascade order: a new feature adds one line.
+const STYLES: &str = concat!(
+    include_str!("../data/base.css"),
+    "\n",
+    include_str!("modules/chat_tile.css"),
+    "\n",
+    include_str!("features/sidebar/chat_list/chat_list.css"),
+    "\n",
+    include_str!("features/chat/header.css"),
+    "\n",
+    include_str!("features/chat/history/history.css"),
+    "\n",
+    include_str!("features/chat/composer/composer.css"),
+    "\n",
+    include_str!("features/chat/pinned/pinned.css"),
+    "\n",
+    include_str!("features/auth/auth.css"),
+);
+
 fn main() {
     use_freedesktop_notifications();
     let app = relm4::RelmApp::new("dev.ggram.Ggram");
-    relm4::set_global_css(include_str!("../data/style.css"));
+    relm4::set_global_css(STYLES);
+    relm4::gtk::gio::resources_register_include!("ggram.gresource")
+        .expect("the bundled icons are valid");
     add_adwaita_icon_fallback();
     app.run::<app::App>(());
 }
@@ -39,6 +56,7 @@ fn add_adwaita_icon_fallback() {
         return;
     };
     let theme = relm4::gtk::IconTheme::for_display(&display);
+    theme.add_resource_path("/dev/ggram/Ggram/icons");
 
     for data_dir in glib::system_data_dirs() {
         let Ok(folders) = std::fs::read_dir(data_dir.join("icons/Adwaita/symbolic")) else {

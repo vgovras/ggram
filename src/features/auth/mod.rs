@@ -1,14 +1,20 @@
-//! Login flow: phone number → code → 2FA password, or a QR code scanned from
-//! another device (Unigram's `Views/Authorization`).
+mod countries;
+mod qr;
 
-use qrcode::{Color, QrCode};
+use std::time::Duration;
+
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, glib};
 use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
-use tdlib_rs::enums::AuthorizationState;
+use tdlib_rs::enums::{self, AuthorizationState};
 use tdlib_rs::functions;
+use tdlib_rs::types::CountryInfo;
 
+use crate::libs::tdlib::TdError;
+use crate::modules::phone;
 use crate::td;
+use countries::{country_label, digits};
+use qr::render_qr;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Step {
@@ -65,6 +71,11 @@ pub struct AuthPage {
     step: Step,
     is_busy: bool,
     qr: Option<gdk::Texture>,
+    countries: Vec<CountryInfo>,
+    /// Bumped on every edit of the number; older lookups are dropped.
+    phone_seq: u64,
+    /// Digits of the number last looked up: formatting spaces don't trigger another lookup.
+    last_digits: String,
 }
 
 #[derive(Debug)]
@@ -72,6 +83,15 @@ pub enum AuthMsg {
     State(AuthorizationState),
     Submit,
     SwitchMethod,
+    Countries(Vec<CountryInfo>),
+    CountryPicked(u32),
+    PhoneChanged,
+    LookupPhone(u64),
+    PhoneInfo {
+        seq: u64,
+        country_code: Option<String>,
+        formatted: String,
+    },
 }
 
 #[derive(Debug)]
@@ -79,7 +99,6 @@ pub enum AuthOutput {
     Error(String),
 }
 
-/// Error message of a finished request, if it failed.
 #[derive(Debug)]
 pub struct RequestDone(Option<String>);
 
@@ -137,8 +156,20 @@ impl Component for AuthPage {
                                 add_css_class: "boxed-list",
                                 set_selection_mode: gtk::SelectionMode::None,
 
+                                #[name = "country"]
+                                adw::ComboRow {
+                                    set_title: "Country",
+                                    set_model: Some(&gtk::StringList::new(&[])),
+                                    #[watch]
+                                    set_visible: model.step == Step::Phone && !model.countries.is_empty(),
+                                    connect_selected_notify[sender] => move |row| {
+                                        sender.input(AuthMsg::CountryPicked(row.selected()));
+                                    },
+                                },
+
                                 #[name = "entry"]
                                 adw::EntryRow {
+                                    connect_changed[sender] => move |_| sender.input(AuthMsg::PhoneChanged),
                                     #[watch]
                                     set_title: step_text(model.step).field,
                                     #[watch]
@@ -194,8 +225,20 @@ impl Component for AuthPage {
             step: Step::Loading,
             is_busy: false,
             qr: None,
+            countries: Vec::new(),
+            phone_seq: 0,
+            last_digits: String::new(),
         };
         let widgets = view_output!();
+
+        let countries_sender = sender.clone();
+        relm4::spawn(async move {
+            if let Ok(enums::Countries::Countries(list)) =
+                functions::get_countries(td::client_id()).await
+            {
+                countries_sender.input(AuthMsg::Countries(list.countries));
+            }
+        });
 
         ComponentParts { model, widgets }
     }
@@ -218,9 +261,89 @@ impl Component for AuthPage {
                     Step::Password => widgets.password.text(),
                     _ => widgets.entry.text(),
                 };
-                self.submit(text.trim().to_owned(), &sender);
+                let text = text.trim().to_owned();
+                // The phone field shows spaces and a plus; TDLib wants the digits.
+                let text = if self.step == Step::Phone {
+                    digits(&text)
+                } else {
+                    text
+                };
+                self.submit(text, &sender);
             }
             AuthMsg::SwitchMethod => self.switch_method(&sender),
+            AuthMsg::Countries(list) => {
+                self.countries = list
+                    .into_iter()
+                    .filter(|c| !c.is_hidden && !c.calling_codes.is_empty())
+                    .collect();
+                let rows: Vec<String> = self.countries.iter().map(country_label).collect();
+                let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+                widgets
+                    .country
+                    .set_model(Some(&gtk::StringList::new(&rows)));
+                widgets.country.set_selected(gtk::INVALID_LIST_POSITION);
+            }
+            AuthMsg::CountryPicked(index) => {
+                let Some(country) = self.countries.get(index as usize) else {
+                    return;
+                };
+                let code = &country.calling_codes[0];
+                if digits(widgets.entry.text().as_str()).starts_with(code.as_str()) {
+                    return;
+                }
+                widgets.entry.set_text(&format!("+{code}"));
+                widgets.entry.set_position(-1);
+            }
+            AuthMsg::PhoneChanged => {
+                let number = digits(widgets.entry.text().as_str());
+                if self.step != Step::Phone || number == self.last_digits {
+                    return;
+                }
+                self.last_digits = number;
+                self.phone_seq += 1;
+                let seq = self.phone_seq;
+                let sender = sender.clone();
+                glib::timeout_add_local_once(Duration::from_millis(300), move || {
+                    sender.input(AuthMsg::LookupPhone(seq));
+                });
+                return;
+            }
+            AuthMsg::LookupPhone(seq) => {
+                if seq != self.phone_seq || self.last_digits.is_empty() {
+                    return;
+                }
+                let number = self.last_digits.clone();
+                relm4::spawn(async move {
+                    let Some(info) = phone::info(&number).await else {
+                        return;
+                    };
+                    sender.input(AuthMsg::PhoneInfo {
+                        seq,
+                        country_code: info.country_code,
+                        formatted: info.formatted,
+                    });
+                });
+                return;
+            }
+            AuthMsg::PhoneInfo {
+                seq,
+                country_code,
+                formatted,
+            } => {
+                if seq != self.phone_seq {
+                    return;
+                }
+                let position = country_code
+                    .and_then(|code| self.countries.iter().position(|c| c.country_code == code));
+                widgets
+                    .country
+                    .set_selected(position.map_or(gtk::INVALID_LIST_POSITION, |i| i as u32));
+                let text = format!("+{formatted}");
+                if !formatted.is_empty() && widgets.entry.text() != text {
+                    widgets.entry.set_text(&text);
+                    widgets.entry.set_position(-1);
+                }
+            }
         }
 
         self.update_view(widgets, sender);
@@ -275,7 +398,7 @@ impl AuthPage {
                 Step::Password => functions::check_authentication_password(text, id).await,
                 Step::Loading | Step::Qr | Step::Unsupported => Ok(()),
             };
-            RequestDone(result.err().map(|e| e.message))
+            RequestDone(result.err().map(|e| TdError::from(e).to_string()))
         });
     }
 
@@ -292,42 +415,9 @@ impl AuthPage {
             } else {
                 functions::request_qr_code_authentication(Vec::new(), id).await
             };
-            RequestDone(result.err().map(|e| e.message))
+            RequestDone(result.err().map(|e| TdError::from(e).to_string()))
         });
     }
-}
-
-const QR_QUIET_ZONE: usize = 4;
-const QR_MODULE_PX: usize = 6;
-
-/// Draws the login link as a black-on-white grayscale texture.
-fn render_qr(link: &str) -> Option<gdk::Texture> {
-    let code = QrCode::new(link).ok()?;
-    let modules = code.width();
-    let colors = code.to_colors();
-    let size = (modules + 2 * QR_QUIET_ZONE) * QR_MODULE_PX;
-
-    let module_at = |x: usize, y: usize| -> Option<Color> {
-        let x = (x / QR_MODULE_PX).checked_sub(QR_QUIET_ZONE)?;
-        let y = (y / QR_MODULE_PX).checked_sub(QR_QUIET_ZONE)?;
-        (x < modules && y < modules).then(|| colors[y * modules + x])
-    };
-    let pixels: Vec<u8> = (0..size * size)
-        .map(|i| match module_at(i % size, i / size) {
-            Some(Color::Dark) => 0,
-            _ => 255,
-        })
-        .collect();
-
-    let side = i32::try_from(size).ok()?;
-    let texture = gdk::MemoryTexture::new(
-        side,
-        side,
-        gdk::MemoryFormat::G8,
-        &glib::Bytes::from_owned(pixels),
-        size,
-    );
-    Some(texture.upcast())
 }
 
 fn send_tdlib_parameters(sender: &ComponentSender<AuthPage>) {
@@ -356,6 +446,6 @@ fn send_tdlib_parameters(sender: &ComponentSender<AuthPage>) {
             id,
         )
         .await;
-        RequestDone(result.err().map(|e| e.message))
+        RequestDone(result.err().map(|e| TdError::from(e).to_string()))
     });
 }

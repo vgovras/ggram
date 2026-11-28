@@ -1,0 +1,146 @@
+.chat-pane,
+.messages {
+  background-color: var(--view-bg-color);
+}
+
+/* Rows are plain containers; the bubbles carry the look. */
+.messages > row,
+.messages > row:hover {
+  padding: 0;
+  background: none;
+}
+
+/* Unigram's MessageContentPadding (10,4,10,6) and corner radius. */
+.bubble {
+  padding: 4px 10px 6px;
+  border-radius: 15px;
+}
+
+/* card-bg equals view-bg in the light theme, so incoming bubbles tint the view
+ * background with its own foreground for contrast in both themes. */
+.bubble.incoming {
+  background-color: alpha(var(--view-fg-color), 0.07);
+  color: var(--view-fg-color);
+}
+
+.bubble.outgoing {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
+.bubble.incoming:hover {
+  background-color: alpha(var(--view-fg-color), 0.1);
+}
+
+.bubble.outgoing:hover {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 92%, var(--accent-fg-color));
+}
+
+/* Corners next to the same sender's bubbles tighten. */
+.bubble.incoming.continued { border-top-left-radius: 4px; }
+.bubble.incoming.followed { border-bottom-left-radius: 4px; }
+.bubble.outgoing.continued { border-top-right-radius: 4px; }
+.bubble.outgoing.followed { border-bottom-right-radius: 4px; }
+
+.bubble.appear {
+  animation: message-appear 180ms ease-out;
+}
+
+@keyframes message-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.message-text {
+  font-size: 15px;
+}
+
+.message-author {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.message-meta {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.bubble.outgoing .message-meta {
+  opacity: 0.8;
+}
+
+.bubble.incoming link {
+  color: var(--accent-color);
+}
+
+.bubble.outgoing link {
+  color: var(--accent-fg-color);
+  text-decoration-line: underline;
+}
+
+.forwarded {
+  font-size: 14px;
+}
+
+.reply-quote {
+  padding: 2px 8px;
+  border-left: 3px solid currentColor;
+  border-radius: 4px;
+  background-color: alpha(currentColor, 0.1);
+  font-size: 14px;
+}
+
+.day-separator {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: alpha(var(--view-fg-color), 0.07);
+  color: alpha(var(--view-fg-color), 0.7);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.sticky-day {
+  background-color: color-mix(in srgb, var(--view-bg-color) 85%, var(--view-fg-color));
+}
+
+/* Photos, videos and stickers; the corner radius is Unigram's overlay radius. */
+.media {
+  border-radius: 10px;
+}
+
+.media.circle {
+  border-radius: 999px;
+}
+
+.media.sticker {
+  border-radius: 0;
+}
+
+/* Stickers have no bubble. */
+.bubble.sticker,
+.bubble.incoming.sticker,
+.bubble.outgoing.sticker,
+.bubble.sticker:hover {
+  padding: 0;
+  background: none;
+}
+
+.media-button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 12px;
+  border-radius: 999px;
+}
+
+.media-chip {
+  margin: 4px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.card-button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+}

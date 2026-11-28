@@ -1,0 +1,23 @@
+.online-dot {
+  min-width: 12px;
+  min-height: 12px;
+  border-radius: 999px;
+  background-color: var(--green-4);
+  box-shadow: 0 0 0 2px var(--sidebar-bg-color);
+}
+
+.identity-badge {
+  margin-left: 4px;
+  color: var(--accent-bg-color);
+}
+
+/* Unigram's Scam and Fake icons: the word in an outline. */
+.identity-chip {
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--destructive-bg-color);
+  border-radius: 4px;
+  color: var(--destructive-bg-color);
+  font-size: 10px;
+  font-weight: bold;
+}

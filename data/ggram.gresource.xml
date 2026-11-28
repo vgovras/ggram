@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/dev/ggram/Ggram/icons/scalable/actions">
+    <file>icons/ggram-verified-symbolic.svg</file>
+  </gresource>
+</gresources>

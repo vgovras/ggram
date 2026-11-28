@@ -1,7 +1,7 @@
 # ggram — agent instructions
 
 Native GNOME Telegram client, proof of concept. Same idea as Unigram (`~/Documents/Code/Unigram`, C# + TDLib on Windows), rebuilt with Rust, GTK4 and libadwaita.
-Scope: login (phone → code → 2FA, or QR code from another device), live chat list with profile photos, typing and online status, read receipts, desktop notifications, chat history with scroll-up loading, day separators and sender grouping, formatted text with links, sending text with Markdown, reply, edit, copy and delete, emoji picker, chat info dialog, group sender avatars and name colors. Reopens the last chat at startup. Packaged as an AppImage. Media, calls, folders and secret chats are out of scope.
+Scope: login (phone → code → 2FA, or QR code from another device), live chat list with profile photos, typing and online status, read receipts, desktop notifications, chat history with scroll-up loading, day separators and sender grouping, formatted text with links, sending text with Markdown, reply, edit, copy and delete, emoji picker, chat info dialog, group sender avatars and name colors, own typing status, drafts (saved and restored per chat), forwarding a message to another chat, the pinned message bar with Pin and Unpin, and chat list actions (pin, mute, mark as read or unread, archive, an Archived Chats view). Reopens the last chat at startup. Packaged as an AppImage. Media in bubbles: photos, videos and GIFs (preview, click opens the viewer), stickers (static; animated ones show their thumbnail), documents and audio (card with download and open), voice notes (play, waveform). Calls, folders, secret chats, albums, animated stickers, GIF autoplay and link previews are out of scope.
 
 ## Stack
 
@@ -22,7 +22,9 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 |---|---|
 | `make build` | Build the dev image (Fedora 45) |
 | `make run` | Build and start the app; the window opens on the host Wayland session |
-| `make check` | rustfmt check, clippy `-D warnings`, tests. Done means this is clean |
+| `make fast-check` | rustfmt check and clippy `-D warnings`, no tests. What a working session runs |
+| `make lint` | clippy `-D warnings` alone |
+| `make check` | `fast-check` plus tests. Done means this is clean |
 | `make fmt` | Format |
 | `make cargo ARGS="add <crate>"` | Any cargo command |
 | `make shell` | Shell in the container |
@@ -33,6 +35,8 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 | `make clean` | Remove containers and volumes (cargo cache, build output, TDLib session) |
 
 Rules:
+- Agent sessions run `make fmt` and `make lint` (or `make fast-check`). `make check`, `make test`, `make bench`, `make bench-profile` and `make profile` run only in the coordinating session, with the user's permission.
+- Linking uses mold through clang (`.cargo/config.toml`, both installed in the `Dockerfile`). Dev builds keep line tables only for our crate and no debug info for dependencies (`Cargo.toml`); perf call graphs still resolve our functions.
 - A missing system library goes into the `Dockerfile`, never a host install (`pacman`, AUR).
 - A command you need repeatedly gets a `Makefile` target.
 
@@ -47,33 +51,60 @@ Rules:
 | File | Role | Unigram counterpart |
 |---|---|---|
 | `src/main.rs` | `RelmApp`, global CSS, Adwaita icon fallback | `App.xaml.cs` |
-| `src/app.rs` | Window, `OverlaySplitView`, routes TDLib updates, window actions + accels, shortcuts and About dialogs | `MainPage`, `ClientService.OnResult` |
+| `src/app/mod.rs` | Window, `OverlaySplitView`, window actions + accels, shortcuts and About dialogs, quitting | `MainPage` |
+| `src/app/router.rs` | `App::route`: each TDLib update goes to the feature that owns it; a new feature adds one arm | `ClientService.OnResult` |
+| `src/app/notifications.rs` | Desktop notification for a message in an unmuted, unarchived chat; the `app.open-chat` action | — |
+| `src/app/session.rs` | `App::reset_session`: everything a log out resets | — |
 | `src/td.rs` | Client id, receive thread, `Store` cache of chats, users and typing actions, text, date and receipt helpers | `Td/*`, `ClientService` caches |
-| `src/auth.rs` | Login steps from `AuthorizationState`, QR code rendered to a `gdk::MemoryTexture` | `Views/Authorization` |
-| `src/chat_list.rs` | Sidebar: sorted `TypedListView`, search, connection banner, primary menu | `ChatListViewModel` |
-| `src/chat_view.rs` | History (both directions after a jump), live messages, in-chat search, sticky day, reply/edit/attach composer |
-| `src/message_row.rs` | Message bubble row: grouping flags, context menu; in-chat search result row |
-| `src/chat_info.rs` | Chat info dialog (avatar, status, username, phone, bio/description) | `DialogViewModel`, `ChatView` |
+| `src/features/auth/` | `AuthPage`: login steps from `AuthorizationState`, country picker and phone formatting; `qr.rs` renders the QR link to a `gdk::MemoryTexture`, `countries.rs` the country rows | `Views/Authorization` |
+| `src/features/sidebar/mod.rs` | `Sidebar` component: header, search entry, connection banner, stack «chats \| results»; launches `ChatList` and `GlobalSearch`, routes `SidebarMsg` to them and their outputs to `App` | `MainPage` |
+| `src/features/sidebar/chat_list/` | `ChatList`: sorted `TypedListView`, coalesced row flush, paging; `row.rs` the list row (`ChatRow`), `archive.rs` the Archived Chats switch | `ChatListViewModel` |
+| `src/features/sidebar/row_actions/` | Chat row context menu: `fill_row_menu` (items by row state) and `row_actions` (the `chat.*` action group: pin, mute, read, archive through `modules/chats`) | — |
+| `src/features/sidebar/global_search/` | `GlobalSearch` component (child of `Sidebar`): debounced query, four TDLib searches, results `ListBox`; `collect.rs` picks and dedups the rows (pure, tested), `row.rs` builds them | — |
+| `src/chat_view.rs` | History (both directions after a jump), live messages, sticky day, message menu; launches the header, the in-chat search, the composer and the pinned bar as child components and switches the chat / search page |
+| `src/features/chat/header.rs` | `Header` component: chat title (`display_title`), status or typing, photo, profile button (`chat_info`), Back in the narrow layout, chat menu, the search toggle; refreshes itself from the store on `ChatChanged` | `ChatView` header |
+| `src/features/chat/message_search/` | `ChatSearch` component: the search bar (its root), the `search_chat_messages` query and the results page, which the chat view hands over as an empty box (`ChatSearchInit::results_page`); `row.rs` is the result row. Outputs `JumpTo`, `Closed`, `HasResults` | `SearchMessagesViewModel` |
+| `src/features/chat/composer/` | `Composer` component (text, reply / edit bar, send, attach, join button, emoji). `state.rs`: `ComposerState` (Idle, Reply, Edit) and its pure transitions; `drafts.rs`: `DraftState`, `draft_change`, store and restore with the Markdown round trip; `typing.rs`: own typing status; `attach.rs`: file picker and photo or document; `join.rs`: join a channel or group | `DialogViewModel`, `ChatView` composer |
+| `src/features/chat/pinned/` | `PinnedBar` component (Unigram's `ChatPinnedMessage`): `mod.rs` state, button, context menu and `menu_entry` (the message menu's Pin / Unpin item); `geometry.rs` segment line, title and index (pure, tests); `list.rs` the all-pinned popover; `requests.rs` load, pin, unpin, unpin all | `ChatPinnedMessage` |
+| `src/features/chat/history/row.rs` | Message bubble row (`MessageRow`): grouping flags, forwarded-from line, media widgets, the bubble's right click |
+| `src/features/chat/history/menu.rs` | The message context menu as a table of `fn(&MessageRow) -> Option<MenuEntry>`, one line per item; each feature owns its entry (`forward_dialog::menu_entry`, `pinned::menu_entry`) and the `msg.*` actions stay in `chat_view.rs` |
+| `src/features/forward/` | "Forward To" dialog (`present`, searchable list of the chats the user may write to), the "Forward" menu entry, `request.rs` the `forward_message` TDLib call | `ChooseChatsPopup` |
+| `src/features/chat_info/` | Chat info dialog (avatar, status, identity mark); `rows.rs` builds its rows: phone, username, bio/description, the Notifications switch | `DialogViewModel`, `ChatView` |
 | `src/bench.rs` | `make bench`: synthetic chats and history, scripted resizes and chat openings timed on the frame clock | — |
-| `src/avatars.rs` | Shared photo cache: one TDLib download and one decode per file id, callbacks when ready | — |
-| `src/state.rs` | Last opened chat, kept next to the TDLib database | — |
-| `src/markup.rs` | Telegram text entities → Pango markup (UTF-16 offsets, links) | — |
-| `data/style.css` | Bubble, badge, composer and QR styles only | — |
+| `src/modules/avatars.rs` | Shared photo cache: one TDLib download and one decode per file id, callbacks when ready | — |
+| `src/features/media/mod.rs` | Media of a message as plain data (`Media`, sizes from TDLib), textures decoded to exactly the size a row reserves (`libs/textures`); `sizes.rs` the pure size helpers with tests | `Controls/Messages/Content/*`, `AspectView` |
+| `src/features/media/downloads.rs` | Registry of file states fed by `updateFile` (`watch`, `latest`), download and cancel | — |
+| `src/features/media/player.rs`, `playback.rs` | The audio player (one track at a time); `open_stream` and `open_with_default_app` (fallback when GTK can't play a file) | — |
+| `src/features/media/viewer.rs` | Dialog that shows a photo fitted to the window (double click: real size) or plays a video, GIF or video note | `GalleryWindow` |
+| `src/app/last_chat.rs` | Last opened chat, kept next to the TDLib database | — |
+| `src/modules/markup.rs` | Telegram text entities → Pango markup (UTF-16 offsets, links) | — |
+| `src/libs/format.rs` | Text for counts, file sizes, durations, dates and times ("1,234 members", "3.2 MB", "Yesterday") with tests; no crate imports | — |
+| `data/base.css` + `*.css` next to each feature | Shared name colors in `base.css`; each feature's styles live in its folder (`chat_list.css`, `history.css`, `composer.css`, `pinned.css`, `header.css`, `auth.css`, `modules/chat_tile.css`). `main.rs` joins them with `concat!(include_str!(..))`, one line per file, in cascade order. Not in the gresource: `build.rs` reruns on its inputs and re-downloads TDLib | — |
 | `data/dev.ggram.Ggram.{desktop,svg}` | Desktop entry and app icon, used by the AppImage | — |
 | `scripts/appimage.sh` | linuxdeploy + GTK plugin, runs in the container | — |
 
 ## How data flows
 
 1. `td::spawn_receiver` runs `tdlib_rs::receive()` on a std thread and emits `AppMsg::Td(update)`. The same loop resolves pending `functions::*` futures, so it must always run.
-2. `App::route` sends auth and connection updates to their components and message updates to `ChatView` (and a notification when the window isn't focused). It applies the rest to `Store`, then emits `ChatListMsg::Changed(chat_id)` and `ChatViewMsg::ChatChanged(chat_id)`. A private chat's id equals its user's id, so user and status updates refresh that chat too.
+2. `App::route` (`app/router.rs`) sends auth and connection updates to their components and message updates to `ChatView` (and a notification when the window isn't focused). It applies the rest to `Store`, then emits `SidebarMsg::Changed(chat_id)` and `ChatViewMsg::ChatChanged(chat_id)`. A private chat's id equals its user's id, so user and status updates refresh that chat too.
 3. Components call TDLib through `sender.oneshot_command(async { functions::x(.., td::client_id()).await })`. Errors are forwarded to `App` as a toast.
 4. Photos are lazy. Rows keep the TDLib `File` and call `avatars::bind` in `bind`, so only rows that are actually shown download. `avatars::get(file, on_ready)` returns the cached texture or starts one download per file id and calls every waiting `on_ready` when it finishes. A changed photo has a new file id.
 5. Startup chat: on `Ready`, `ChatList` gets `Restore(state::last_chat())`. It opens that chat as soon as its row appears, or the first chat once `load_chats` returns. `App` saves every opened chat. A restored chat doesn't leave the list on narrow windows.
-6. After `AuthorizationState::Closed` (log out), `App` resets the store and creates a new client.
+   Opening a chat (`ChatView::open_history`): with unread messages (`unread_count > 0`, `last_read_inbox_message_id != 0`) it jumps to the last read message with `jump_to` (which also asks the database first, `LocalAround`, then the network, `SyncAround`; gaps inside the loaded range go in as one insert per run, `middle_runs`), the first unread scrolls into view, and the messages below count as unseen (`unseen_count`); they are marked read only when the user reaches the bottom (`mark_unread_loaded`), never by the loaded page itself. Otherwise `get_chat_history(only_local = true)` fills the list at once (repeated until `MIN_LOADED` or empty), then the same request over the network is merged by message id (`split_missing`: older rows above, newer below, one splice each, existing rows untouched). An empty database falls back to the network path. Answers carry a `generation`, so a closed or replaced history ignores them. The spinner shows only after 300 ms with no rows (`SpinnerDue`). The bench ignores `only_local`.
+6. Drafts: `Composer` (a child of `ChatView`, which forwards `Open`, `Close`, `ChatChanged`, `FlushDraft` and the Reply / Edit picks of the message menu) stores its text and reply through `set_chat_draft_message` on `Close`, parsed from Markdown; Edit mode is never a draft. `Open` restores `Chat.draft_message`. `DraftState` knows whether a draft was just restored (no new date, so the chat doesn't jump up the list) or is still being converted (`Pending`, never cleared). `Store` applies `updateChatDraftMessage` only for the "Draft:" row preview, never to the open composer. On quit, `App` asks `ChatView`, which asks the composer to flush; its `DraftSaved` output travels back up, and only then `App` closes TDLib, so the request is not lost.
+7. The pinned bar (`PinnedBar`, a child of `ChatView`, which forwards `Open`, `Close`, `ChatChanged`, `updateMessageIsPinned` and permanent deletions, and the Pin / Unpin picks of the message menu): `Open` and every pin change or deletion of a pinned message call `search_chat_messages` with the `Pinned` filter (up to 100, newest first). The bar draws a cairo segment line (redrawn only by `sync`, never by scrolling), the current message and one button: unpin (one message, after a confirmation) or a popover list (several). A click on the text sends `JumpTo` and moves to the next older message; `ChatView` answers with `jump_to`. Right click offers Unpin / Unpin All, or Hide when the user can't pin. Pin and Unpin depend on `Store::can_pin`, which reads the user's group status from `updateSupergroup` / `updateBasicGroup`.
+8. Media: `MessageRow::set_content` builds a `Media` (kind, picture size from TDLib, files). `bind` shows the picture or card at that size, asks `media::texture` for the thumbnail at exactly that size (decoded on a worker thread, minithumbnail first) and takes a `media::watch` on the file; `unbind` drops it, which cancels a download nobody asked for. `Update::File` goes to `features::media::file_updated`, not to `Store`. A click sends `msg.open-media` / `msg.media-action`; the viewer and downloads use priority 30, thumbnails 1.
+9. After `AuthorizationState::Closed` (log out), `App::reset_session` (`app/session.rs`) resets the store, the avatar and media caches and the saved last chat, clears the sidebar and creates a new client.
 
 ## Conventions
 
 - Follow the `clean-code` skill.
+- Self-documenting code; a comment is the last resort.
+  - First make the code say it: a better name, an extracted function, a named constant, a type or enum (`newest_first: Vec<_>` instead of `// newest first`).
+  - A comment stays only for *why* the code can't show: a non-obvious constraint, a TDLib / GTK quirk (with the source or the measured number), a performance rule, a safety invariant.
+  - No comments that restate the name or the signature, narrate the steps, describe history ("now uses…"), or banner sections (`// ---- Textures ----`).
+  - Doc comments (`///`) only on items used outside their module, and only when they add something the name doesn't; `//!` at most one line, when the file name doesn't say it.
+  - Moving or changing code removes the comments in it that break these rules.
 - Keep code minimal: no GObject subclasses, use relm4 `view!` and `TypedListView`.
 - To update a list row, remove it and append it again. The sorter places it, and selection is restored by id.
 - In a `gtk::Stack`, put `#[watch] set_visible_child_name` after the `add_named` children, or GTK warns that the child is not found.
@@ -118,7 +149,7 @@ Rules:
   - `adw::Banner` for connection state
   - `adw::StatusPage` for empty states
   - `adw::Spinner` while loading
-- Design tokens (see `data/style.css`):
+- Design tokens (see `data/base.css` and the feature stylesheets):
   - Colors only from libadwaita variables (`--accent-bg-color`, `--view-bg-color`, palette `--green-4`, …), never hex.
   - Spacing on a 4/8/12/16 px grid. Exceptions: 2 px between bubbles of one group, the 9 px composer text margins that make it 40 px tall.
   - Type: message text 15 px, sender names 14 px bold, meta (time, status) 12 px.
@@ -140,4 +171,6 @@ Rules:
 - **`network_mode: host`.** DNS on the compose network doesn't resolve on this machine.
 - **Notifications use the freedesktop backend.** GNOME Shell drops GLib's default `gtk`-backend notifications from an app id without an installed `.desktop` file. `main.rs` sets `GNOTIFICATION_BACKEND=freedesktop` unless it's already set.
 - **AppImage hook is patched.** `linuxdeploy-plugin-gtk` exports `GDK_BACKEND=x11` and `GTK_THEME=Adwaita`. `scripts/appimage.sh` deletes both lines between the deploy and pack passes, keeping native Wayland and libadwaita styling. The AppImage bundles Fedora 45 libraries, so it needs a host glibc at least as new.
+- **GTK 4.24 links GStreamer itself.** `GtkMediaFile` and `GtkVideo` need no extra media module; they need plugins. The image installs `gstreamer1-plugins-good` (MP4 / Matroska / VP9), `gstreamer1-plugin-libav` (AAC) and `gstreamer1-plugin-openh264` (H.264, from the Fedora Cisco repo); Opus and Ogg come with `gstreamer1-plugins-base`. Sound goes to the host's PulseAudio / PipeWire socket, mounted at `/run/host-xdg/pulse/native` with `PULSE_SERVER` (the host needs `$XDG_RUNTIME_DIR/pulse/native`).
+- **AppImage and H.264.** `scripts/appimage.sh` bundles GStreamer with `linuxdeploy-plugin-gstreamer`, which points `GST_PLUGIN_SYSTEM_PATH` at the bundle, so the host's openh264 plugin is not visible there and the Cisco binary can't be redistributed. Videos and GIFs that GStreamer can't decode fall back to the system's default application (`gtk::FileLauncher`); voice notes, audio and VP9 play. This build step is untested.
 - **Named volumes.** The cargo cache, the build output (`/cargo-target`) and the TDLib database (`/data`) live in named volumes. `make clean` deletes the login session too.
