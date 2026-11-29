@@ -53,7 +53,9 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
             Step::Open(chat_id) => input.emit(AppMsg::ShowChat(chat_id)),
             Step::Page(tooltip) => click_tooltip(window.upcast_ref(), tooltip),
             Step::Shot(name) => save(&window, name),
-            Step::Dark => adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark),
+            Step::Dark => {
+                adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark)
+            }
         }
         glib::ControlFlow::Continue
     });
