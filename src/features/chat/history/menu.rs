@@ -11,7 +11,7 @@ use crate::libs::widgets::{IdAction, MenuEntry, fill_menu};
 type EntryOf = fn(&MessageRow) -> Option<MenuEntry>;
 
 /// The message context menu, top to bottom. A feature adds its item with one line here.
-const ENTRIES: &[EntryOf] = &[reactions, reply, forward, copy, edit, pin, select, delete];
+const ENTRIES: &[EntryOf] = &[reactions, reply, copy, pin, forward, select, edit, delete];
 
 pub fn fill_message_menu(menu: &gio::Menu, row: &MessageRow) {
     let entries: Vec<MenuEntry> = ENTRIES.iter().filter_map(|entry| entry(row)).collect();

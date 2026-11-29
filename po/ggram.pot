@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 11:47+0000\n"
+"POT-Creation-Date: 2026-11-29 12:02+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -699,7 +699,6 @@ msgid "_Rename"
 msgstr ""
 
 #: src/features/settings/mod.rs:56 src/features/sidebar/mod.rs:254
-#: src/features/sidebar/nav.rs:29
 msgid "Settings"
 msgstr ""
 
@@ -797,6 +796,11 @@ msgstr ""
 
 #: src/features/sidebar/mod.rs:132 src/features/sidebar/mod.rs:133
 msgid "Main Menu"
+msgstr ""
+
+#: src/features/sidebar/nav.rs:29
+msgctxt "Rail caption"
+msgid "Settings"
 msgstr ""
 
 #: src/features/sidebar/row_actions/mod.rs:81

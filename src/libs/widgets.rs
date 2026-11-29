@@ -68,6 +68,9 @@ pub fn fill_menu(menu: &gio::Menu, entries: &[MenuEntry]) {
             }
             None => {
                 let item = gio::MenuItem::new(Some(&entry.label), None);
+                if let Some(icon) = menu_icon(entry.action) {
+                    item.set_icon(&gio::ThemedIcon::new(icon));
+                }
                 let target = entry.target.map(|id| id.to_variant());
                 item.set_action_and_target_value(Some(entry.action), target.as_ref());
                 item
@@ -75,6 +78,20 @@ pub fn fill_menu(menu: &gio::Menu, entries: &[MenuEntry]) {
         };
         menu.append_item(&item);
     }
+}
+
+/// The design's icon for a menu action; actions without one show their label only.
+fn menu_icon(action: &str) -> Option<&'static str> {
+    Some(match action {
+        "msg.reply" => "ggram-reply-symbolic",
+        "msg.copy" => "ggram-copy-symbolic",
+        "msg.pin" | "msg.unpin" => "ggram-pin-symbolic",
+        "msg.forward" => "ggram-forward-symbolic",
+        "msg.select" => "ggram-select-symbolic",
+        "msg.edit" => "ggram-edit-symbolic",
+        "msg.delete" => "ggram-delete-symbolic",
+        _ => return None,
+    })
 }
 
 /// Capture phase, so a link label doesn't take the click first.

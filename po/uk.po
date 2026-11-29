@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 11:47+0000\n"
+"POT-Creation-Date: 2026-11-29 12:02+0000\n"
 "PO-Revision-Date: 2026-11-29 00:00+0200\n"
 "Last-Translator: ggram\n"
 "Language-Team: Ukrainian\n"
@@ -203,8 +203,9 @@ msgstr "Поки що не можна увійти тут"
 
 #: src/features/auth/mod.rs:473
 msgid "Finish signing up in the official Telegram app, then try again"
-msgstr "Завершіть реєстрацію в офіційному застосунку Telegram і спробуйте знову"
-"Завершіть реєстрацію в офіційному застосунку Telegram і спробуйте ще "
+msgstr ""
+"Завершіть реєстрацію в офіційному застосунку Telegram і спробуйте "
+"зновуЗавершіть реєстрацію в офіційному застосунку Telegram і спробуйте ще "
 "разЗавершіть реєстрацію в офіційному застосунку Telegram і спробуйте ще раз"
 
 #: src/features/chat/composer/attach.rs:23
@@ -551,7 +552,7 @@ msgstr "Закрити профіль"
 
 #: src/features/profile/mod.rs:77
 msgid "Profile"
-msgstr "Профіль"
+msgstr "Інформація"
 
 #: src/features/profile/mod.rs:156
 msgid "Search"
@@ -698,7 +699,6 @@ msgid "_Rename"
 msgstr "_Перейменувати"
 
 #: src/features/settings/mod.rs:56 src/features/sidebar/mod.rs:254
-#: src/features/sidebar/nav.rs:29
 msgid "Settings"
 msgstr "Налаштування"
 
@@ -772,7 +772,7 @@ msgstr "Чернетка"
 
 #: src/features/sidebar/folders/mod.rs:10
 msgid "All Chats"
-msgstr "Усі чати"
+msgstr "Усі"
 
 #: src/features/sidebar/global_search/mod.rs:69
 msgid "Messages"
@@ -797,6 +797,11 @@ msgstr "Архівовані чати"
 #: src/features/sidebar/mod.rs:132 src/features/sidebar/mod.rs:133
 msgid "Main Menu"
 msgstr "Головне меню"
+
+#: src/features/sidebar/nav.rs:29
+msgctxt "Rail caption"
+msgid "Settings"
+msgstr "Налашт."
 
 #: src/features/sidebar/row_actions/mod.rs:81
 msgid "Mark as Read"

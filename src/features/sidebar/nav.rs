@@ -1,4 +1,4 @@
-use gettextrs::gettext;
+use gettextrs::{gettext, pgettext};
 use relm4::adw::prelude::*;
 use relm4::gtk;
 
@@ -26,7 +26,7 @@ impl Page {
         match self {
             Page::Chats => gettext("Chats"),
             Page::Contacts => gettext("Contacts"),
-            Page::Settings => gettext("Settings"),
+            Page::Settings => pgettext("Rail caption", "Settings"),
         }
     }
 

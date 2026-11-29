@@ -17,6 +17,9 @@ enum Step {
     Open(i64),
     Page(&'static str),
     Shot(&'static str),
+    Click(&'static str),
+    Type(&'static str),
+    Search(&'static str),
     Dark,
     Icons,
     Top,
@@ -40,6 +43,14 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Shot("group"),
         Step::Open(numeric),
         Step::Shot("numeric"),
+        Step::Click("Chat Info"),
+        Step::Shot("profile"),
+        Step::Click("Close Profile"),
+        Step::Type("Привіт! Глянь, що вийшло з GTK 4"),
+        Step::Shot("composer"),
+        Step::Search("Оля"),
+        Step::Shot("search"),
+        Step::Search(""),
         Step::Icons,
         Step::Dark,
         Step::Shot("chat-dark"),
@@ -65,6 +76,17 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
             Step::Open(chat_id) => input.emit(AppMsg::ShowChat(chat_id)),
             Step::Page(tooltip) => click_tooltip(window.upcast_ref(), tooltip),
             Step::Shot(name) => save(&window, name),
+            Step::Click(tooltip) => click_tooltip(window.upcast_ref(), tooltip),
+            Step::Type(text) => {
+                if let Some(view) = find_widget::<gtk::TextView>(window.upcast_ref()) {
+                    view.buffer().set_text(text);
+                }
+            }
+            Step::Search(query) => {
+                if let Some(entry) = find_widget::<gtk::SearchEntry>(window.upcast_ref()) {
+                    entry.set_text(query);
+                }
+            }
             Step::Icons => save_icon_sheet(),
             Step::Dark => {
                 adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark)
@@ -81,13 +103,37 @@ fn scroll_to_top(window: &gtk::Widget) {
     }
 }
 
-/// Activates every visible toggle button with this tooltip (the rail's page buttons).
+/// The first mapped widget of this type, depth first.
+fn find_widget<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Option<T> {
+    if let Some(found) = widget.downcast_ref::<T>()
+        && found.is_mapped()
+    {
+        return Some(found.clone());
+    }
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        if let Some(found) = find_widget::<T>(&current) {
+            return Some(found);
+        }
+        child = current.next_sibling();
+    }
+    None
+}
+
+/// Activates every visible toggle button or button with this tooltip (the rail's page buttons,
+/// the header's Chat Info).
 fn click_tooltip(widget: &gtk::Widget, tooltip: &str) {
     if let Some(button) = widget.downcast_ref::<gtk::ToggleButton>()
         && button.tooltip_text().as_deref() == Some(tooltip)
         && button.is_mapped()
     {
         button.set_active(true);
+    }
+    if let Some(button) = widget.downcast_ref::<gtk::Button>()
+        && button.tooltip_text().as_deref() == Some(tooltip)
+        && button.is_mapped()
+    {
+        button.emit_clicked();
     }
     let mut child = widget.first_child();
     while let Some(current) = child {
