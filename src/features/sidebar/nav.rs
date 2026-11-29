@@ -2,8 +2,6 @@ use gettextrs::{gettext, pgettext};
 use relm4::adw::prelude::*;
 use relm4::gtk;
 
-const BUTTON_SIZE: i32 = 40;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
     Chats,
@@ -52,7 +50,7 @@ impl Page {
 pub struct PageButtons {
     pub root: gtk::Box,
     buttons: Vec<(Page, gtk::ToggleButton)>,
-    /// The rail's Chats badge: the unread total of the main list.
+    /// The Chats badge: the unread total of the main list.
     unread: Option<gtk::Label>,
 }
 
@@ -63,21 +61,17 @@ impl PageButtons {
             .orientation(orientation)
             .spacing(4)
             .homogeneous(!is_rail)
+            .hexpand(!is_rail)
             .css_classes(["page-buttons"])
             .build();
 
         let mut unread = None;
         let mut buttons: Vec<(Page, gtk::ToggleButton)> = Vec::with_capacity(Page::ALL.len());
         for page in Page::ALL {
-            let button = if is_rail {
-                let (button, badge) = rail_item(page);
-                if page == Page::Chats {
-                    unread = Some(badge);
-                }
-                button
-            } else {
-                icon_item(page)
-            };
+            let (button, badge) = rail_item(page);
+            if page == Page::Chats {
+                unread = Some(badge);
+            }
             button.set_group(buttons.first().map(|(_, first)| first));
             button.update_property(&[gtk::accessible::Property::Label(&page.label())]);
 
@@ -179,17 +173,4 @@ fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
         });
     });
     (button, badge)
-}
-
-/// The icon-only item of the collapsed bottom bar.
-fn icon_item(page: Page) -> gtk::ToggleButton {
-    let button = gtk::ToggleButton::builder()
-        .icon_name(page.icon())
-        .tooltip_text(page.label())
-        .css_classes(["flat"])
-        .halign(gtk::Align::Center)
-        .valign(gtk::Align::Center)
-        .build();
-    button.set_size_request(BUTTON_SIZE, BUTTON_SIZE);
-    button
 }

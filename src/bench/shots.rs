@@ -23,6 +23,7 @@ enum Step {
     Dark,
     Icons,
     Top,
+    List,
 }
 
 pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, chat_ids: &[i64]) {
@@ -65,6 +66,8 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Shot("medium"),
         Step::Size(420, 800),
         Step::Shot("narrow"),
+        Step::List,
+        Step::Shot("narrow-list"),
     ];
     let mut steps = steps.into_iter();
     let (window, input) = (window.clone(), input.clone());
@@ -94,6 +97,11 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
                 adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark)
             }
             Step::Top => scroll_to_top(window.upcast_ref()),
+            Step::List => {
+                if let Some(split) = find_widget::<adw::OverlaySplitView>(window.upcast_ref()) {
+                    split.set_show_sidebar(true);
+                }
+            }
         }
         glib::ControlFlow::Continue
     });

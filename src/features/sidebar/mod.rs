@@ -168,6 +168,7 @@ impl SimpleComponent for Sidebar {
                         // No transition: opacity animations on large widgets drop frames.
                         #[wrap(Some)]
                         set_content = &gtk::Stack {
+                            set_hhomogeneous: false,
                             set_transition_type: gtk::StackTransitionType::None,
 
                             #[name = "chats_page"]
@@ -194,6 +195,7 @@ impl SimpleComponent for Sidebar {
 
             #[name = "bottom_bar"]
             gtk::Box {
+                add_css_class: "bottom-bar",
                 #[watch]
                 set_visible: model.is_collapsed,
             },
@@ -405,7 +407,9 @@ impl Sidebar {
     /// the avatar follows a new photo of the user as well.
     fn refresh_rail(&self) {
         let store = self.store.borrow();
-        self.rail.set_unread(store.unread_count(&TdChatList::Main));
+        let unread = store.unread_count(&TdChatList::Main);
+        self.rail.set_unread(unread);
+        self.bottom_bar.set_unread(unread);
         if let Some(me) = store.my_user() {
             let photo = me.profile_photo.as_ref().map(|photo| &photo.small);
             bind_avatar(

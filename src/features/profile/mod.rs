@@ -130,6 +130,8 @@ impl Component for Profile {
 
                                     #[wrap(Some)]
                                     set_child = &adw::ButtonContent {
+                                        // Long translations ellipsize instead of widening the fixed panel.
+                                        set_can_shrink: true,
                                         set_icon_name: "ggram-compose-symbolic",
                                         set_label: &gettext("Message"),
                                     },
@@ -140,6 +142,7 @@ impl Component for Profile {
 
                                     #[wrap(Some)]
                                     set_child = &adw::ButtonContent {
+                                        set_can_shrink: true,
                                         #[watch]
                                         set_icon_name: model.mute_icon(),
                                         #[watch]
@@ -152,6 +155,7 @@ impl Component for Profile {
 
                                     #[wrap(Some)]
                                     set_child = &adw::ButtonContent {
+                                        set_can_shrink: true,
                                         set_icon_name: "ggram-search-symbolic",
                                         set_label: &gettext("Search"),
                                     },

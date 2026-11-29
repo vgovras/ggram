@@ -468,6 +468,12 @@ fn add_breakpoint(
         "max-sidebar-width",
         Some(&COLLAPSED_SIDEBAR_MAX_WIDTH.to_value()),
     );
+    // The collapsed sidebar is an overlay as wide as the window.
+    breakpoint.add_setter(
+        split_view,
+        "sidebar-width-fraction",
+        Some(&1.0_f64.to_value()),
+    );
     profile::collapse_in(&breakpoint, profile_panel);
     window.add_breakpoint(breakpoint);
 }
