@@ -73,12 +73,49 @@ impl Accent {
     }
 }
 
+/// The interface language. `System` leaves the choice to the environment's locale.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Language {
+    System,
+    English,
+    Ukrainian,
+}
+
+impl Language {
+    pub const ALL: [Language; 3] = [Language::System, Language::English, Language::Ukrainian];
+
+    fn key(self) -> &'static str {
+        match self {
+            Language::System => "system",
+            Language::English => "en",
+            Language::Ukrainian => "uk",
+        }
+    }
+
+    fn from_key(key: &str) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|language| language.key() == key)
+            .unwrap_or(Language::System)
+    }
+
+    /// The `LANGUAGE` value gettext reads before the locale; `None` keeps the environment's.
+    pub fn gettext_language(self) -> Option<&'static str> {
+        match self {
+            Language::System => None,
+            Language::English => Some("en"),
+            Language::Ukrainian => Some("uk"),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Preferences {
     pub theme: Theme,
     pub accent: Accent,
     pub wallpaper: bool,
     pub show_notifications: bool,
+    pub language: Language,
 }
 
 impl Default for Preferences {
@@ -88,6 +125,7 @@ impl Default for Preferences {
             accent: Accent::System,
             wallpaper: true,
             show_notifications: true,
+            language: Language::System,
         }
     }
 }
@@ -114,6 +152,9 @@ pub fn load() -> Preferences {
         show_notifications: file
             .boolean(NOTIFICATIONS, "show")
             .unwrap_or(defaults.show_notifications),
+        language: file
+            .string(APPEARANCE, "language")
+            .map_or(defaults.language, |key| Language::from_key(&key)),
     }
 }
 
@@ -131,6 +172,7 @@ pub fn save(preferences: &Preferences) {
     file.set_string(APPEARANCE, "accent", preferences.accent.key());
     file.set_boolean(APPEARANCE, "wallpaper", preferences.wallpaper);
     file.set_boolean(NOTIFICATIONS, "show", preferences.show_notifications);
+    file.set_string(APPEARANCE, "language", preferences.language.key());
     let _ = file.save_to_file(path());
 }
 
@@ -157,5 +199,15 @@ mod tests {
         for accent in Accent::ALL {
             assert_eq!(Accent::from_key(accent.key()), accent);
         }
+        for language in Language::ALL {
+            assert_eq!(Language::from_key(language.key()), language);
+        }
+    }
+
+    #[test]
+    fn the_language_is_the_system_s_unless_chosen() {
+        assert_eq!(Preferences::default().language, Language::System);
+        assert_eq!(Language::System.gettext_language(), None);
+        assert_eq!(Language::Ukrainian.gettext_language(), Some("uk"));
     }
 }

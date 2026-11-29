@@ -6,6 +6,7 @@ use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 use crate::features::chat_info;
 use crate::libs::widgets::animations_enabled;
 use crate::modules::avatars;
+use crate::modules::chat_tile::avatar_text;
 use crate::modules::store;
 use crate::modules::store::SharedStore;
 
@@ -16,6 +17,8 @@ pub struct Header {
     subtitle: String,
     /// The subtitle is a typing status: it ends with the animated dots.
     is_typing: bool,
+    /// Typing or online: the status is in the accent colour, as in the design.
+    is_accented: bool,
     avatar: Option<gdk::Texture>,
     /// The window shows one pane at a time: the header gets a back button.
     is_collapsed: bool,
@@ -86,7 +89,7 @@ impl Component for Header {
                         set_size: 32,
                         set_show_initials: true,
                         #[watch]
-                        set_text: Some(&model.title),
+                        set_text: Some(&avatar_text(&model.title)),
                         #[watch]
                         set_custom_image: model.avatar.as_ref(),
                     },
@@ -107,8 +110,8 @@ impl Component for Header {
                             set_spacing: 4,
 
                             gtk::Label {
-                                add_css_class: "chat-status",
-                                add_css_class: "dim-label",
+                                #[watch]
+                                set_css_classes: model.status_classes(),
                                 set_xalign: 0.0,
                                 set_ellipsize: gtk::pango::EllipsizeMode::End,
                                 #[watch]
@@ -175,6 +178,7 @@ impl Component for Header {
             title: String::new(),
             subtitle: String::new(),
             is_typing: false,
+            is_accented: false,
             avatar: None,
             is_collapsed: false,
             is_searching: false,
@@ -234,18 +238,27 @@ impl Header {
         self.title = store.display_title(chat);
         let activity = store.chat_activity(chat);
         self.is_typing = activity.is_some();
+        self.is_accented = self.is_typing || store.is_online(chat);
         self.subtitle = activity.unwrap_or_else(|| store.chat_subtitle(chat));
         let sender = sender.clone();
         self.avatar = store::chat_photo(chat)
             .and_then(|file| avatars::get(file, move || sender.input(HeaderMsg::ChatChanged)));
     }
 
+    fn status_classes(&self) -> &'static [&'static str] {
+        if self.is_accented {
+            &["chat-status", "accent"]
+        } else {
+            &["chat-status", "dim-label"]
+        }
+    }
+
     /// The dots pulse only while animations are on; otherwise they stay static.
     fn typing_dots_classes(&self) -> &'static [&'static str] {
         if animations_enabled() {
-            &["typing-dots", "dim-label", "animated"]
+            &["typing-dots", "accent", "animated"]
         } else {
-            &["typing-dots", "dim-label"]
+            &["typing-dots", "accent"]
         }
     }
 

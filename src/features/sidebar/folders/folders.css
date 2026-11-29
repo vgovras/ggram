@@ -12,6 +12,7 @@ button.folder-tab {
   border-radius: 7px;
   background: none;
   box-shadow: none;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -30,4 +31,20 @@ button.folder-tab .unread-badge {
   min-height: 18px;
   padding: 0 5px;
   font-size: 11px;
+}
+
+/* Edge fades show where the tabs scroll: each is visible only while the strip can scroll
+ * towards its edge (the Folders component sets the visibility). They start from the track's
+ * colour, so the tabs fade into it. */
+.folder-fade {
+  min-width: 24px;
+  --track-color: color-mix(in srgb, var(--sidebar-bg-color) 94%, var(--window-fg-color));
+}
+
+.folder-fade.start {
+  background-image: linear-gradient(to right, var(--track-color), alpha(var(--window-fg-color), 0));
+}
+
+.folder-fade.end {
+  background-image: linear-gradient(to left, var(--track-color), alpha(var(--window-fg-color), 0));
 }

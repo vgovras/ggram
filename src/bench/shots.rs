@@ -7,6 +7,7 @@ use relm4::gtk::{gdk, glib, graphene};
 use relm4::{adw, gtk};
 
 use crate::app::AppMsg;
+use crate::bench::NUMERIC_TITLE_INDEX;
 
 const SETTLE: Duration = Duration::from_millis(700);
 const OUT_DIR: &str = "build/shots";
@@ -17,18 +18,27 @@ enum Step {
     Page(&'static str),
     Shot(&'static str),
     Dark,
+    Top,
 }
 
 pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, chat_ids: &[i64]) {
     let _ = std::fs::create_dir_all(OUT_DIR);
     let first = chat_ids.first().copied().unwrap_or_default();
     let group = chat_ids.iter().copied().find(|id| *id < 0).unwrap_or(first);
+    let numeric = chat_ids
+        .get(NUMERIC_TITLE_INDEX as usize - 1)
+        .copied()
+        .unwrap_or(first);
     let steps = vec![
         Step::Size(1400, 900),
         Step::Open(first),
         Step::Shot("chat"),
+        Step::Top,
+        Step::Shot("chat-top"),
         Step::Open(group),
         Step::Shot("group"),
+        Step::Open(numeric),
+        Step::Shot("numeric"),
         Step::Dark,
         Step::Shot("chat-dark"),
         Step::Page("Contacts"),
@@ -56,9 +66,16 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
             Step::Dark => {
                 adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark)
             }
+            Step::Top => scroll_to_top(window.upcast_ref()),
         }
         glib::ControlFlow::Continue
     });
+}
+
+fn scroll_to_top(window: &gtk::Widget) {
+    if let Some(list) = super::run::find_message_list(window) {
+        list.scroll_to(0, gtk::ListScrollFlags::NONE, None);
+    }
 }
 
 /// Activates every visible toggle button with this tooltip (the rail's page buttons).

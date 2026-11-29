@@ -101,7 +101,14 @@ const PARAGRAPHS: [&str; 6] = [
 ];
 const LINK: &str = "https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtklistbase.c";
 /// Synthetic chat folders; `folder_has_chat` decides which chats each one holds.
-const FOLDER_NAMES: [(i32, &str); 2] = [(1, "Personal"), (2, "Work")];
+const FOLDER_NAMES: [(i32, &str); 3] = [(1, "Personal"), (2, "Work"), (3, "Business clients")];
+/// A chat whose title has no letters: its avatar shows the first two characters.
+pub const NUMERIC_TITLE_INDEX: i64 = 4;
+/// The chats pinned to the top of the main list, and the one whose pinned message shows in the bar.
+const PINNED_INDEXES: [i64; 2] = [1, 3];
+const PINNED_CHAT_ID: i64 = 1;
+/// Pinned chats sort above the rest, like TDLib's larger order values for them.
+const PINNED_ORDER_BOOST: i64 = 1 << 40;
 
 pub(super) fn is_enabled() -> bool {
     static IS_ENABLED: OnceLock<bool> = OnceLock::new();
@@ -192,7 +199,8 @@ fn unread_count_update(chats: &[Chat], list: ChatList) -> Update {
 fn folder_has_chat(folder_id: i32, index: i64) -> bool {
     match folder_id {
         1 => index % 2 == 0,
-        _ => index % 3 == 0,
+        2 => index % 3 == 0,
+        _ => index % 5 == 1,
     }
 }
 
@@ -223,7 +231,9 @@ fn synthetic_user(id: i64) -> User {
 }
 
 fn synthetic_chat(index: i64) -> Chat {
-    let (base, title) = if is_group_chat(index) {
+    let (base, title) = if index == NUMERIC_TITLE_INDEX {
+        (fixtures::private_chat(index), "2402".to_owned())
+    } else if is_group_chat(index) {
         let title = GROUP_TITLES[(index as usize / 3) % GROUP_TITLES.len()];
         (
             fixtures::basic_group_chat(index),
@@ -243,7 +253,9 @@ fn synthetic_chat(index: i64) -> Chat {
     }
 
     let unread_count = if index % 4 == 0 { index as i32 * 3 } else { 0 };
-    let order = last_message.as_ref().map_or(1, |m| i64::from(m.date));
+    let is_pinned = PINNED_INDEXES.contains(&index);
+    let order = last_message.as_ref().map_or(1, |m| i64::from(m.date))
+        + if is_pinned { PINNED_ORDER_BOOST } else { 0 };
     let lists = std::iter::once(ChatList::Main).chain(
         FOLDER_NAMES
             .iter()
@@ -258,7 +270,7 @@ fn synthetic_chat(index: i64) -> Chat {
             .map(|list| ChatPosition {
                 list,
                 order,
-                is_pinned: false,
+                is_pinned,
                 source: None,
             })
             .collect(),
@@ -271,6 +283,18 @@ fn synthetic_chat(index: i64) -> Chat {
         notification_settings,
         ..base
     }
+}
+
+/// The Pinned filter's answer: one message in the pinned chat, none elsewhere.
+pub fn pinned_messages(chat_id: i64) -> Vec<Message> {
+    if chat_id != PINNED_CHAT_ID {
+        return Vec::new();
+    }
+    vec![fixtures::message(
+        chat_id,
+        1,
+        "Реліз 0.3 — у пʼятницю о 18:00",
+    )]
 }
 
 pub(super) fn history(chat_id: i64) -> Vec<Message> {
@@ -908,7 +932,7 @@ impl Bench {
     }
 }
 
-fn find_message_list(widget: &gtk::Widget) -> Option<gtk::ListView> {
+pub(super) fn find_message_list(widget: &gtk::Widget) -> Option<gtk::ListView> {
     find_with_class(widget, "messages")
 }
 

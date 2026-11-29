@@ -175,8 +175,8 @@ impl MessageRow {
         self.receipt == message_body::RECEIPT_FAILED
     }
 
-    /// `continued` / `followed` tighten the sender-side corners next to the same sender's
-    /// bubbles above / below.
+    /// `followed` marks a bubble with the same sender's bubble below it: only the last one
+    /// of a group has the sender-side tail corner.
     fn bubble_classes(&self) -> Vec<&'static str> {
         let side = if self.is_outgoing {
             "outgoing"
@@ -184,7 +184,6 @@ impl MessageRow {
             "incoming"
         };
         let optional = [
-            (!self.starts_group, "continued"),
             (!self.ends_group, "followed"),
             (self.is_new, "appear"),
             (self.is_selected, "selected"),

@@ -6,7 +6,7 @@ use relm4::gtk::gdk;
 use relm4::{RelmWidgetExt, adw, gtk};
 use tdlib_rs::types::Chat;
 
-use crate::modules::chat_tile::IdentityBadge;
+use crate::modules::chat_tile::{IdentityBadge, avatar_text};
 use crate::modules::identity::Special;
 use crate::modules::store::Store;
 use rows::{add_about, detail_row, notifications_row};
@@ -88,7 +88,7 @@ fn dialog(
                                 set_size: 96,
                                 set_show_initials: special.is_none(),
                                 set_icon_name: special.map(Special::icon),
-                                set_text: Some(title),
+                                set_text: Some(&avatar_text(title)),
                                 set_custom_image: avatar,
                                 set_margin_bottom: 8,
                             },

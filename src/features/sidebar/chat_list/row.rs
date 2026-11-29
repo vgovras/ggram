@@ -23,6 +23,8 @@ pub(super) struct ChatRow {
     /// Muted chats get a grey unread badge.
     pub(super) is_muted: bool,
     pub(super) is_pinned: bool,
+    /// The lowest of the pinned chats: a hairline under its row closes the pinned group.
+    pub(super) is_last_pinned: bool,
     pub(super) is_archived: bool,
     /// Marked as unread by hand: a dot instead of a count.
     pub(super) is_marked_unread: bool,
@@ -61,7 +63,6 @@ pub struct ChatRowWidgets {
     mute: gtk::Image,
     date: gtk::Label,
     preview_author: gtk::Label,
-    pin: gtk::Image,
     badge: gtk::Label,
     mention: gtk::Label,
     reaction: gtk::Image,
@@ -98,11 +99,6 @@ impl RelmListItem for ChatRow {
             .max_width_chars(16)
             .build();
         tile.add_subtitle_start(&preview_author);
-        let pin = gtk::Image::builder()
-            .icon_name("view-pin-symbolic")
-            .pixel_size(16)
-            .css_classes(["dim-label"])
-            .build();
         let mention = gtk::Label::builder()
             .label("@")
             .css_classes(["unread-badge", "mention"])
@@ -120,7 +116,6 @@ impl RelmListItem for ChatRow {
             .valign(gtk::Align::Center)
             .margin_start(4)
             .build();
-        tile.add_subtitle_end(&pin);
         tile.add_subtitle_end(&mention);
         tile.add_subtitle_end(&reaction);
         tile.add_subtitle_end(&badge);
@@ -135,7 +130,6 @@ impl RelmListItem for ChatRow {
                 mute,
                 date,
                 preview_author,
-                pin,
                 badge,
                 mention,
                 reaction,
@@ -144,8 +138,13 @@ impl RelmListItem for ChatRow {
         )
     }
 
-    fn bind(&mut self, widgets: &mut ChatRowWidgets, _root: &mut gtk::Box) {
+    fn bind(&mut self, widgets: &mut ChatRowWidgets, root: &mut gtk::Box) {
         widgets.tile.bind(&self.tile);
+        if self.is_last_pinned {
+            root.add_css_class("last-pinned");
+        } else {
+            root.remove_css_class("last-pinned");
+        }
         widgets.mention.set_visible(self.has_mention);
         widgets.mention.set_css_classes(if self.is_muted {
             &["unread-badge", "mention", "muted"]
@@ -186,9 +185,6 @@ impl RelmListItem for ChatRow {
         badge_classes.extend(is_dot.then_some("dot"));
         widgets.badge.set_css_classes(&badge_classes);
         widgets.badge.set_visible(self.has_unread());
-        widgets
-            .pin
-            .set_visible(self.is_pinned && !self.has_unread());
         fill_row_menu(
             &widgets.menu,
             self.id,

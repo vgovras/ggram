@@ -27,6 +27,8 @@ pub mod wallpaper;
 
 /// Chat switch and page fade duration, within the 150–200 ms the design asks for.
 const FADE_MS: u32 = 180;
+/// On the chat overlay while the pinned card shows: the history and its day chip move below it.
+const PINNED_SHOWN_CLASS: &str = "pinned-shown";
 
 pub struct ChatPage {
     store: SharedStore,
@@ -122,6 +124,7 @@ impl Component for ChatPage {
 
                 // The pinned bar floats over the history, inset from the edges.
                 #[wrap(Some)]
+                #[name = "content"]
                 set_content = &gtk::Overlay {
                 #[wrap(Some)]
                 set_child = &gtk::Stack {
@@ -237,6 +240,14 @@ impl Component for ChatPage {
             leave_selection: leave_selection.clone(),
         };
         let widgets = view_output!();
+        let content = widgets.content.clone();
+        model.pinned.widget().connect_visible_notify(move |pinned| {
+            if pinned.is_visible() {
+                content.add_css_class(PINNED_SHOWN_CLASS);
+            } else {
+                content.remove_css_class(PINNED_SHOWN_CLASS);
+            }
+        });
 
         let actions = gio::SimpleActionGroup::new();
         actions.add_action(&leave_selection);

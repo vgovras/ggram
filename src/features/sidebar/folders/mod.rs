@@ -46,20 +46,43 @@ impl SimpleComponent for Folders {
     type Output = FoldersOutput;
 
     view! {
-        gtk::ScrolledWindow {
-            set_hscrollbar_policy: gtk::PolicyType::Automatic,
-            set_vscrollbar_policy: gtk::PolicyType::Never,
-            set_propagate_natural_height: true,
+        gtk::Overlay {
             #[watch]
             set_visible: !model.is_archive_shown && !model.tabs.is_empty(),
 
-            #[local_ref]
-            tabs_box -> gtk::Box {
-                add_css_class: "folder-tabs",
-                set_margin_start: 12,
-                set_margin_end: 12,
-                set_margin_top: 4,
-                set_margin_bottom: 8,
+            #[wrap(Some)]
+            #[name = "scroller"]
+            set_child = &gtk::ScrolledWindow {
+                set_hscrollbar_policy: gtk::PolicyType::Automatic,
+                set_vscrollbar_policy: gtk::PolicyType::Never,
+                set_propagate_natural_height: true,
+
+                #[local_ref]
+                tabs_box -> gtk::Box {
+                    add_css_class: "folder-tabs",
+                    set_margin_start: 12,
+                    set_margin_end: 12,
+                    set_margin_top: 4,
+                    set_margin_bottom: 8,
+                },
+            },
+
+            #[name = "fade_start"]
+            add_overlay = &gtk::Box {
+                add_css_class: "folder-fade",
+                add_css_class: "start",
+                set_halign: gtk::Align::Start,
+                set_can_target: false,
+                set_visible: false,
+            },
+
+            #[name = "fade_end"]
+            add_overlay = &gtk::Box {
+                add_css_class: "folder-fade",
+                add_css_class: "end",
+                set_halign: gtk::Align::End,
+                set_can_target: false,
+                set_visible: false,
             },
         }
     }
@@ -78,6 +101,14 @@ impl SimpleComponent for Folders {
             is_archive_shown: false,
         };
         let widgets = view_output!();
+        let (fade_start, fade_end) = (widgets.fade_start.clone(), widgets.fade_end.clone());
+        let show_fades = move |adjustment: &gtk::Adjustment| {
+            fade_start.set_visible(adjustment.value() > 0.0);
+            fade_end.set_visible(adjustment.value() + adjustment.page_size() < adjustment.upper());
+        };
+        let adjustment = widgets.scroller.hadjustment();
+        adjustment.connect_changed(show_fades.clone());
+        adjustment.connect_value_changed(show_fades);
 
         ComponentParts { model, widgets }
     }

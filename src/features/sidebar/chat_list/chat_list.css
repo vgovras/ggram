@@ -14,12 +14,23 @@
   background-color: alpha(var(--window-fg-color), 0.1);
 }
 
+/* The design's rows: 15 px bold names, 14 px previews, 12 px times. */
 .chat-list .heading {
   font-size: 15px;
 }
 
+.chat-list .dim-label,
+.chat-list .accent {
+  font-size: 14px;
+}
+
 .chat-list .caption {
-  font-size: 13px;
+  font-size: 12px;
+}
+
+/* A pinned row that is the last of the pinned group: a hairline under its content. */
+box.last-pinned {
+  box-shadow: 0 1px 0 alpha(var(--window-fg-color), 0.08);
 }
 
 .unread-badge {

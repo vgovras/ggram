@@ -100,3 +100,13 @@ window.dark avatar.color12 {
 window.dark {
     --bubble-bg-color: color-mix(in srgb, var(--view-bg-color) 86%, white);
 }
+
+/* The design's glass for panels over the wallpaper that carry text: the pinned card and the
+ * composer field. Bubbles stay opaque (--bubble-bg-color). */
+:root {
+  --glass-bg-color: alpha(white, 0.84);
+}
+
+window.dark {
+  --glass-bg-color: alpha(var(--headerbar-bg-color), 0.85);
+}

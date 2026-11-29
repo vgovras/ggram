@@ -6,6 +6,16 @@
   box-shadow: 0 0 0 2px var(--sidebar-bg-color);
 }
 
+/* The ring takes the row's background, so a selected or hovered row shows no grey outline. */
+.chat-list > row:hover .online-dot {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sidebar-bg-color) 94%, var(--window-fg-color));
+}
+
+.chat-list > row:selected .online-dot,
+.chat-list > row:selected:hover .online-dot {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sidebar-bg-color) 90%, var(--window-fg-color));
+}
+
 .identity-badge {
   margin-left: 4px;
   color: var(--accent-bg-color);

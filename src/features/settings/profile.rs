@@ -10,6 +10,7 @@ use tdlib_rs::types::User;
 use super::{SettingsMsg, toast_error};
 use crate::libs::tdlib::{self, call};
 use crate::modules::avatars;
+use crate::modules::chat_tile::avatar_text;
 use crate::modules::phone;
 use crate::modules::store::{SharedStore, user_name};
 
@@ -88,7 +89,7 @@ impl Profile {
 
     fn show(&self, user: &User) {
         let name = user_name(user);
-        self.avatar.set_text(Some(&name));
+        self.avatar.set_text(Some(&avatar_text(&name)));
         self.name.set_label(&name);
         avatars::bind(
             &self.avatar,

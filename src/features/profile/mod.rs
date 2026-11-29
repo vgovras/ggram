@@ -11,6 +11,7 @@ use relm4::{
 use crate::features::chat_info::rows;
 use crate::libs::tdlib::fire;
 use crate::modules::avatars;
+use crate::modules::chat_tile::avatar_text;
 use crate::modules::chats;
 use crate::modules::store::{self, SharedStore};
 use shared_media::{SharedMedia, SharedMediaMsg, SharedMediaOutput};
@@ -100,7 +101,7 @@ impl Component for Profile {
                                 set_show_initials: true,
                                 set_halign: gtk::Align::Center,
                                 #[watch]
-                                set_text: Some(&model.title),
+                                set_text: Some(&avatar_text(&model.title)),
                                 #[watch]
                                 set_custom_image: model.avatar.as_ref(),
                             },

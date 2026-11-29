@@ -176,10 +176,24 @@ pub fn bind_avatar(
     photo: Option<&File>,
     special: Option<Special>,
 ) {
-    avatar.set_text(Some(title));
+    avatar.set_text(Some(&avatar_text(title)));
     avatar.set_show_initials(special.is_none());
     avatar.set_icon_name(special.map(Special::icon));
     avatars::bind(avatar, bound_file, photo.filter(|_| special.is_none()));
+}
+
+/// libadwaita takes initials from the first letter of each word, so a title without letters
+/// ("2402") would show an empty circle. Its first two characters, one per word, stand in.
+pub fn avatar_text(title: &str) -> String {
+    if title.chars().any(char::is_alphabetic) {
+        return title.to_owned();
+    }
+    let mut digits = title.chars().filter(|c| !c.is_whitespace());
+    match (digits.next(), digits.next()) {
+        (Some(first), Some(second)) => format!("{first} {second}"),
+        (Some(only), None) => only.to_string(),
+        (None, _) => String::new(),
+    }
 }
 
 pub struct IdentityBadge {
@@ -218,5 +232,17 @@ impl IdentityBadge {
         self.chip.set_label(word.as_deref().unwrap_or_default());
         self.chip.set_visible(word.is_some());
         self.root.set_visible(identity.is_some());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::avatar_text;
+
+    #[test]
+    fn a_title_without_letters_shows_its_first_two_characters() {
+        assert_eq!(avatar_text("2402"), "2 4");
+        assert_eq!(avatar_text("Anna"), "Anna");
+        assert_eq!(avatar_text("7"), "7");
     }
 }

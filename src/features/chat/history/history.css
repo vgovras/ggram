@@ -18,15 +18,16 @@
   background-repeat: repeat;
 }
 
-/* Dark: the pattern is a faint light outline, the gradient a dim accent. */
+/* Dark: the design's near-neutral pair, a little blue from the accent; the pattern is a
+ * solid stroke at the design's 4.5 % opacity (pattern-dark.svg). */
 window.dark .chat-wallpaper {
-    background-image:
-      url("resource:///dev/ggram/Ggram/wallpaper/pattern-dark.svg"),
-      linear-gradient(
-        160deg,
-        color-mix(in srgb, var(--accent-bg-color) 22%, var(--view-bg-color)),
-        color-mix(in srgb, var(--purple-5) 22%, var(--view-bg-color))
-      );
+  background-image:
+    url("resource:///dev/ggram/Ggram/wallpaper/pattern-dark.svg"),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color) 10%),
+      color-mix(in srgb, var(--view-bg-color) 96%, var(--accent-bg-color) 4%)
+    );
 }
 
 /* The list paints nothing, so the wallpaper of the overlay shows through. */
@@ -43,7 +44,6 @@ overlay.messages {
 }
 
 /* Unigram's MessageContentPadding (10,4,10,6) and corner radius. */
-/* The design's bubble radius 18; the tail corner (6) sits on the last bubble of a group. */
 .bubble {
   padding: 4px 10px 6px;
   border-radius: 18px;
@@ -77,11 +77,7 @@ overlay.messages {
   background-color: color-mix(in srgb, var(--bubble-bg-color), var(--view-fg-color) 4%);
 }
 
-/* Corners next to the same sender's bubbles tighten. */
-.bubble.incoming.continued { border-top-left-radius: 6px; }
-.bubble.incoming.followed { border-bottom-left-radius: 6px; }
-.bubble.outgoing.continued { border-top-right-radius: 6px; }
-.bubble.outgoing.followed { border-bottom-right-radius: 6px; }
+/* The last bubble of a sender's group carries the sharp tail corner on the sender's side. */
 .bubble.incoming:not(.followed) { border-bottom-left-radius: 6px; }
 .bubble.outgoing:not(.followed) { border-bottom-right-radius: 6px; }
 
@@ -155,7 +151,19 @@ overlay.messages {
 }
 
 .sticky-day {
+  margin-top: 8px;
   background-color: color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color));
+}
+
+/* The pinned card (16 px margin, 48 px tall) floats over the top of the history: the first
+ * message starts below it, and the day chip moves below it too. Scrolling still passes under
+ * the card, since the inset is padding of the scrolled list. */
+.pinned-shown listview.messages {
+  padding-top: 72px;
+}
+
+.pinned-shown .sticky-day {
+  margin-top: 80px;
 }
 
 /* Photos, videos and stickers; the corner radius is Unigram's overlay radius. */

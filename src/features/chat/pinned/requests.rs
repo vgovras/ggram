@@ -8,6 +8,11 @@ const PINNED_LIMIT: i32 = 100;
 
 /// The pinned messages, newest first; empty when there are none or the request fails.
 pub async fn load(chat_id: i64) -> Vec<Message> {
+    #[cfg(feature = "bench")]
+    if crate::bench::is_enabled() {
+        return crate::bench::pinned_messages(chat_id);
+    }
+
     let result = functions::search_chat_messages(
         chat_id,
         None,

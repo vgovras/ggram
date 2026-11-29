@@ -227,7 +227,6 @@ impl Component for MessageHistory {
             add_css_class: "sticky-day",
             set_halign: gtk::Align::Center,
             set_valign: gtk::Align::Start,
-            set_margin_top: 8,
             set_can_target: false,
             #[watch]
             set_label: &model.sticky_day,

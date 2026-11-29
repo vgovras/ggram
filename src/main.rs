@@ -9,6 +9,8 @@ use std::path::PathBuf;
 use gettextrs::{LocaleCategory, bind_textdomain_codeset, bindtextdomain, setlocale, textdomain};
 use relm4::gtk::{gdk, glib};
 
+use crate::modules::preferences;
+
 /// Every feature's stylesheet, in cascade order: a new feature adds one line.
 const STYLES: &str = concat!(
     include_str!("../data/base.css"),
@@ -41,6 +43,7 @@ const STYLES: &str = concat!(
 
 fn main() {
     use_freedesktop_notifications();
+    use_chosen_language();
     init_translations();
     let app = relm4::RelmApp::new("dev.ggram.Ggram");
     relm4::set_global_css(STYLES);
@@ -59,6 +62,16 @@ fn use_freedesktop_notifications() {
 
     // SAFETY: runs first in `main`, before GTK, TDLib or any other thread starts.
     unsafe { std::env::set_var("GNOTIFICATION_BACKEND", "freedesktop") };
+}
+
+/// gettext reads `LANGUAGE` before the locale, so the Settings choice wins over the system's.
+fn use_chosen_language() {
+    let Some(language) = preferences::load().language.gettext_language() else {
+        return;
+    };
+
+    // SAFETY: runs in `main` before GTK, TDLib or any other thread starts.
+    unsafe { std::env::set_var("LANGUAGE", language) };
 }
 
 /// Catalogs are `ggram.mo` in the AppImage's `usr/share/locale`, or in `build/locale` for

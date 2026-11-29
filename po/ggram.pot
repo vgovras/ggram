@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 22:53+0000\n"
+"POT-Creation-Date: 2026-11-29 11:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,16 +22,16 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: src/app/mod.rs:49 src/features/sidebar/mod.rs:416
+#: src/app/mod.rs:49 src/features/sidebar/mod.rs:451
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: src/app/mod.rs:55 src/features/sidebar/mod.rs:417
+#: src/app/mod.rs:55 src/features/sidebar/mod.rs:452
 msgid "About ggram"
 msgstr ""
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:172
-#: src/features/sidebar/mod.rs:420
+#: src/app/mod.rs:61 src/features/settings/mod.rs:179
+#: src/features/sidebar/mod.rs:455
 msgid "Log Out"
 msgstr ""
 
@@ -50,51 +50,50 @@ msgstr ""
 #: src/app/mod.rs:85 src/features/contacts/mod.rs:86
 #: src/features/contacts/mod.rs:87 src/features/contacts/mod.rs:88
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
-#: src/features/sidebar/mod.rs:414
+#: src/features/sidebar/mod.rs:140 src/features/sidebar/mod.rs:141
+#: src/features/sidebar/mod.rs:449
 msgid "New Group"
 msgstr ""
 
-#: src/app/mod.rs:91 src/features/chat/header.rs:264
+#: src/app/mod.rs:91 src/features/chat/header.rs:276
 msgid "Close Chat"
 msgstr ""
 
-#: src/app/mod.rs:380
+#: src/app/mod.rs:386
 msgid "Message deleted"
 msgstr ""
 
-#: src/app/mod.rs:381
+#: src/app/mod.rs:387
 msgid "Undo"
 msgstr ""
 
-#: src/app/mod.rs:496
+#: src/app/mod.rs:523
 msgid "General"
 msgstr ""
 
-#: src/app/mod.rs:497 src/features/sidebar/global_search/mod.rs:68
-#: src/features/sidebar/global_search/row.rs:162
-#: src/features/sidebar/mod.rs:115 src/features/sidebar/mod.rs:117
-#: src/features/sidebar/nav.rs:27
+#: src/app/mod.rs:524 src/features/sidebar/global_search/mod.rs:68
+#: src/features/sidebar/global_search/row.rs:162 src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr ""
 
-#: src/app/mod.rs:498
+#: src/app/mod.rs:525
 msgid "Composer"
 msgstr ""
 
-#: src/app/mod.rs:511 src/features/chat/header.rs:67
-#: src/features/chat/header.rs:68
+#: src/app/mod.rs:538 src/features/chat/header.rs:69
+#: src/features/chat/header.rs:70
 msgid "Back"
 msgstr ""
 
-#: src/app/mod.rs:512 src/features/chat/composer/record.rs:40
+#: src/app/mod.rs:539 src/features/chat/composer/record.rs:40
 msgid "Send Message"
 msgstr ""
 
-#: src/app/mod.rs:514
+#: src/app/mod.rs:541
 msgid "New Line"
 msgstr ""
 
-#: src/app/mod.rs:531
+#: src/app/mod.rs:558
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr ""
 
@@ -226,7 +225,7 @@ msgstr ""
 
 #: src/features/chat/composer/attach_preview.rs:62
 #: src/features/chat/composer/mod.rs:185 src/features/chat/composer/mod.rs:186
-#: src/features/chat/composer/mod.rs:308 src/features/chat/selection/mod.rs:93
+#: src/features/chat/composer/mod.rs:336 src/features/chat/selection/mod.rs:93
 #: src/features/chat/selection/mod.rs:94 src/features/new_group/mod.rs:83
 msgid "Cancel"
 msgstr ""
@@ -247,29 +246,29 @@ msgstr ""
 msgid "Attach File"
 msgstr ""
 
-#: src/features/chat/composer/mod.rs:259 src/features/chat/composer/mod.rs:269
+#: src/features/chat/composer/mod.rs:265 src/features/chat/composer/mod.rs:295
 #: src/features/profile/mod.rs:133
 msgid "Message"
 msgstr ""
 
-#: src/features/chat/composer/mod.rs:315 src/features/chat/composer/mod.rs:316
+#: src/features/chat/composer/mod.rs:275 src/features/chat/composer/mod.rs:276
 msgid "Insert Emoji"
 msgstr ""
 
-#: src/features/chat/composer/mod.rs:420 src/features/chat/composer/mod.rs:634
+#: src/features/chat/composer/mod.rs:431 src/features/chat/composer/mod.rs:645
 #, rust-format
 msgid "Reply to {author}"
 msgstr ""
 
-#: src/features/chat/composer/mod.rs:607 src/features/chat/history/menu.rs:35
+#: src/features/chat/composer/mod.rs:618 src/features/chat/history/menu.rs:35
 msgid "Reply"
 msgstr ""
 
-#: src/features/chat/composer/mod.rs:660
+#: src/features/chat/composer/mod.rs:671
 msgid "Edit Message"
 msgstr ""
 
-#: src/features/chat/composer/mod.rs:769
+#: src/features/chat/composer/mod.rs:780
 msgid "Could not stop recording"
 msgstr ""
 
@@ -277,15 +276,15 @@ msgstr ""
 msgid "Record Voice Message"
 msgstr ""
 
-#: src/features/chat/header.rs:76 src/features/chat/header.rs:77
+#: src/features/chat/header.rs:78 src/features/chat/header.rs:79
 msgid "Chat Info"
 msgstr ""
 
-#: src/features/chat/header.rs:145 src/features/chat/header.rs:146
+#: src/features/chat/header.rs:147 src/features/chat/header.rs:148
 msgid "Chat Menu"
 msgstr ""
 
-#: src/features/chat/header.rs:154 src/features/chat/header.rs:155
+#: src/features/chat/header.rs:156 src/features/chat/header.rs:157
 msgid "Search in Chat"
 msgstr ""
 
@@ -302,59 +301,59 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:278
+#: src/features/chat/history/mod.rs:276
 msgid "No Messages Yet"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:279
+#: src/features/chat/history/mod.rs:277
 msgid "Say hello to start the conversation"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:285 src/features/chat/history/mod.rs:286
+#: src/features/chat/history/mod.rs:283 src/features/chat/history/mod.rs:284
 msgid "Say Hello"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:301 src/features/chat/history/mod.rs:302
+#: src/features/chat/history/mod.rs:299 src/features/chat/history/mod.rs:300
 msgid "Scroll to Bottom"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:428
+#: src/features/chat/history/mod.rs:426
 msgid "Delete Message?"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:429
+#: src/features/chat/history/mod.rs:427
 msgid "The message will be deleted for everyone in this chat"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:430 src/features/chat/history/mod.rs:464
+#: src/features/chat/history/mod.rs:428 src/features/chat/history/mod.rs:462
 #: src/features/settings/folders.rs:64
 msgid "_Delete"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:454
+#: src/features/chat/history/mod.rs:452
 #, rust-format
 msgid "Delete {count} message?"
 msgid_plural "Delete {count} messages?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/features/chat/history/mod.rs:463
+#: src/features/chat/history/mod.rs:461
 msgid "The messages will be deleted for everyone in this chat"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:668
+#: src/features/chat/history/mod.rs:666
 msgid "Message copied"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:730
+#: src/features/chat/history/mod.rs:728
 msgid "Messages copied"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:831
+#: src/features/chat/history/mod.rs:829
 msgid "Message forwarded"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:833
+#: src/features/chat/history/mod.rs:831
 msgid "Messages forwarded"
 msgstr ""
 
@@ -381,11 +380,11 @@ msgstr ""
 msgid "Try a different search"
 msgstr ""
 
-#: src/features/chat/mod.rs:132
+#: src/features/chat/mod.rs:136
 msgid "No Chat Selected"
 msgstr ""
 
-#: src/features/chat/mod.rs:133
+#: src/features/chat/mod.rs:137
 msgid "Select a chat to start messaging"
 msgstr ""
 
@@ -509,7 +508,7 @@ msgstr ""
 msgid "Contacts you add in Telegram appear here"
 msgstr ""
 
-#: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:165
+#: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:265
 msgid "Search chats"
 msgstr ""
 
@@ -555,8 +554,7 @@ msgstr ""
 msgid "Profile"
 msgstr ""
 
-#: src/features/profile/mod.rs:155 src/features/sidebar/mod.rs:137
-#: src/features/sidebar/mod.rs:138
+#: src/features/profile/mod.rs:155
 msgid "Search"
 msgstr ""
 
@@ -592,7 +590,7 @@ msgid "Light"
 msgstr ""
 
 #: src/features/settings/appearance.rs:10
-#: src/features/settings/appearance.rs:15
+#: src/features/settings/appearance.rs:15 src/features/settings/mod.rs:149
 msgid "System"
 msgstr ""
 
@@ -701,16 +699,21 @@ msgstr ""
 msgid "_Rename"
 msgstr ""
 
-#: src/features/settings/mod.rs:56 src/features/sidebar/nav.rs:29
+#: src/features/settings/mod.rs:56 src/features/sidebar/mod.rs:253
+#: src/features/sidebar/nav.rs:29
 msgid "Settings"
 msgstr ""
 
-#: src/features/settings/mod.rs:142
+#: src/features/settings/mod.rs:144
 msgid "Follows the system language"
 msgstr ""
 
-#: src/features/settings/mod.rs:146
+#: src/features/settings/mod.rs:155
 msgid "Language"
+msgstr ""
+
+#: src/features/settings/mod.rs:170
+msgid "Restart to apply"
 msgstr ""
 
 #: src/features/settings/notifications.rs:16
@@ -765,7 +768,7 @@ msgstr ""
 msgid "Privacy"
 msgstr ""
 
-#: src/features/sidebar/chat_list/mod.rs:348
+#: src/features/sidebar/chat_list/mod.rs:379
 msgid "Draft"
 msgstr ""
 
@@ -785,15 +788,15 @@ msgstr ""
 msgid "Global Search"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:117 src/features/sidebar/mod.rs:415
+#: src/features/sidebar/mod.rs:124 src/features/sidebar/mod.rs:126
+msgid "ggram"
+msgstr ""
+
+#: src/features/sidebar/mod.rs:126 src/features/sidebar/mod.rs:450
 msgid "Archived Chats"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:122 src/features/sidebar/mod.rs:123
-msgid "New Message"
-msgstr ""
-
-#: src/features/sidebar/mod.rs:129 src/features/sidebar/mod.rs:130
+#: src/features/sidebar/mod.rs:131 src/features/sidebar/mod.rs:132
 msgid "Main Menu"
 msgstr ""
 
@@ -835,8 +838,84 @@ msgstr ""
 msgid "Yesterday"
 msgstr ""
 
-#: src/libs/format.rs:80
+#: src/libs/format.rs:99
 msgid "at %H:%M"
+msgstr ""
+
+#: src/libs/format.rs:119
+msgid "Jan"
+msgstr ""
+
+#: src/libs/format.rs:120
+msgid "Feb"
+msgstr ""
+
+#: src/libs/format.rs:121
+msgid "Mar"
+msgstr ""
+
+#: src/libs/format.rs:122
+msgid "Apr"
+msgstr ""
+
+#: src/libs/format.rs:123
+msgid "May"
+msgstr ""
+
+#: src/libs/format.rs:124
+msgid "Jun"
+msgstr ""
+
+#: src/libs/format.rs:125
+msgid "Jul"
+msgstr ""
+
+#: src/libs/format.rs:126
+msgid "Aug"
+msgstr ""
+
+#: src/libs/format.rs:127
+msgid "Sep"
+msgstr ""
+
+#: src/libs/format.rs:128
+msgid "Oct"
+msgstr ""
+
+#: src/libs/format.rs:129
+msgid "Nov"
+msgstr ""
+
+#: src/libs/format.rs:130
+msgid "Dec"
+msgstr ""
+
+#: src/libs/format.rs:138
+msgid "Mon"
+msgstr ""
+
+#: src/libs/format.rs:139
+msgid "Tue"
+msgstr ""
+
+#: src/libs/format.rs:140
+msgid "Wed"
+msgstr ""
+
+#: src/libs/format.rs:141
+msgid "Thu"
+msgstr ""
+
+#: src/libs/format.rs:142
+msgid "Fri"
+msgstr ""
+
+#: src/libs/format.rs:143
+msgid "Sat"
+msgstr ""
+
+#: src/libs/format.rs:144
+msgid "Sun"
 msgstr ""
 
 #: src/libs/recorder.rs:75
@@ -864,11 +943,11 @@ msgstr ""
 msgid "Not authorized"
 msgstr ""
 
-#: src/modules/chat_tile.rs:211
+#: src/modules/chat_tile.rs:225
 msgid "SCAM"
 msgstr ""
 
-#: src/modules/chat_tile.rs:212
+#: src/modules/chat_tile.rs:226
 msgid "FAKE"
 msgstr ""
 
