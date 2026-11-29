@@ -6,7 +6,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
       cargo rust rustfmt clippy gcc pkgconf-pkg-config \
       gtk4-devel libadwaita-devel \
       libcxx-devel libcxxabi-devel llvm-libunwind-devel \
-      adwaita-icon-theme glycin-loaders adwaita-sans-fonts adwaita-mono-fonts google-noto-color-emoji-fonts \
+      adwaita-icon-theme glycin-loaders adwaita-sans-fonts adwaita-mono-fonts patchelf google-noto-color-emoji-fonts \
       gstreamer1-devel gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav gstreamer1-plugin-openh264 \
       pipewire-gstreamer \
       mesa-dri-drivers mesa-vulkan-drivers \

@@ -11,6 +11,9 @@ mkdir -p dist
 
 # Pass 1: binary, desktop entry, icon, GTK 4 and its libraries, GStreamer (GTK's media
 # backend: voice notes, videos) with the plugins installed in the container.
+# Fedora keeps plugins and helpers under lib64; the plugin guesses Debian's /usr/lib.
+export GSTREAMER_PLUGINS_DIR=/usr/lib64/gstreamer-1.0
+export GSTREAMER_HELPERS_DIR=/usr/libexec/gstreamer-1.0
 DEPLOY_GTK_VERSION=4 linuxdeploy-x86_64.AppImage \
   --appdir "$APPDIR" \
   --executable /cargo-target/release/ggram \
