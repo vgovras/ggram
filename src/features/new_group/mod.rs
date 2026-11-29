@@ -7,9 +7,9 @@ use tdlib_rs::enums;
 use tdlib_rs::functions;
 use tdlib_rs::types::User;
 
+use crate::components::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::features::contacts::load::{self, Fetched};
 use crate::libs::tdlib::{self, TdError, call};
-use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::modules::store::{SharedStore, user_name};
 
 const DIALOG_WIDTH: i32 = 360;

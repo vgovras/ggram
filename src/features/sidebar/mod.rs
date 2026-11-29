@@ -16,9 +16,9 @@ use relm4::{
 };
 use tdlib_rs::enums::ChatList as TdChatList;
 
+use crate::components::chat_tile::bind_avatar;
 use crate::features::contacts::{Contacts, ContactsMsg, ContactsOutput};
 use crate::features::settings::{Settings, SettingsMsg, SettingsOutput};
-use crate::modules::chat_tile::bind_avatar;
 use crate::modules::store::{SharedStore, user_name};
 use chat_list::{ChatList, ChatListMsg, ChatListOutput};
 use folders::{Folders, FoldersMsg, FoldersOutput};

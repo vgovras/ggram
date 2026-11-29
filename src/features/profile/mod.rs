@@ -8,10 +8,10 @@ use relm4::{
     adw, gtk,
 };
 
+use crate::components::avatar;
+use crate::components::chat_tile::avatar_text;
 use crate::features::chat_info::rows;
 use crate::libs::tdlib::fire;
-use crate::modules::avatars;
-use crate::modules::chat_tile::avatar_text;
 use crate::modules::chats;
 use crate::modules::store::{self, SharedStore};
 use shared_media::{SharedMedia, SharedMediaMsg, SharedMediaOutput};
@@ -252,7 +252,7 @@ impl Profile {
         self.is_muted = store::is_muted(chat);
         let sender = sender.clone();
         self.avatar = store::chat_photo(chat)
-            .and_then(|file| avatars::get(file, move || sender.input(ProfileMsg::ChatChanged)));
+            .and_then(|file| avatar::get(file, move || sender.input(ProfileMsg::ChatChanged)));
     }
 
     /// The username and phone of a private chat, then the bio or description; rebuilt on open.

@@ -12,7 +12,7 @@ use relm4::gtk::gio;
 use relm4::{Component, ComponentParts, ComponentSender, gtk};
 use tdlib_rs::types::{Error, Message};
 
-use crate::libs::widgets::{
+use crate::components::widgets::{
     MenuEntry, PlainAction, add_context_menu, confirm, fill_menu, plain_actions,
 };
 use crate::modules::message_body;

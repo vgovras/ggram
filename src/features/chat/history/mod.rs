@@ -12,13 +12,13 @@ use tdlib_rs::functions;
 use tdlib_rs::types::{FormattedText, InputMessageText, Message};
 
 use crate::bench;
+use crate::components::widgets::{confirm, id_actions};
 use crate::features::chat::selection::{self, Summary};
 use crate::features::forward;
 use crate::features::media::{self, Media, MediaKind, MediaState, viewer};
 use crate::features::reactions::{self, Pick};
 use crate::libs::format;
 use crate::libs::tdlib;
-use crate::libs::widgets::{confirm, id_actions};
 use crate::modules::message_body;
 use crate::modules::store;
 use crate::modules::store::SharedStore;

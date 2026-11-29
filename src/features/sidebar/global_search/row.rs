@@ -5,8 +5,8 @@ use relm4::{RelmWidgetExt, gtk};
 use tdlib_rs::types::Message;
 
 use super::collect::{Entries, Found};
+use crate::components::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::libs::format;
-use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::modules::message_body;
 use crate::modules::store;
 use crate::modules::store::Store;

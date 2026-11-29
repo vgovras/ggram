@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use relm4::adw::prelude::*;
 use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 
-use crate::libs::widgets::MenuEntry;
+use crate::components::widgets::MenuEntry;
 
 /// What the bar shows and enables for the picked messages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

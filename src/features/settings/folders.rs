@@ -7,8 +7,8 @@ use tdlib_rs::functions;
 use tdlib_rs::types::{ChatFolderInfo, FormattedText};
 
 use super::{RowGroup, SettingsMsg, toast_error};
+use crate::components::widgets::confirm;
 use crate::libs::tdlib::{self, TdError, call};
-use crate::libs::widgets::confirm;
 use crate::modules::store::SharedStore;
 
 /// Renames and deletes the chat folders; creating one is still done in Telegram.

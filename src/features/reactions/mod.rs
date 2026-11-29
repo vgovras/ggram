@@ -5,8 +5,8 @@ use tdlib_rs::enums::{AvailableReactions, ChatAvailableReactions, ReactionType};
 use tdlib_rs::functions;
 use tdlib_rs::types::{Chat, MessageInteractionInfo, ReactionTypeEmoji};
 
+use crate::components::widgets::MenuEntry;
 use crate::libs::tdlib;
-use crate::libs::widgets::MenuEntry;
 
 const PILL_COUNT: usize = 4;
 const QUICK_COUNT: usize = 6;

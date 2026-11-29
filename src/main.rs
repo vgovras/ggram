@@ -1,5 +1,6 @@
 mod app;
 mod bench;
+mod components;
 mod features;
 mod libs;
 mod modules;
@@ -15,7 +16,7 @@ use crate::modules::preferences;
 const STYLES: &str = concat!(
     include_str!("../data/base.css"),
     "\n",
-    include_str!("modules/chat_tile.css"),
+    include_str!("components/chat_tile.css"),
     "\n",
     include_str!("features/sidebar/chat_list/chat_list.css"),
     "\n",

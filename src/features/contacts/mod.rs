@@ -11,8 +11,8 @@ use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 use tdlib_rs::enums;
 use tdlib_rs::functions;
 
+use crate::components::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::libs::tdlib::{self, TdError, call};
-use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::modules::store::SharedStore;
 use load::Fetched;
 

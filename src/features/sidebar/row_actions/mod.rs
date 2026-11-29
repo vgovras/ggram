@@ -3,8 +3,8 @@ use std::cell::RefCell;
 use std::future::Future;
 use std::rc::Rc;
 
+use crate::components::widgets::{IdAction, MenuEntry, fill_menu, id_actions};
 use crate::libs::tdlib::TdError;
-use crate::libs::widgets::{IdAction, MenuEntry, fill_menu, id_actions};
 use crate::modules::chats;
 use crate::modules::store;
 use crate::modules::store::SharedStore;

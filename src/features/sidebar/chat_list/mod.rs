@@ -15,10 +15,10 @@ use tdlib_rs::functions;
 
 use super::SelectDirection;
 use super::row_actions::{ShownList, row_actions};
+use crate::components::chat_tile::ChatTileData;
 use crate::libs::format::format_date;
 use crate::libs::tdlib;
 use crate::libs::tdlib::{TdError, call};
-use crate::modules::chat_tile::ChatTileData;
 use crate::modules::message_body;
 use crate::modules::store;
 use crate::modules::store::SharedStore;

@@ -8,9 +8,9 @@ use tdlib_rs::functions;
 use tdlib_rs::types::User;
 
 use super::{SettingsMsg, toast_error};
+use crate::components::avatar;
+use crate::components::chat_tile::avatar_text;
 use crate::libs::tdlib::{self, call};
-use crate::modules::avatars;
-use crate::modules::chat_tile::avatar_text;
 use crate::modules::phone;
 use crate::modules::store::{SharedStore, user_name};
 
@@ -91,7 +91,7 @@ impl Profile {
         let name = user_name(user);
         self.avatar.set_text(Some(&avatar_text(&name)));
         self.name.set_label(&name);
-        avatars::bind(
+        avatar::bind(
             &self.avatar,
             &self.avatar_file,
             user.profile_photo.as_ref().map(|photo| &photo.small),

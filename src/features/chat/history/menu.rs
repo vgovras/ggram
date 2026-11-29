@@ -3,10 +3,10 @@ use relm4::gtk::gio;
 
 use super::HistoryMsg;
 use super::row::MessageRow;
+use crate::components::widgets::{IdAction, MenuEntry, fill_menu};
 use crate::features::chat::{pinned, selection};
 use crate::features::forward;
 use crate::features::reactions;
-use crate::libs::widgets::{IdAction, MenuEntry, fill_menu};
 
 type EntryOf = fn(&MessageRow) -> Option<MenuEntry>;
 

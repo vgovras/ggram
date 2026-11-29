@@ -5,9 +5,9 @@ use relm4::gtk;
 use relm4::gtk::gio;
 use relm4::typed_view::list::RelmListItem;
 
+use crate::components::chat_tile::{ChatTile, ChatTileData, TileLayout};
+use crate::components::widgets::add_context_menu;
 use crate::features::sidebar::row_actions::{RowState, fill_row_menu};
-use crate::libs::widgets::add_context_menu;
-use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
 
 pub(super) struct ChatRow {
     pub(super) id: i64,

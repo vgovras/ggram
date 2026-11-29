@@ -3,10 +3,10 @@ use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, gio};
 use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 
+use crate::components::avatar;
+use crate::components::chat_tile::avatar_text;
+use crate::components::widgets::animations_enabled;
 use crate::features::chat_info;
-use crate::libs::widgets::animations_enabled;
-use crate::modules::avatars;
-use crate::modules::chat_tile::avatar_text;
 use crate::modules::store;
 use crate::modules::store::SharedStore;
 
@@ -242,7 +242,7 @@ impl Header {
         self.subtitle = activity.unwrap_or_else(|| store.chat_subtitle(chat));
         let sender = sender.clone();
         self.avatar = store::chat_photo(chat)
-            .and_then(|file| avatars::get(file, move || sender.input(HeaderMsg::ChatChanged)));
+            .and_then(|file| avatar::get(file, move || sender.input(HeaderMsg::ChatChanged)));
     }
 
     fn status_classes(&self) -> &'static [&'static str] {

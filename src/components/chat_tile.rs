@@ -7,7 +7,7 @@ use relm4::{adw, gtk};
 use tdlib_rs::enums::UserStatus;
 use tdlib_rs::types::{Chat, File, User};
 
-use crate::modules::avatars;
+use crate::components::avatar;
 use crate::modules::identity::{Identity, Special, identity_of};
 use crate::modules::store::{Store, user_name, user_status};
 
@@ -179,7 +179,7 @@ pub fn bind_avatar(
     avatar.set_text(Some(&avatar_text(title)));
     avatar.set_show_initials(special.is_none());
     avatar.set_icon_name(special.map(Special::icon));
-    avatars::bind(avatar, bound_file, photo.filter(|_| special.is_none()));
+    avatar::bind(avatar, bound_file, photo.filter(|_| special.is_none()));
 }
 
 /// libadwaita takes initials from the first letter of each word, so a title without letters

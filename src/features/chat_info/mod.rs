@@ -6,7 +6,7 @@ use relm4::gtk::gdk;
 use relm4::{RelmWidgetExt, adw, gtk};
 use tdlib_rs::types::Chat;
 
-use crate::modules::chat_tile::{IdentityBadge, avatar_text};
+use crate::components::chat_tile::{IdentityBadge, avatar_text};
 use crate::modules::identity::Special;
 use crate::modules::store::Store;
 use rows::{add_about, detail_row, notifications_row};

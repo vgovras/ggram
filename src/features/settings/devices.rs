@@ -6,9 +6,9 @@ use tdlib_rs::functions;
 use tdlib_rs::types::Session;
 
 use super::{RowGroup, SettingsMsg, toast_error};
+use crate::components::widgets::confirm;
 use crate::libs::format::format_last_seen;
 use crate::libs::tdlib::{self, call};
-use crate::libs::widgets::confirm;
 
 #[derive(Clone)]
 pub struct Devices {

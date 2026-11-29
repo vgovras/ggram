@@ -12,12 +12,13 @@ use tdlib_rs::enums::{MessageContent, MessageSender};
 use tdlib_rs::types::{File, FormattedText};
 
 use super::menu::fill_message_menu;
+use crate::components::avatar;
+use crate::components::widgets::{add_context_menu_with, animations_enabled};
 use crate::features::media::content::MediaContent;
 use crate::features::media::{self, Media, MediaKind};
 use crate::features::reactions::{self, Reaction};
-use crate::libs::widgets::{add_context_menu_with, animations_enabled};
+use crate::modules::markup;
 use crate::modules::message_body::{self, MessageBody};
-use crate::modules::{avatars, markup};
 
 /// Messages from one sender closer together than this form one visual group.
 const GROUP_GAP_SECONDS: i32 = 300;
@@ -456,7 +457,7 @@ impl RelmListItem for MessageRow {
             .set_opacity(if self.ends_group { 1.0 } else { 0.0 });
         widgets.avatar.set_text(Some(&self.author));
         let photo = self.photo.as_ref().filter(|_| self.ends_group);
-        avatars::bind(&widgets.avatar, &widgets.avatar_file, photo);
+        avatar::bind(&widgets.avatar, &widgets.avatar_file, photo);
 
         widgets.author.set_label(&self.author);
         widgets

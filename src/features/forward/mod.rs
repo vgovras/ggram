@@ -10,8 +10,8 @@ use relm4::gtk::glib;
 use relm4::typed_view::list::{RelmListItem, TypedListView};
 use relm4::{adw, gtk};
 
-use crate::libs::widgets::MenuEntry;
-use crate::modules::chat_tile::{ChatTile, ChatTileData, TileLayout};
+use crate::components::chat_tile::{ChatTile, ChatTileData, TileLayout};
+use crate::components::widgets::MenuEntry;
 use crate::modules::store;
 use crate::modules::store::Store;
 
