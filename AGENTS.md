@@ -24,7 +24,7 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 | `make run` | Build and start the app; the window opens on the host Wayland session |
 | `make fast-check` | rustfmt check and clippy `-D warnings`, no tests. What a working session runs |
 | `make lint` | clippy `-D warnings` alone |
-| `make check` | `fast-check` plus tests. Done means this is clean |
+| `make check` | Same as `fast-check` (unit tests were removed on request). Done means this is clean |
 | `make fmt` | Format |
 | `make cargo ARGS="add <crate>"` | Any cargo command |
 | `make shell` | Shell in the container |
