@@ -12,6 +12,7 @@ use tdlib_rs::functions;
 use tdlib_rs::types::{FormattedText, InputMessageText, Message};
 
 use crate::bench;
+use crate::components::message_bubble::{MessageRow, Reply};
 use crate::components::widgets::{confirm, id_actions};
 use crate::features::chat::selection::{self, Summary};
 use crate::features::forward;
@@ -24,13 +25,11 @@ use crate::modules::store;
 use crate::modules::store::SharedStore;
 use cache::HistoryCache;
 use menu::MESSAGE_ACTIONS;
-use row::{MessageRow, Reply};
 
 mod cache;
 mod live;
 pub mod menu;
 mod paging;
-pub mod row;
 mod source;
 
 /// A chat TDLib answers from its database at once never flashes the placeholder bubbles.

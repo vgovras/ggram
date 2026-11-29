@@ -1,0 +1,127 @@
+/* The design's bubble: 6 px 12 px padding, 18 px corners. */
+.bubble {
+  padding: 6px 12px;
+  border-radius: 18px;
+}
+
+/* Incoming bubbles sit on the card colour with the design's hairline shadow. */
+.bubble.incoming {
+  background-color: var(--bubble-in);
+  color: var(--fg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Outgoing bubbles: the 135 degree gradient from the accent to its partner colour. */
+.bubble.outgoing {
+  background-image: linear-gradient(135deg, var(--accent-bg), var(--accent-2));
+  color: var(--accent-on);
+}
+
+/* The quote inside an outgoing bubble is a lighter tint of the bubble. */
+.bubble.outgoing .reply-quote {
+  border-left-color: var(--accent-on);
+  background-color: alpha(var(--accent-on), 0.16);
+}
+
+.bubble.incoming:hover {
+  background-color: var(--bubble-in);
+}
+
+/* The last bubble of a sender's group carries the sharp tail corner on the sender's side. */
+.bubble.incoming:not(.followed) { border-bottom-left-radius: 6px; }
+.bubble.outgoing:not(.followed) { border-bottom-right-radius: 6px; }
+
+.bubble.appear {
+  animation: message-appear 180ms ease-out;
+}
+
+.message-text {
+  font-size: 15px;
+}
+
+.message-meta {
+  font-size: 12px;
+  color: var(--fg-dim);
+}
+
+/* White on the accent gradient, as in the design. */
+.bubble.outgoing .message-meta {
+  color: var(--accent-on);
+}
+
+.bubble.incoming link {
+  color: var(--accent);
+}
+
+.bubble.outgoing link {
+  color: var(--accent-on);
+  text-decoration-line: underline;
+}
+
+.forwarded {
+  font-size: 14px;
+}
+
+.reply-quote {
+  padding: 2px 8px;
+  border-left: 3px solid currentColor;
+  border-radius: 4px;
+  background-color: alpha(currentColor, 0.1);
+  font-size: 14px;
+}
+
+/* Photos, videos and stickers; the corner radius is Unigram's overlay radius. */
+.media {
+  border-radius: 10px;
+}
+
+.media.circle {
+  border-radius: 999px;
+}
+
+.media.sticker {
+  border-radius: 0;
+}
+
+/* A photo or video alone has no frame: the picture is the bubble. */
+.bubble.media-only,
+.bubble.incoming.media-only,
+.bubble.outgoing.media-only,
+.bubble.media-only:hover {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bubble.media-only .media {
+  border-radius: 18px;
+}
+
+/* Stickers have no bubble. */
+.bubble.sticker,
+.bubble.incoming.sticker,
+.bubble.outgoing.sticker,
+.bubble.sticker:hover {
+  padding: 0;
+  background: none;
+}
+
+.media-button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 12px;
+  border-radius: 999px;
+}
+
+.media-chip {
+  margin: 4px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.card-button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+}

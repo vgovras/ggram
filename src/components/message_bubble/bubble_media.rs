@@ -5,9 +5,9 @@ use relm4::gtk;
 use relm4::gtk::{gdk, prelude::*};
 use tdlib_rs::types::File;
 
-use super::downloads::{self, Watch};
-use super::{Media, MediaKind, MediaState};
 use crate::features::media;
+use crate::features::media::downloads::{self, Watch};
+use crate::features::media::{Media, MediaKind, MediaState};
 use crate::libs::format;
 
 /// The widgets of a message's media: a picture with overlays, or a card. Both are built

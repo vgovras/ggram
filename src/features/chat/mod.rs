@@ -7,18 +7,16 @@ use relm4::{
 use tdlib_rs::enums::Update;
 use tdlib_rs::functions;
 
+use crate::components::chat_header::{Header, HeaderMsg, HeaderOutput};
+use crate::components::composer::{Composer, ComposerMsg, ComposerOutput};
 use crate::features::profile::{PANEL_WIDTH, Profile, ProfileMsg, ProfileOutput};
 use crate::libs::tdlib;
 use crate::modules::store::SharedStore;
-use composer::{Composer, ComposerMsg, ComposerOutput};
-use header::{Header, HeaderMsg, HeaderOutput};
 use history::{HistoryMsg, HistoryOutput, MessageHistory};
 use message_search::{ChatSearch, ChatSearchInit, ChatSearchMsg, ChatSearchOutput};
 use pinned::{PinnedBar, PinnedMsg, PinnedOutput};
 use selection::{SelectionBar, SelectionMsg, SelectionOutput, Summary};
 
-pub mod composer;
-pub mod header;
 pub mod history;
 pub mod message_search;
 pub mod pinned;

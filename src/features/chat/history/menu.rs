@@ -2,7 +2,7 @@ use gettextrs::gettext;
 use relm4::gtk::gio;
 
 use super::HistoryMsg;
-use super::row::MessageRow;
+use crate::components::message_bubble::MessageRow;
 use crate::components::widgets::{IdAction, MenuEntry, fill_menu};
 use crate::features::chat::{pinned, selection};
 use crate::features::forward;

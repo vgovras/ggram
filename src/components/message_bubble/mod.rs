@@ -1,5 +1,7 @@
 //! One message in the history list: bubble, grouping, day separator and context menu.
 
+pub mod bubble_media;
+
 use gettextrs::gettext;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -11,14 +13,14 @@ use relm4::{adw, gtk};
 use tdlib_rs::enums::{MessageContent, MessageSender};
 use tdlib_rs::types::{File, FormattedText};
 
-use super::menu::fill_message_menu;
 use crate::components::avatar;
 use crate::components::widgets::{add_context_menu_with, animations_enabled};
-use crate::features::media::content::MediaContent;
+use crate::features::chat::history::menu::fill_message_menu;
 use crate::features::media::{self, Media, MediaKind};
 use crate::features::reactions::{self, Reaction};
 use crate::modules::markup;
 use crate::modules::message_body::{self, MessageBody};
+use bubble_media::MediaContent;
 
 /// Messages from one sender closer together than this form one visual group.
 const GROUP_GAP_SECONDS: i32 = 300;

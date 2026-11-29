@@ -45,11 +45,3 @@ button.rail-avatar {
   border-radius: 999px;
   box-shadow: 0 0 0 2px var(--sidebar-bg), 0 0 0 4px var(--accent-bg);
 }
-
-/* The search field: a grey pill below the header. */
-searchentry.chat-search {
-  min-height: 34px;
-  border-radius: 999px;
-  background-color: var(--hover);
-  box-shadow: none;
-}

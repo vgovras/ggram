@@ -2,7 +2,6 @@
 //! blocking pool. A texture is always decoded to exactly the size the row reserves, so a
 //! thumbnail swapped for the real image never changes a row's size.
 
-pub mod content;
 pub mod downloads;
 pub mod playback;
 pub mod player;
