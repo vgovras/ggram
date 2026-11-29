@@ -251,6 +251,7 @@ impl Component for App {
         let widgets = view_output!();
 
         settings::apply_appearance(&preferences::load());
+        track_dark_style(&root);
         // The last matching breakpoint wins: the narrow one goes after the profile's.
         profile::add_breakpoint(&root, model.chat_page.widget());
         add_breakpoint(&root, &widgets.split_view, model.chat_page.widget());
@@ -465,6 +466,22 @@ fn add_breakpoint(
     );
     profile::collapse_in(&breakpoint, profile_panel);
     window.add_breakpoint(breakpoint);
+}
+
+/// CSS `prefers-color-scheme` follows the desktop, not a theme forced in Settings, so dark
+/// styles hang off a `dark` class kept in sync with `adw::StyleManager`.
+fn track_dark_style(window: &adw::ApplicationWindow) {
+    let manager = adw::StyleManager::default();
+    let sync = |window: &adw::ApplicationWindow, is_dark: bool| {
+        if is_dark {
+            window.add_css_class("dark");
+        } else {
+            window.remove_css_class("dark");
+        }
+    };
+    sync(window, manager.is_dark());
+    let window = window.clone();
+    manager.connect_dark_notify(move |manager| sync(&window, manager.is_dark()));
 }
 
 fn add_actions(window: &adw::ApplicationWindow, sender: &ComponentSender<App>) {

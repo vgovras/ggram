@@ -113,7 +113,7 @@ fn accent_css(accent: Accent) -> String {
     };
     format!(
         ":root {{ --accent-bg-color: var(--{palette}-4); --accent-color: var(--{palette}-4); }}\n\
-         @media (prefers-color-scheme: dark) {{ :root {{ --accent-bg-color: var(--{palette}-2); --accent-color: var(--{palette}-2); }} }}"
+         window.dark {{ --accent-bg-color: var(--{palette}-2); --accent-color: var(--{palette}-2); }}"
     )
 }
 

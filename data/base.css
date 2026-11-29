@@ -10,14 +10,25 @@
 .name-blue { color: var(--blue-4); }
 .name-pink { color: color-mix(in srgb, var(--red-3), var(--purple-2)); }
 
-@media (prefers-color-scheme: dark) {
-  .name-red { color: var(--red-1); }
-  .name-orange { color: var(--orange-2); }
-  .name-purple { color: var(--purple-1); }
-  .name-green { color: var(--green-1); }
-  .name-teal { color: color-mix(in srgb, var(--green-1), var(--blue-1)); }
-  .name-blue { color: var(--blue-1); }
-  .name-pink { color: color-mix(in srgb, var(--red-1), var(--purple-1)); }
+window.dark .name-red { color: var(--red-1);
+}
+
+window.dark .name-orange { color: var(--orange-2);
+}
+
+window.dark .name-purple { color: var(--purple-1);
+}
+
+window.dark .name-green { color: var(--green-1);
+}
+
+window.dark .name-teal { color: color-mix(in srgb, var(--green-1), var(--blue-1));
+}
+
+window.dark .name-blue { color: var(--blue-1);
+}
+
+window.dark .name-pink { color: color-mix(in srgb, var(--red-1), var(--purple-1));
 }
 
 /* Avatar colours: libadwaita's fourteen avatar.colorN classes map onto the design's four
@@ -50,24 +61,42 @@ avatar.color4, avatar.color8, avatar.color12 {
   color: var(--orange-5);
 }
 
-@media (prefers-color-scheme: dark) {
-  avatar.color1, avatar.color5, avatar.color9, avatar.color13 {
+window.dark avatar.color1,
+window.dark avatar.color5,
+window.dark avatar.color9,
+window.dark avatar.color13 {
     background-color: color-mix(in srgb, var(--green-5) 40%, var(--view-bg-color));
     color: var(--green-1);
-  }
+}
 
-  avatar.color2, avatar.color6, avatar.color10, avatar.color14 {
+window.dark avatar.color2,
+window.dark avatar.color6,
+window.dark avatar.color10,
+window.dark avatar.color14 {
     background-color: color-mix(in srgb, var(--purple-5) 40%, var(--view-bg-color));
     color: var(--purple-1);
-  }
+}
 
-  avatar.color3, avatar.color7, avatar.color11 {
+window.dark avatar.color3,
+window.dark avatar.color7,
+window.dark avatar.color11 {
     background-color: color-mix(in srgb, var(--blue-5) 40%, var(--view-bg-color));
     color: var(--blue-1);
-  }
+}
 
-  avatar.color4, avatar.color8, avatar.color12 {
+window.dark avatar.color4,
+window.dark avatar.color8,
+window.dark avatar.color12 {
     background-color: color-mix(in srgb, var(--orange-5) 40%, var(--view-bg-color));
     color: var(--orange-1);
-  }
+}
+
+/* Opaque surface for bubbles, chips and the composer over the wallpaper: libadwaita's
+ * --card-bg-color is translucent in dark mode, so the pattern would show through the text. */
+:root {
+  --bubble-bg-color: var(--view-bg-color);
+}
+
+window.dark {
+    --bubble-bg-color: color-mix(in srgb, var(--view-bg-color) 86%, white);
 }

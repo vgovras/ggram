@@ -19,8 +19,7 @@
 }
 
 /* Dark: the pattern is a faint light outline, the gradient a dim accent. */
-@media (prefers-color-scheme: dark) {
-  .chat-wallpaper {
+window.dark .chat-wallpaper {
     background-image:
       url("resource:///dev/ggram/Ggram/wallpaper/pattern-dark.svg"),
       linear-gradient(
@@ -28,7 +27,6 @@
         color-mix(in srgb, var(--accent-bg-color) 22%, var(--view-bg-color)),
         color-mix(in srgb, var(--purple-5) 22%, var(--view-bg-color))
       );
-  }
 }
 
 /* The list paints nothing, so the wallpaper of the overlay shows through. */
@@ -53,7 +51,7 @@ overlay.messages {
 
 /* Incoming bubbles sit on the card colour with a hairline shadow (the design's bubble-in). */
 .bubble.incoming {
-  background-color: var(--card-bg-color);
+  background-color: var(--bubble-bg-color);
   color: var(--view-fg-color);
   box-shadow: 0 1px 2px alpha(black, 0.08), 0 0 0 1px alpha(black, 0.03);
 }
@@ -76,7 +74,7 @@ overlay.messages {
 }
 
 .bubble.incoming:hover {
-  background-color: color-mix(in srgb, var(--card-bg-color), var(--view-fg-color) 4%);
+  background-color: color-mix(in srgb, var(--bubble-bg-color), var(--view-fg-color) 4%);
 }
 
 /* Corners next to the same sender's bubbles tighten. */
@@ -140,7 +138,7 @@ overlay.messages {
 .day-separator {
   padding: 4px 8px;
   border-radius: 999px;
-  background-color: var(--card-bg-color);
+  background-color: var(--bubble-bg-color);
   color: alpha(var(--view-fg-color), 0.7);
   font-size: 12px;
   font-weight: bold;

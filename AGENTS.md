@@ -197,6 +197,7 @@ Rules:
     - the composer is one 48 px bar holding 48 px buttons with 20 px icons, bottom-aligned, growing to 192 px.
   - Bubbles size to content, with 64 px kept free on the far side. Bubble text isn't selectable: copy through the context menu.
   - Within a group: name over the first bubble, avatar beside the last one, tighter corners between them.
+- Dark styles use `window.dark …` selectors, never `@media (prefers-color-scheme: dark)`: the media query follows the desktop, not a theme forced in Settings. `App` keeps the `dark` class in sync with `adw::StyleManager` (`track_dark_style`). Surfaces over the wallpaper use the opaque `--bubble-bg-color`, not the translucent `--card-bg-color`.
 - Use libadwaita style classes (`heading`, `dim-label`, `caption`, `numeric`, `card`, `boxed-list`, `navigation-sidebar`) before custom CSS. Custom CSS uses `var(--accent-bg-color)` and similar variables so dark mode and the accent colour keep working.
 
 ## Container gotchas

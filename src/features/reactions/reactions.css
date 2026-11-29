@@ -3,7 +3,7 @@
   min-height: 28px;
   padding: 0 10px;
   border-radius: 14px;
-  background-color: var(--card-bg-color);
+  background-color: var(--bubble-bg-color);
   color: var(--view-fg-color);
   font-size: 13px;
   font-weight: bold;
