@@ -28,7 +28,15 @@
 }
 
 /* Glass over the wallpaper, as in the design; no blur (GTK has no backdrop-filter). */
-.chat-pane headerbar {
+/* The glass is painted by the toolbar's top-bar container, edge to edge; the header bar
+ * inside it stays transparent, so no strip of wallpaper shows above it. */
+toolbarview.chat-pane > .top-bar {
   background-color: alpha(var(--headerbar-bg-color), 0.86);
   box-shadow: 0 1px alpha(var(--headerbar-shade-color), 0.6);
+}
+
+toolbarview.chat-pane > .top-bar headerbar {
+  margin-top: 0;
+  background: none;
+  box-shadow: none;
 }
