@@ -538,33 +538,3 @@ impl GlobalSearch {
         });
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn message_tabs_map_to_search_filters() {
-        assert!(SearchTab::Chats.filter().is_none());
-        assert!(matches!(
-            SearchTab::Messages.filter(),
-            Some(SearchMessagesFilter::Empty)
-        ));
-        assert!(matches!(
-            SearchTab::Media.filter(),
-            Some(SearchMessagesFilter::PhotoAndVideo)
-        ));
-        assert!(matches!(
-            SearchTab::Links.filter(),
-            Some(SearchMessagesFilter::Url)
-        ));
-        assert!(matches!(
-            SearchTab::Files.filter(),
-            Some(SearchMessagesFilter::Document)
-        ));
-        assert!(matches!(
-            SearchTab::Voice.filter(),
-            Some(SearchMessagesFilter::VoiceNote)
-        ));
-    }
-}

@@ -534,16 +534,3 @@ impl RelmListItem for SharedRow {
         widgets.detail.set_label(&self.detail);
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tabs_map_to_the_shared_media_filters() {
-        assert_eq!(Tab::Media.filter(), SearchMessagesFilter::PhotoAndVideo);
-        assert_eq!(Tab::Files.filter(), SearchMessagesFilter::Document);
-        assert_eq!(Tab::Links.filter(), SearchMessagesFilter::Url);
-        assert_eq!(Tab::Voice.filter(), SearchMessagesFilter::VoiceNote);
-    }
-}

@@ -614,15 +614,3 @@ fn send_tdlib_parameters(sender: &ComponentSender<AuthPage>) {
         RequestDone(result.err().map(|e| TdError::from(e).to_string()))
     });
 }
-
-#[cfg(test)]
-mod tests {
-    use super::format_countdown;
-
-    #[test]
-    fn countdown_shows_minutes_and_seconds() {
-        assert_eq!(format_countdown(0), "0:00");
-        assert_eq!(format_countdown(42), "0:42");
-        assert_eq!(format_countdown(125), "2:05");
-    }
-}

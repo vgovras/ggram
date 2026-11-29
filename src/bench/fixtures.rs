@@ -6,14 +6,6 @@ use tdlib_rs::types::{
     MessageSenderUser, MessageText, User,
 };
 
-/// TDLib derives a supergroup's chat id from its group id.
-#[cfg(test)]
-const SUPERGROUP_CHAT_ID_BASE: i64 = -1_000_000_000_000;
-
-#[cfg_attr(
-    not(any(feature = "bench", test)),
-    expect(dead_code, reason = "only the bench's synthetic data and tests use it")
-)]
 pub fn user(id: i64) -> User {
     User {
         id,
@@ -63,53 +55,6 @@ pub fn basic_group_chat(group_id: i64) -> Chat {
         }),
         format!("Group {group_id}"),
     )
-}
-
-#[cfg(test)]
-pub fn supergroup_chat(supergroup_id: i64, is_channel: bool) -> Chat {
-    chat(
-        SUPERGROUP_CHAT_ID_BASE - supergroup_id,
-        ChatType::Supergroup(tdlib_rs::types::ChatTypeSupergroup {
-            supergroup_id,
-            is_channel,
-        }),
-        format!("Supergroup {supergroup_id}"),
-    )
-}
-
-#[cfg(test)]
-pub fn supergroup(
-    id: i64,
-    is_channel: bool,
-    status: tdlib_rs::enums::ChatMemberStatus,
-) -> tdlib_rs::types::Supergroup {
-    tdlib_rs::types::Supergroup {
-        id,
-        usernames: None,
-        date: 0,
-        status,
-        member_count: 0,
-        boost_level: 0,
-        has_automatic_translation: false,
-        has_linked_chat: false,
-        has_location: false,
-        sign_messages: false,
-        show_message_sender: false,
-        join_to_send_messages: false,
-        join_by_request: false,
-        is_slow_mode_enabled: false,
-        is_channel,
-        is_broadcast_group: false,
-        is_forum: false,
-        is_direct_messages_group: false,
-        is_administered_direct_messages_group: false,
-        verification_status: None,
-        has_direct_messages_group: false,
-        has_forum_tabs: false,
-        restriction_info: None,
-        paid_message_star_count: 0,
-        active_story_state: None,
-    }
 }
 
 fn chat(id: i64, r#type: ChatType, title: String) -> Chat {
@@ -165,10 +110,6 @@ fn chat(id: i64, r#type: ChatType, title: String) -> Chat {
 }
 
 /// An incoming text message from the user with id `chat_id`.
-#[cfg_attr(
-    not(feature = "bench"),
-    expect(dead_code, reason = "only the bench's synthetic data uses it")
-)]
 pub fn message(chat_id: i64, id: i64, text: &str) -> Message {
     Message {
         id,

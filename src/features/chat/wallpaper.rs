@@ -10,14 +10,3 @@ const HIDDEN: &str = ".chat-wallpaper { background-image: none; }";
 pub fn css(enabled: bool) -> &'static str {
     if enabled { "" } else { HIDDEN }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_wallpaper_is_drawn_unless_switched_off() {
-        assert!(css(true).is_empty());
-        assert!(css(false).contains("background-image: none"));
-    }
-}

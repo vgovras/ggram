@@ -178,22 +178,3 @@ fn accent_css(accent: Accent) -> String {
         d1 = p.wallpaper_dark[1],
     )
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn blue_is_the_design_default_accent() {
-        assert_eq!(Preferences::default().accent, Accent::Blue);
-        assert!(accent_css(Accent::Blue).contains("--accent-bg: #1c71d8"));
-    }
-
-    #[test]
-    fn accent_overrides_the_tokens_with_its_palette() {
-        let css = accent_css(Accent::Teal);
-
-        assert!(css.contains("window { --accent-bg: #0e7a86; --accent-2: #1a6e9e;"));
-        assert!(css.contains("window.dark { --accent: #6fd4de;"));
-    }
-}

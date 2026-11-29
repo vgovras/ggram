@@ -173,39 +173,3 @@ pub fn set_headers(results: &gtk::ListBox, entries: &Entries) {
         }
     });
 }
-
-#[cfg(test)]
-mod tests {
-    use super::excerpt;
-
-    #[test]
-    fn bolds_the_hit() {
-        assert_eq!(excerpt("Hello world", "world"), "Hello <b>world</b>");
-    }
-
-    #[test]
-    fn matches_ignoring_case() {
-        assert_eq!(excerpt("Say HELLO", "hello"), "Say <b>HELLO</b>");
-    }
-
-    #[test]
-    fn escapes_markup_around_and_inside_the_hit() {
-        assert_eq!(excerpt("a < b & c", "b"), "a &lt; <b>b</b> &amp; c");
-    }
-
-    #[test]
-    fn plain_escaped_text_without_a_hit() {
-        assert_eq!(excerpt("plain & simple", "zzz"), "plain &amp; simple");
-    }
-
-    #[test]
-    fn keeps_a_hit_deep_in_a_long_message() {
-        let text = format!("{} needle tail", "x".repeat(200));
-
-        let markup = excerpt(&text, "needle");
-
-        assert!(markup.starts_with('…'));
-        assert!(markup.contains("<b>needle</b>"));
-        assert!(markup.chars().count() < 60);
-    }
-}

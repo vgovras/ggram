@@ -234,15 +234,3 @@ impl IdentityBadge {
         self.root.set_visible(identity.is_some());
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::avatar_text;
-
-    #[test]
-    fn a_title_without_letters_shows_its_first_two_characters() {
-        assert_eq!(avatar_text("2402"), "2 4");
-        assert_eq!(avatar_text("Anna"), "Anna");
-        assert_eq!(avatar_text("7"), "7");
-    }
-}

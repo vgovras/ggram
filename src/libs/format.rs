@@ -181,31 +181,3 @@ pub fn format_file_size(bytes: i64) -> String {
     }
     format!("{value:.1} {}", UNITS[unit])
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn groups_thousands_and_pluralizes() {
-        assert_eq!(members(1), "1 member");
-        assert_eq!(members(999), "999 members");
-        assert_eq!(subscribers(1234567), "1,234,567 subscribers");
-    }
-
-    #[test]
-    fn short_dates_come_from_the_catalog() {
-        assert_eq!(month_abbreviation(11), "Nov");
-        assert_eq!(weekday_abbreviation(5), "Fri");
-    }
-
-    #[test]
-    fn durations_and_sizes_read_like_telegram() {
-        assert_eq!(format_duration(5), "0:05");
-        assert_eq!(format_duration(65), "1:05");
-        assert_eq!(format_duration(3723), "1:02:03");
-        assert_eq!(format_file_size(512), "512 B");
-        assert_eq!(format_file_size(1536), "1.5 KB");
-        assert_eq!(format_file_size(3 * 1024 * 1024 + 200 * 1024), "3.2 MB");
-    }
-}

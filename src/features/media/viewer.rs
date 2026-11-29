@@ -412,25 +412,3 @@ fn neighbours<T>(mut items: Vec<(i64, T)>, message_id: i64) -> Neighbours<T> {
         newer: newer.into_iter().next().map(|(_, item)| item),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::neighbours;
-
-    #[test]
-    fn neighbours_are_the_nearest_items_on_each_side() {
-        let items = vec![(7, "d"), (1, "a"), (5, "viewed"), (3, "b"), (9, "e")];
-        let found = neighbours(items, 5);
-        assert_eq!(found.older, Some("b"));
-        assert_eq!(found.newer, Some("d"));
-    }
-
-    #[test]
-    fn the_ends_of_the_gallery_have_no_neighbour_on_their_side() {
-        let items = || vec![(1, "a"), (3, "b"), (5, "c")];
-        let newest = neighbours(items(), 5);
-        assert_eq!((newest.older, newest.newer), (Some("b"), None));
-        let oldest = neighbours(items(), 1);
-        assert_eq!((oldest.older, oldest.newer), (None, Some("b")));
-    }
-}

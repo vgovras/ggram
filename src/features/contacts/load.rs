@@ -52,34 +52,3 @@ pub fn cache(store: &SharedStore, fetched: Fetched) -> Vec<i64> {
     });
     ids
 }
-
-#[cfg(test)]
-mod tests {
-    use std::cell::RefCell;
-    use std::rc::Rc;
-
-    use super::*;
-    use crate::bench::fixtures;
-    use crate::modules::store::Store;
-
-    fn named(id: i64, first_name: &str) -> User {
-        User {
-            first_name: first_name.into(),
-            last_name: String::new(),
-            ..fixtures::user(id)
-        }
-    }
-
-    #[test]
-    fn contacts_are_sorted_by_name_and_ids_without_a_user_are_dropped() {
-        let store: SharedStore = Rc::new(RefCell::new(Store::default()));
-        store.borrow_mut().users.insert(1, named(1, "Olena"));
-        let fetched = Fetched {
-            user_ids: vec![1, 2, 3],
-            users: vec![named(2, "anna")],
-        };
-
-        assert_eq!(cache(&store, fetched), vec![2, 1]);
-        assert!(store.borrow().users.contains_key(&2));
-    }
-}

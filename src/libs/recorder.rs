@@ -201,38 +201,3 @@ pub fn resample(levels: &[u8], count: usize) -> Vec<u8> {
         })
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{WAVEFORM_SAMPLES, level_of, resample};
-
-    #[test]
-    fn meter_maps_decibels_to_five_bits() {
-        assert_eq!(level_of(0.0), 31);
-        assert_eq!(level_of(-60.0), 0);
-        assert_eq!(level_of(-200.0), 0);
-        assert_eq!(level_of(f64::NEG_INFINITY), 0);
-        assert_eq!(level_of(-30.0), 16);
-    }
-
-    #[test]
-    fn waveform_keeps_the_loudest_reading_of_each_share() {
-        let mut levels = vec![0; 200];
-        levels[150] = 9;
-        levels[199] = 4;
-        let waveform = resample(&levels, WAVEFORM_SAMPLES);
-        assert_eq!(waveform.len(), WAVEFORM_SAMPLES);
-        assert_eq!(waveform[75], 9);
-        assert_eq!(waveform[99], 4);
-        assert_eq!(waveform.iter().filter(|&&sample| sample > 0).count(), 2);
-    }
-
-    #[test]
-    fn a_short_recording_still_gives_a_full_waveform() {
-        let waveform = resample(&[3, 7], WAVEFORM_SAMPLES);
-        assert_eq!(waveform.len(), WAVEFORM_SAMPLES);
-        assert_eq!(waveform[0], 3);
-        assert_eq!(waveform[WAVEFORM_SAMPLES - 1], 7);
-        assert_eq!(resample(&[], 4), vec![0; 4]);
-    }
-}

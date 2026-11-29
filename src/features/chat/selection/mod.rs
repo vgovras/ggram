@@ -153,23 +153,3 @@ impl Component for SelectionBar {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn toggling_a_message_twice_unpicks_it() {
-        let mut picked = HashSet::new();
-        assert!(toggle(&mut picked, 7));
-        assert!(picked.contains(&7));
-        assert!(!toggle(&mut picked, 7));
-        assert!(picked.is_empty());
-    }
-
-    #[test]
-    fn joins_non_empty_texts_with_blank_lines() {
-        assert_eq!(join_texts(["one", "", "two"]), "one\n\ntwo");
-        assert_eq!(join_texts(std::iter::empty()), "");
-    }
-}

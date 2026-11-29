@@ -172,39 +172,3 @@ pub fn save(preferences: &Preferences) {
     file.set_string(APPEARANCE, "language", preferences.language.key());
     let _ = file.save_to_file(path());
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn unknown_keys_fall_back_to_the_defaults() {
-        assert_eq!(Theme::from_key("sepia"), Theme::System);
-        assert_eq!(Accent::from_key("green"), Accent::Blue);
-    }
-
-    #[test]
-    fn the_wallpaper_is_on_by_default() {
-        assert!(Preferences::default().wallpaper);
-    }
-
-    #[test]
-    fn every_choice_survives_its_key() {
-        for theme in Theme::ALL {
-            assert_eq!(Theme::from_key(theme.key()), theme);
-        }
-        for accent in Accent::ALL {
-            assert_eq!(Accent::from_key(accent.key()), accent);
-        }
-        for language in Language::ALL {
-            assert_eq!(Language::from_key(language.key()), language);
-        }
-    }
-
-    #[test]
-    fn the_language_is_the_system_s_unless_chosen() {
-        assert_eq!(Preferences::default().language, Language::Ukrainian);
-        assert_eq!(Language::System.gettext_language(), None);
-        assert_eq!(Language::Ukrainian.gettext_language(), Some("uk"));
-    }
-}

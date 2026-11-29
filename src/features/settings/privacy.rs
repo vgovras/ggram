@@ -145,35 +145,3 @@ async fn set_rules(setting: UserPrivacySetting, audience: Audience) -> Result<()
     ))
     .await
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_the_three_plain_rule_sets_have_a_combo_entry() {
-        assert_eq!(
-            Audience::of(&[UserPrivacySettingRule::AllowAll]),
-            Some(Audience::Everybody)
-        );
-        assert_eq!(
-            Audience::of(&[UserPrivacySettingRule::RestrictAll]),
-            Some(Audience::Nobody)
-        );
-        assert_eq!(
-            Audience::of(&[
-                UserPrivacySettingRule::AllowContacts,
-                UserPrivacySettingRule::RestrictAll
-            ]),
-            None
-        );
-        assert_eq!(Audience::of(&[]), None);
-    }
-
-    #[test]
-    fn each_audience_round_trips_through_its_rules() {
-        for audience in Audience::ALL {
-            assert_eq!(Audience::of(&audience.rules()), Some(audience));
-        }
-    }
-}

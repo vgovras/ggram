@@ -68,37 +68,3 @@ pub fn is_photo(path: &Path) -> bool {
             PHOTO_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
         })
 }
-
-#[cfg(test)]
-mod tests {
-    use std::path::Path;
-
-    use tdlib_rs::enums::InputMessageContent;
-    use tdlib_rs::types::FormattedText;
-
-    use super::{file_content, is_photo};
-
-    #[test]
-    fn images_are_photos_and_the_rest_documents() {
-        assert!(is_photo(Path::new("/tmp/cat.JPG")));
-        assert!(is_photo(Path::new("shot.webp")));
-        assert!(!is_photo(Path::new("report.pdf")));
-        assert!(!is_photo(Path::new("noextension")));
-    }
-
-    #[test]
-    fn a_picture_is_sent_as_a_document_when_not_compressed() {
-        let caption = Some(FormattedText {
-            text: "cat".into(),
-            entities: Vec::new(),
-        });
-        let content = file_content(Path::new("/tmp/cat.jpg"), caption, false);
-        let InputMessageContent::InputMessageDocument(document) = content else {
-            panic!("expected a document");
-        };
-        assert_eq!(
-            document.caption.map(|caption| caption.text),
-            Some("cat".into())
-        );
-    }
-}

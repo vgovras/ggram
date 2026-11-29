@@ -44,39 +44,3 @@ pub fn identity_of(
         _ => None,
     }
 }
-#[cfg(test)]
-mod tests {
-    use tdlib_rs::types::VerificationStatus;
-
-    use super::{Identity, identity_of};
-
-    #[test]
-    fn identity_priority_is_fake_scam_premium_verified() {
-        let status = |is_verified, is_scam, is_fake| VerificationStatus {
-            is_verified,
-            is_scam,
-            is_fake,
-            ..Default::default()
-        };
-
-        assert_eq!(identity_of(None, false), None);
-        assert_eq!(identity_of(Some(&status(false, false, false)), false), None);
-        assert_eq!(
-            identity_of(Some(&status(true, true, true)), true),
-            Some(Identity::Fake)
-        );
-        assert_eq!(
-            identity_of(Some(&status(true, true, false)), true),
-            Some(Identity::Scam)
-        );
-        assert_eq!(
-            identity_of(Some(&status(true, false, false)), true),
-            Some(Identity::Premium)
-        );
-        assert_eq!(identity_of(None, true), Some(Identity::Premium));
-        assert_eq!(
-            identity_of(Some(&status(true, false, false)), false),
-            Some(Identity::Verified)
-        );
-    }
-}

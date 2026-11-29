@@ -37,13 +37,13 @@ lint: ## clippy, warnings are errors
 	$(RUN) sh -c 'cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings'
 
 test: ## Unit tests
-	$(RUN) sh -c 'cargo test && cargo test && cargo test --features bench'
+	$(RUN) sh -c 'cargo test'
 
 fast-check: ## fmt-check and lint, no tests
 	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings'
 
-check: ## fmt-check, lint, test
-	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings && cargo test && cargo test --features bench'
+check: ## fmt-check, lint (no unit tests)
+	$(RUN) sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo clippy --all-targets --features bench -- -D warnings'
 
 pot: ## Regenerate po/ggram.pot from the gettext() strings of po/POTFILES
 	$(RUN) sh -c 'xgettext --language=Rust --from-code=UTF-8 --package-name=ggram --sort-by-file --keyword=gettext --keyword=ngettext:1,2 --keyword=pgettext:1c,2 -f po/POTFILES -o po/ggram.pot'

@@ -4,7 +4,7 @@
 //! and chat openings runs against the frame clock; every frame's layout phase is timed and
 //! printed as p50 / p95 / max per scenario.
 
-#[cfg(any(feature = "bench", test))]
+#[cfg(feature = "bench")]
 pub mod fixtures;
 #[cfg(feature = "bench")]
 mod run;
