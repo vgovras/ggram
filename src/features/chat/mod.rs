@@ -132,7 +132,7 @@ impl Component for ChatPage {
                     set_transition_duration: FADE_MS,
 
                     add_named[Some("empty")] = &adw::StatusPage {
-                        set_icon_name: Some("chat-message-new-symbolic"),
+                        set_icon_name: Some("ggram-compose-symbolic"),
                         set_title: &gettext("No Chat Selected"),
                         set_description: Some(&gettext("Select a chat to start messaging")),
                     },

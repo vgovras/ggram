@@ -121,7 +121,7 @@ impl Component for Contacts {
                     },
 
                     add_named[Some("empty")] = &adw::StatusPage {
-                        set_icon_name: Some("system-users-symbolic"),
+                        set_icon_name: Some("ggram-users-symbolic"),
                         set_title: &gettext("No Contacts"),
                         set_description: Some(&gettext("Contacts you add in Telegram appear here")),
                     },

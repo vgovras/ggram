@@ -18,6 +18,7 @@ enum Step {
     Page(&'static str),
     Shot(&'static str),
     Dark,
+    Icons,
     Top,
 }
 
@@ -39,6 +40,7 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Shot("group"),
         Step::Open(numeric),
         Step::Shot("numeric"),
+        Step::Icons,
         Step::Dark,
         Step::Shot("chat-dark"),
         Step::Page("Contacts"),
@@ -63,6 +65,7 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
             Step::Open(chat_id) => input.emit(AppMsg::ShowChat(chat_id)),
             Step::Page(tooltip) => click_tooltip(window.upcast_ref(), tooltip),
             Step::Shot(name) => save(&window, name),
+            Step::Icons => save_icon_sheet(),
             Step::Dark => {
                 adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark)
             }
@@ -107,4 +110,59 @@ fn save(window: &adw::ApplicationWindow, name: &str) {
     let bounds = graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
     let texture: gdk::Texture = renderer.render_texture(node, Some(&bounds));
     let _ = texture.save_to_png(format!("{OUT_DIR}/{name}.png"));
+}
+
+/// Every bundled icon at 32 px with its name, to spot glyphs GTK's SVG renderer drops.
+fn save_icon_sheet() {
+    let Ok(names) = gtk::gio::resources_enumerate_children(
+        "/dev/ggram/Ggram/icons/scalable/actions",
+        gtk::gio::ResourceLookupFlags::NONE,
+    ) else {
+        return;
+    };
+    let grid = gtk::Grid::builder()
+        .row_spacing(8)
+        .column_spacing(8)
+        .css_classes(["background"])
+        .build();
+    for (index, name) in names.iter().enumerate() {
+        let icon = name.trim_end_matches(".svg").to_string();
+        let cell = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        cell.append(
+            &gtk::Image::builder()
+                .icon_name(&icon)
+                .pixel_size(32)
+                .build(),
+        );
+        let label = gtk::Label::new(Some(
+            icon.trim_start_matches("ggram-")
+                .trim_end_matches("-symbolic"),
+        ));
+        label.add_css_class("caption");
+        cell.append(&label);
+        cell.set_size_request(110, 56);
+        let index = i32::try_from(index).unwrap_or_default();
+        grid.attach(&cell, index % 10, index / 10, 1, 1);
+    }
+    let window = gtk::Window::builder()
+        .child(&grid)
+        .default_width(1150)
+        .default_height(320)
+        .build();
+    window.present();
+    glib::timeout_add_local_once(SETTLE, move || {
+        let (width, height) = (window.width(), window.height());
+        let paintable = gtk::WidgetPaintable::new(Some(&window));
+        let snapshot = gtk::Snapshot::new();
+        paintable.snapshot(&snapshot, f64::from(width), f64::from(height));
+        if let (Some(node), Some(renderer)) = (
+            snapshot.to_node(),
+            window.native().and_then(|native| native.renderer()),
+        ) {
+            let bounds = graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+            let texture: gdk::Texture = renderer.render_texture(node, Some(&bounds));
+            let _ = texture.save_to_png(format!("{OUT_DIR}/icons.png"));
+        }
+        window.close();
+    });
 }

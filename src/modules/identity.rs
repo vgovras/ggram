@@ -17,9 +17,9 @@ impl Special {
 
     pub fn icon(self) -> &'static str {
         match self {
-            Special::SavedMessages => "user-bookmarks-symbolic",
-            Special::Replies => "mail-reply-sender-symbolic",
-            Special::DeletedAccount => "avatar-default-symbolic",
+            Special::SavedMessages => "ggram-star-symbolic",
+            Special::Replies => "ggram-reply-symbolic",
+            Special::DeletedAccount => "ggram-person-symbolic",
         }
     }
 }

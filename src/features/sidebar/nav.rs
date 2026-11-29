@@ -33,8 +33,16 @@ impl Page {
     fn icon(self) -> &'static str {
         match self {
             Page::Chats => "ggram-chats-symbolic",
-            Page::Contacts => "system-users-symbolic",
-            Page::Settings => "emblem-system-symbolic",
+            Page::Contacts => "ggram-users-symbolic",
+            Page::Settings => "ggram-settings-symbolic",
+        }
+    }
+
+    fn filled_icon(self) -> &'static str {
+        match self {
+            Page::Chats => "ggram-chats-filled-symbolic",
+            Page::Contacts => "ggram-contacts-filled-symbolic",
+            Page::Settings => "ggram-settings-filled-symbolic",
         }
     }
 }
@@ -119,14 +127,18 @@ fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
     pill.set_margin_top(6);
     pill.set_margin_start(10);
     pill.set_margin_end(10);
-    pill.append(
-        &gtk::Image::builder()
-            .icon_name(page.icon())
-            .pixel_size(22)
-            .hexpand(true)
-            .halign(gtk::Align::Center)
-            .build(),
-    );
+    // The outline while the page is away, the filled glyph while it is the active one.
+    let icons = gtk::Stack::builder()
+        .transition_type(gtk::StackTransitionType::None)
+        .hexpand(true)
+        .build();
+    for (name, icon) in [("outline", page.icon()), ("filled", page.filled_icon())] {
+        icons.add_named(
+            &gtk::Image::builder().icon_name(icon).pixel_size(22).build(),
+            Some(name),
+        );
+    }
+    pill.append(&icons);
 
     let badge = gtk::Label::builder()
         .css_classes(["unread-badge", "numeric", "rail-badge"])
@@ -159,6 +171,13 @@ fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
         .halign(gtk::Align::Center)
         .valign(gtk::Align::Center)
         .build();
+    button.connect_toggled(move |button| {
+        icons.set_visible_child_name(if button.is_active() {
+            "filled"
+        } else {
+            "outline"
+        });
+    });
     (button, badge)
 }
 

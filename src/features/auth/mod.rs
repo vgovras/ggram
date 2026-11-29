@@ -437,7 +437,7 @@ impl AuthPage {
         match self.step {
             Step::Qr => None,
             Step::Code => Some("phone-symbolic"),
-            _ => Some("chat-message-new-symbolic"),
+            _ => Some("ggram-chats-symbolic"),
         }
     }
 

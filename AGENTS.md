@@ -31,6 +31,8 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 | `make env` | Show `.env` keys as `KEY=***` |
 | `make bench` | Layout benchmark on a headless Weston: real widgets, synthetic chats, p50/p95/max layout ms per frame. `GGRAM_BENCH=cross make bench` runs matching scenarios. Builds with the `bench` cargo feature; normal builds leave the bench out |
 | `make bench-profile` | The same under perf; then `make profile-report PERF_DATA=/cargo-target/perf-bench.data` |
+| `make icons` | Regenerate `data/icons` from the design's icon paths: GTK's symbolic renderer fills every path, so strokes are converted to filled outlines (`scripts/icons/`) |
+| `make shots` | Screenshots of the bench window (light, dark, icons sheet) in `build/shots` |
 | `make appimage` | Release build packed as `dist/ggram-x86_64.AppImage` (bakes in `API_ID`/`API_HASH`, bundles the Ukrainian catalog) |
 | `make pot` | Regenerate `po/ggram.pot` from the `gettext` strings of the files in `po/POTFILES` |
 | `make po` | Merge `po/uk.po` into the template and compile `build/locale`, which the dev build reads (`make run` does it first) |
@@ -188,17 +190,21 @@ Rules:
   - `adw::Banner` for connection state
   - `adw::StatusPage` for empty states
   - `adw::Spinner` while loading; the message history shows skeleton bubbles instead
-- Design tokens (see `data/base.css` and the feature stylesheets):
-  - Colors only from libadwaita variables (`--accent-bg-color`, `--view-bg-color`, palette `--green-4`, …), never hex.
-  - Spacing on a 4/8/12/16 px grid. Exceptions: 2 px between bubbles of one group, the 9 px composer text margins that make it 40 px tall.
-  - Type: message text 15 px, sender names 14 px bold, meta (time, status) 12 px.
-  - Metrics follow Unigram (`Themes/Accent.xaml`, `Views/ChatView.xaml`):
-    - bubble text capped near 560 px with its time beside the last line (`set_max_width_chars` on the text), padding 4/10/6, radius 18;
-    - the composer is one 48 px bar holding 48 px buttons with 20 px icons, bottom-aligned, growing to 192 px.
+- Design system: the design in `telegram-gtk-design.zip` (`design-system/tokens.json`, `README.md`, the mockups) is the source of truth for every colour, icon, size, radius, shadow and type style. Match the reference renders, not libadwaita's defaults.
+  - Colours are the tokens' hex values, defined once as CSS custom properties in `data/base.css`: light on `:root` and `window`, dark on `window.dark`. Widgets use the variables (`var(--fg)`, `var(--fg-dim)`, `var(--accent-bg)`, `var(--bubble-in)`, `var(--chat-bg)`…), never hex in feature CSS.
+  - libadwaita's own variables (`--window-bg-color`, `--accent-bg-color`, `--headerbar-bg-color`, …) are mapped onto the tokens in `base.css`, so stock widgets take the design colours too.
+  - The accent themes (blue by default; teal, purple, pink, orange) set `--accent-bg`, `--accent-2`, `--accent`, `--accent-tint` and the wallpaper `--wp1`/`--wp2` from the design's `renderVals` table (`features/settings/appearance.rs`, `USER` priority so it wins over `base.css`).
+  - Spacing and radii are the design's: space 3/6/12/18/24/36 px, radius 6 (controls, rows, the bubble tail), 12 (cards, popovers), 18 (bubbles, composer), full for avatars and pills; sizes from `tokens.json` (headerbar 47 px, avatar 32/48 px, sidebar 340 px).
+  - Type: title-2 20 px, heading 15 px bold, body 15/21 px, caption 12 px; monospace 14 px.
+  - Shadows: `--shadow-card`, `--shadow-popover`, `--shadow-window`, and `--shadow-float` for the glass composer and pinned card.
+  - Icons: the design's glyphs live in `data/icons/ggram-*-symbolic.svg`, registered in `data/ggram.gresource.xml` (rebuilt when the folder changes) and drawn in `#bebebe` so GTK recolours them. GTK's SVG renderer draws only `<path>` elements with absolute commands and no arcs: circles, rects, relative arcs and zero-height paths disappear, so the generator splits subpaths, turns straight lines into rectangles and converts arcs to Béziers. Icons the design doesn't draw stay host theme icons.
+  - Metrics follow the design's bubble and composer (`mockups/Main.dc.html`):
+    - bubble text capped near 560 px with its time beside the last line (`set_max_width_chars` on the text), padding 6/12, radius 18, tail 6;
+    - the composer is one 48 px bar holding round 40 px buttons, bottom-aligned, growing to 192 px.
   - Bubbles size to content, with 64 px kept free on the far side. Bubble text isn't selectable: copy through the context menu.
   - Within a group: name over the first bubble, avatar beside the last one; only the last bubble has the 6 px sharp tail corner on the sender's side.
-- Dark styles use `window.dark …` selectors, never `@media (prefers-color-scheme: dark)`: the media query follows the desktop, not a theme forced in Settings. `App` keeps the `dark` class in sync with `adw::StyleManager` (`track_dark_style`). Surfaces over the wallpaper use the opaque `--bubble-bg-color`, not the translucent `--card-bg-color`.
-- Use libadwaita style classes (`heading`, `dim-label`, `caption`, `numeric`, `card`, `boxed-list`, `navigation-sidebar`) before custom CSS. Custom CSS uses `var(--accent-bg-color)` and similar variables so dark mode and the accent colour keep working.
+- Dark styles use `window.dark …` selectors, never `@media (prefers-color-scheme: dark)`: the media query follows the desktop, not a theme forced in Settings. `App` keeps the `dark` class in sync with `adw::StyleManager` (`track_dark_style`). Surfaces over the wallpaper use the opaque `--bubble-in`, not the translucent `--card-bg`.
+- Use libadwaita style classes (`heading`, `dim-label`, `caption`, `numeric`, `card`, `boxed-list`, `navigation-sidebar`) before custom CSS. Custom CSS uses the design tokens (`var(--accent-bg)`, `var(--fg-dim)`) so dark mode and the accent theme keep working.
 
 ## Container gotchas
 

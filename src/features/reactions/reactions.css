@@ -3,15 +3,15 @@
   min-height: 28px;
   padding: 0 10px;
   border-radius: 14px;
-  background-color: var(--bubble-bg-color);
-  color: var(--view-fg-color);
+  background-color: var(--bubble-in);
+  color: var(--fg);
   font-size: 13px;
   font-weight: bold;
 }
 
 .reaction-pill.chosen {
-  background-color: var(--accent-bg-color);
-  color: var(--accent-fg-color);
+  background-color: var(--accent-bg);
+  color: var(--accent-on);
 }
 
 .reaction-quick {

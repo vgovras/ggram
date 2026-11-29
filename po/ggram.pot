@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 11:24+0000\n"
+"POT-Creation-Date: 2026-11-29 11:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,16 +22,16 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: src/app/mod.rs:49 src/features/sidebar/mod.rs:451
+#: src/app/mod.rs:49 src/features/sidebar/mod.rs:452
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: src/app/mod.rs:55 src/features/sidebar/mod.rs:452
+#: src/app/mod.rs:55 src/features/sidebar/mod.rs:453
 msgid "About ggram"
 msgstr ""
 
 #: src/app/mod.rs:61 src/features/settings/mod.rs:179
-#: src/features/sidebar/mod.rs:455
+#: src/features/sidebar/mod.rs:456
 msgid "Log Out"
 msgstr ""
 
@@ -50,12 +50,12 @@ msgstr ""
 #: src/app/mod.rs:85 src/features/contacts/mod.rs:86
 #: src/features/contacts/mod.rs:87 src/features/contacts/mod.rs:88
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
-#: src/features/sidebar/mod.rs:140 src/features/sidebar/mod.rs:141
-#: src/features/sidebar/mod.rs:449
+#: src/features/sidebar/mod.rs:141 src/features/sidebar/mod.rs:142
+#: src/features/sidebar/mod.rs:450
 msgid "New Group"
 msgstr ""
 
-#: src/app/mod.rs:91 src/features/chat/header.rs:276
+#: src/app/mod.rs:91 src/features/chat/header.rs:277
 msgid "Close Chat"
 msgstr ""
 
@@ -80,8 +80,8 @@ msgstr ""
 msgid "Composer"
 msgstr ""
 
-#: src/app/mod.rs:538 src/features/chat/header.rs:69
-#: src/features/chat/header.rs:70
+#: src/app/mod.rs:538 src/features/chat/header.rs:70
+#: src/features/chat/header.rs:71
 msgid "Back"
 msgstr ""
 
@@ -247,7 +247,7 @@ msgid "Attach File"
 msgstr ""
 
 #: src/features/chat/composer/mod.rs:265 src/features/chat/composer/mod.rs:295
-#: src/features/profile/mod.rs:133
+#: src/features/profile/mod.rs:134
 msgid "Message"
 msgstr ""
 
@@ -276,15 +276,15 @@ msgstr ""
 msgid "Record Voice Message"
 msgstr ""
 
-#: src/features/chat/header.rs:78 src/features/chat/header.rs:79
+#: src/features/chat/header.rs:79 src/features/chat/header.rs:80
 msgid "Chat Info"
 msgstr ""
 
-#: src/features/chat/header.rs:147 src/features/chat/header.rs:148
+#: src/features/chat/header.rs:148 src/features/chat/header.rs:149
 msgid "Chat Menu"
 msgstr ""
 
-#: src/features/chat/header.rs:156 src/features/chat/header.rs:157
+#: src/features/chat/header.rs:157 src/features/chat/header.rs:158
 msgid "Search in Chat"
 msgstr ""
 
@@ -357,11 +357,11 @@ msgstr ""
 msgid "Messages forwarded"
 msgstr ""
 
-#: src/features/chat/history/row.rs:165
+#: src/features/chat/history/row.rs:166
 msgid "edited"
 msgstr ""
 
-#: src/features/chat/history/row.rs:451
+#: src/features/chat/history/row.rs:474
 #, rust-format
 msgid "Forwarded from <b>{name}</b>"
 msgstr ""
@@ -508,7 +508,7 @@ msgstr ""
 msgid "Contacts you add in Telegram appear here"
 msgstr ""
 
-#: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:265
+#: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:266
 msgid "Search chats"
 msgstr ""
 
@@ -546,23 +546,23 @@ msgstr ""
 msgid "Group Name"
 msgstr ""
 
-#: src/features/profile/mod.rs:68 src/features/profile/mod.rs:69
+#: src/features/profile/mod.rs:69 src/features/profile/mod.rs:70
 msgid "Close Profile"
 msgstr ""
 
-#: src/features/profile/mod.rs:76
+#: src/features/profile/mod.rs:77
 msgid "Profile"
 msgstr ""
 
-#: src/features/profile/mod.rs:155
+#: src/features/profile/mod.rs:156
 msgid "Search"
 msgstr ""
 
-#: src/features/profile/mod.rs:288 src/features/sidebar/row_actions/mod.rs:73
+#: src/features/profile/mod.rs:289 src/features/sidebar/row_actions/mod.rs:73
 msgid "Unmute"
 msgstr ""
 
-#: src/features/profile/mod.rs:290 src/features/sidebar/row_actions/mod.rs:75
+#: src/features/profile/mod.rs:291 src/features/sidebar/row_actions/mod.rs:75
 msgid "Mute"
 msgstr ""
 
@@ -589,44 +589,43 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: src/features/settings/appearance.rs:10
-#: src/features/settings/appearance.rs:15 src/features/settings/mod.rs:149
+#: src/features/settings/appearance.rs:10 src/features/settings/mod.rs:149
 msgid "System"
 msgstr ""
 
-#: src/features/settings/appearance.rs:16
+#: src/features/settings/appearance.rs:15
 msgid "Blue"
 msgstr ""
 
-#: src/features/settings/appearance.rs:17
+#: src/features/settings/appearance.rs:16
 msgid "Teal"
 msgstr ""
 
-#: src/features/settings/appearance.rs:18
+#: src/features/settings/appearance.rs:17
 msgid "Purple"
 msgstr ""
 
-#: src/features/settings/appearance.rs:19
+#: src/features/settings/appearance.rs:18
 msgid "Pink"
 msgstr ""
 
-#: src/features/settings/appearance.rs:20
+#: src/features/settings/appearance.rs:19
 msgid "Orange"
 msgstr ""
 
-#: src/features/settings/appearance.rs:42
+#: src/features/settings/appearance.rs:41
 msgid "Theme"
 msgstr ""
 
-#: src/features/settings/appearance.rs:53
+#: src/features/settings/appearance.rs:52
 msgid "Accent Color"
 msgstr ""
 
-#: src/features/settings/appearance.rs:64
+#: src/features/settings/appearance.rs:63
 msgid "Chat Wallpaper"
 msgstr ""
 
-#: src/features/settings/appearance.rs:73
+#: src/features/settings/appearance.rs:72
 msgid "Appearance"
 msgstr ""
 
@@ -699,7 +698,7 @@ msgstr ""
 msgid "_Rename"
 msgstr ""
 
-#: src/features/settings/mod.rs:56 src/features/sidebar/mod.rs:253
+#: src/features/settings/mod.rs:56 src/features/sidebar/mod.rs:254
 #: src/features/sidebar/nav.rs:29
 msgid "Settings"
 msgstr ""
@@ -792,11 +791,11 @@ msgstr ""
 msgid "ggram"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:126 src/features/sidebar/mod.rs:450
+#: src/features/sidebar/mod.rs:126 src/features/sidebar/mod.rs:451
 msgid "Archived Chats"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:131 src/features/sidebar/mod.rs:132
+#: src/features/sidebar/mod.rs:132 src/features/sidebar/mod.rs:133
 msgid "Main Menu"
 msgstr ""
 

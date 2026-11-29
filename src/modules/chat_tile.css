@@ -3,22 +3,22 @@
   min-height: 12px;
   border-radius: 999px;
   background-color: var(--green-4);
-  box-shadow: 0 0 0 2px var(--sidebar-bg-color);
+  box-shadow: 0 0 0 2px var(--sidebar-bg);
 }
 
 /* The ring takes the row's background, so a selected or hovered row shows no grey outline. */
 .chat-list > row:hover .online-dot {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sidebar-bg-color) 94%, var(--window-fg-color));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sidebar-bg) 94%, var(--fg));
 }
 
 .chat-list > row:selected .online-dot,
 .chat-list > row:selected:hover .online-dot {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sidebar-bg-color) 90%, var(--window-fg-color));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sidebar-bg) 90%, var(--fg));
 }
 
 .identity-badge {
   margin-left: 4px;
-  color: var(--accent-bg-color);
+  color: var(--accent-bg);
 }
 
 /* Unigram's Scam and Fake icons: the word in an outline. */

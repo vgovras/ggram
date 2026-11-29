@@ -5,13 +5,13 @@
 }
 
 .chat-list > row:hover {
-  background-color: alpha(var(--window-fg-color), 0.06);
+  background-color: var(--hover);
 }
 
 /* The active chat is neutral, not accent: accent is for actions and unread state. */
 .chat-list > row:selected,
 .chat-list > row:selected:hover {
-  background-color: alpha(var(--window-fg-color), 0.1);
+  background-color: var(--selected);
 }
 
 /* The design's rows: 15 px bold names, 14 px previews, 12 px times. */
@@ -30,7 +30,7 @@
 
 /* A pinned row that is the last of the pinned group: a hairline under its content. */
 box.last-pinned {
-  box-shadow: 0 1px 0 alpha(var(--window-fg-color), 0.08);
+  box-shadow: 0 1px 0 var(--border);
 }
 
 .unread-badge {
@@ -38,15 +38,15 @@ box.last-pinned {
   min-height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background-color: var(--accent-bg-color);
-  color: var(--accent-fg-color);
+  background-color: var(--accent-bg);
+  color: var(--accent-on);
   font-size: 12px;
   font-weight: bold;
 }
 
 .unread-badge.muted {
-  background-color: alpha(var(--window-fg-color), 0.2);
-  color: var(--window-fg-color);
+  background-color: var(--badge-muted-bg);
+  color: var(--fg);
 }
 
 /* "Draft:" before a chat's preview. */

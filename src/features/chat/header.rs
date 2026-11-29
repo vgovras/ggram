@@ -66,7 +66,7 @@ impl Component for Header {
             set_visible: !model.is_selecting,
 
             pack_start = &gtk::Button {
-                set_icon_name: "go-previous-symbolic",
+                set_icon_name: "ggram-back-symbolic",
                 set_tooltip_text: Some(&gettext("Back")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Back"))],
                 #[watch]
@@ -144,7 +144,7 @@ impl Component for Header {
             },
 
             pack_end = &gtk::MenuButton {
-                set_icon_name: "view-more-symbolic",
+                set_icon_name: "ggram-more-symbolic",
                 set_tooltip_text: Some(&gettext("Chat Menu")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Chat Menu"))],
                 #[watch]
@@ -153,7 +153,7 @@ impl Component for Header {
             },
 
             pack_end = &gtk::ToggleButton {
-                set_icon_name: "system-search-symbolic",
+                set_icon_name: "ggram-search-symbolic",
                 set_tooltip_text: Some(&gettext("Search in Chat")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Search in Chat"))],
                 #[watch]

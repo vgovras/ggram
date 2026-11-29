@@ -285,7 +285,7 @@ impl RelmListItem for MessageRow {
                         #[name = "check"]
                         gtk::Image {
                             add_css_class: "selection-check",
-                            set_icon_name: Some("object-select-symbolic"),
+                            set_icon_name: Some("ggram-check-symbolic"),
                             set_pixel_size: 14,
                             set_valign: gtk::Align::Center,
                             set_visible: false,

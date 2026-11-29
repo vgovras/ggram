@@ -4,8 +4,8 @@
   min-height: 48px;
   padding-left: 12px;
   border-radius: 12px;
-  background-color: var(--glass-bg-color);
-  box-shadow: 0 4px 18px alpha(black, 0.12), 0 1px 3px alpha(black, 0.08);
+  background-color: var(--glass);
+  box-shadow: var(--shadow-float);
 }
 
 .pinned-content {

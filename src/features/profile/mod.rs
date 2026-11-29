@@ -65,7 +65,7 @@ impl Component for Profile {
         adw::ToolbarView {
             add_top_bar = &adw::HeaderBar {
                 pack_start = &gtk::Button {
-                    set_icon_name: "window-close-symbolic",
+                    set_icon_name: "ggram-close-symbolic",
                     set_tooltip_text: Some(&gettext("Close Profile")),
                     update_property: &[gtk::accessible::Property::Label(&gettext("Close Profile"))],
                     connect_clicked => ProfileMsg::Hide,
@@ -130,7 +130,7 @@ impl Component for Profile {
 
                                     #[wrap(Some)]
                                     set_child = &adw::ButtonContent {
-                                        set_icon_name: "chat-message-new-symbolic",
+                                        set_icon_name: "ggram-compose-symbolic",
                                         set_label: &gettext("Message"),
                                     },
                                 },
@@ -152,7 +152,7 @@ impl Component for Profile {
 
                                     #[wrap(Some)]
                                     set_child = &adw::ButtonContent {
-                                        set_icon_name: "system-search-symbolic",
+                                        set_icon_name: "ggram-search-symbolic",
                                         set_label: &gettext("Search"),
                                     },
                                 },
@@ -296,7 +296,7 @@ impl Profile {
         if self.is_muted {
             "audio-volume-high-symbolic"
         } else {
-            "audio-volume-muted-symbolic"
+            "ggram-muted-symbolic"
         }
     }
 }

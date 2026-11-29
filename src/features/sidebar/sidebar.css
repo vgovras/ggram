@@ -9,31 +9,31 @@ button.rail-item {
 }
 
 button.rail-item:hover {
-  background-color: alpha(var(--window-fg-color), 0.06);
+  background-color: var(--hover);
 }
 
 .rail-item .rail-pill {
-  color: alpha(var(--window-fg-color), 0.7);
+  color: var(--fg-dim);
   border-radius: 999px;
 }
 
 .rail-item .rail-caption {
   font-size: 12px;
-  color: alpha(var(--window-fg-color), 0.7);
+  color: var(--fg-dim);
 }
 
 .rail-item:checked .rail-pill {
-  background-color: alpha(var(--accent-bg-color), 0.2);
-  color: var(--accent-color);
+  background-color: var(--accent-tint);
+  color: var(--accent);
 }
 
 .rail-item:checked .rail-caption {
   font-weight: bold;
-  color: var(--window-fg-color);
+  color: var(--fg);
 }
 
 .rail-badge {
-  box-shadow: 0 0 0 2px var(--sidebar-bg-color);
+  box-shadow: 0 0 0 2px var(--sidebar-bg);
 }
 
 /* The own avatar at the rail's foot, ringed in the accent. */
@@ -43,13 +43,13 @@ button.rail-avatar {
   margin: 4px;
   padding: 0;
   border-radius: 999px;
-  box-shadow: 0 0 0 2px var(--sidebar-bg-color), 0 0 0 4px var(--accent-bg-color);
+  box-shadow: 0 0 0 2px var(--sidebar-bg), 0 0 0 4px var(--accent-bg);
 }
 
 /* The search field: a grey pill below the header. */
 searchentry.chat-search {
   min-height: 34px;
   border-radius: 999px;
-  background-color: alpha(var(--window-fg-color), 0.06);
+  background-color: var(--hover);
   box-shadow: none;
 }

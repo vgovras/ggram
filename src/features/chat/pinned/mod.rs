@@ -317,9 +317,9 @@ impl PinnedBar {
 
     fn button_icon(&self) -> &'static str {
         if self.messages.len() > 1 {
-            "view-list-symbolic"
+            "ggram-pin-symbolic"
         } else {
-            "window-close-symbolic"
+            "ggram-close-symbolic"
         }
     }
 

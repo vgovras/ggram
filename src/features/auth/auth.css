@@ -6,8 +6,8 @@
   min-width: 26px;
   min-height: 26px;
   border-radius: 50%;
-  background: var(--accent-bg-color);
-  color: var(--accent-fg-color);
+  background: var(--accent-bg);
+  color: var(--accent-on);
   font-size: 13px;
   font-weight: 700;
 }

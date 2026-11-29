@@ -287,9 +287,9 @@ fn refresh_media(widgets: &MediaContent, media: &Media, file: &File) {
     if media.kind.is_visual() {
         let icon = match (media.kind, state) {
             (MediaKind::Photo | MediaKind::Sticker, _) => None,
-            (_, MediaState::Active) => Some("process-stop-symbolic"),
-            (_, MediaState::Download) => Some("folder-download-symbolic"),
-            (_, MediaState::Open) => Some("media-playback-start-symbolic"),
+            (_, MediaState::Active) => Some("ggram-stop-symbolic"),
+            (_, MediaState::Download) => Some("ggram-download-symbolic"),
+            (_, MediaState::Open) => Some("ggram-play-symbolic"),
         };
         widgets.button.set_visible(icon.is_some());
         widgets.button.set_icon_name(icon);
@@ -307,11 +307,11 @@ fn refresh_media(widgets: &MediaContent, media: &Media, file: &File) {
     }
 
     let icon = match (media.kind, state) {
-        (_, MediaState::Active) => "process-stop-symbolic",
-        (_, MediaState::Download) => "folder-download-symbolic",
+        (_, MediaState::Active) => "ggram-stop-symbolic",
+        (_, MediaState::Download) => "ggram-download-symbolic",
         (MediaKind::Document, MediaState::Open) => "document-open-symbolic",
-        (_, MediaState::Open) if is_playing => "media-playback-pause-symbolic",
-        (_, MediaState::Open) => "media-playback-start-symbolic",
+        (_, MediaState::Open) if is_playing => "ggram-pause-symbolic",
+        (_, MediaState::Open) => "ggram-play-symbolic",
     };
     widgets.card_button.set_icon_name(icon);
     widgets

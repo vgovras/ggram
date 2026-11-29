@@ -459,7 +459,7 @@ impl SharedRow {
             Tab::Files | Tab::Voice => {
                 let media = media::media_of(&message.content)?;
                 let (icon, title) = match tab {
-                    Tab::Voice => ("audio-input-microphone-symbolic", media.title.clone()),
+                    Tab::Voice => ("ggram-mic-symbolic", media.title.clone()),
                     _ => ("text-x-generic-symbolic", media.title.clone()),
                 };
                 Some(Self {

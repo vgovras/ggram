@@ -83,7 +83,7 @@ impl RelmListItem for ChatRow {
         });
 
         let mute = gtk::Image::builder()
-            .icon_name("audio-volume-muted-symbolic")
+            .icon_name("ggram-muted-symbolic")
             .pixel_size(16)
             .css_classes(["dim-label"])
             .build();

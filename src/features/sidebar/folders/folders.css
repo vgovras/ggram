@@ -3,7 +3,7 @@
 box.folder-tabs {
   padding: 3px;
   border-radius: 10px;
-  background-color: alpha(var(--window-fg-color), 0.06);
+  background-color: var(--hover);
 }
 
 button.folder-tab {
@@ -17,7 +17,7 @@ button.folder-tab {
 }
 
 button.folder-tab:hover {
-  background-color: alpha(var(--window-fg-color), 0.04);
+  background-color: var(--hover);
 }
 
 button.folder-tab:checked {
@@ -38,13 +38,13 @@ button.folder-tab .unread-badge {
  * colour, so the tabs fade into it. */
 .folder-fade {
   min-width: 24px;
-  --track-color: color-mix(in srgb, var(--sidebar-bg-color) 94%, var(--window-fg-color));
+  --track-color: color-mix(in srgb, var(--sidebar-bg) 94%, var(--fg));
 }
 
 .folder-fade.start {
-  background-image: linear-gradient(to right, var(--track-color), alpha(var(--window-fg-color), 0));
+  background-image: linear-gradient(to right, var(--track-color), transparent);
 }
 
 .folder-fade.end {
-  background-image: linear-gradient(to left, var(--track-color), alpha(var(--window-fg-color), 0));
+  background-image: linear-gradient(to left, var(--track-color), transparent);
 }

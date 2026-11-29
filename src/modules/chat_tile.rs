@@ -221,7 +221,7 @@ impl IdentityBadge {
     pub fn set(&self, identity: Option<Identity>) {
         let (icon, word) = match identity {
             Some(Identity::Verified) => (Some("ggram-verified-symbolic"), None),
-            Some(Identity::Premium) => (Some("starred-symbolic"), None),
+            Some(Identity::Premium) => (Some("ggram-star-symbolic"), None),
             Some(Identity::Scam) => (None, Some(gettext("SCAM"))),
             Some(Identity::Fake) => (None, Some(gettext("FAKE"))),
             None => (None, None),

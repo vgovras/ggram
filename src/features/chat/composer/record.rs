@@ -27,9 +27,9 @@ pub fn voice_content(clip: &Clip) -> InputMessageContent {
 /// The send button is a microphone while the composer is empty, Send otherwise.
 pub fn send_icon(mic: bool) -> &'static str {
     if mic {
-        "audio-input-microphone-symbolic"
+        "ggram-mic-symbolic"
     } else {
-        "mail-send-symbolic"
+        "ggram-send-symbolic"
     }
 }
 

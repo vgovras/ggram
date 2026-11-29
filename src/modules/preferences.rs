@@ -33,10 +33,9 @@ impl Theme {
     }
 }
 
-/// The accent override. `System` keeps the desktop's accent color.
+/// The accent theme: the design's five palettes, Blue by default.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Accent {
-    System,
     Blue,
     Teal,
     Purple,
@@ -45,8 +44,7 @@ pub enum Accent {
 }
 
 impl Accent {
-    pub const ALL: [Accent; 6] = [
-        Accent::System,
+    pub const ALL: [Accent; 5] = [
         Accent::Blue,
         Accent::Teal,
         Accent::Purple,
@@ -56,7 +54,6 @@ impl Accent {
 
     fn key(self) -> &'static str {
         match self {
-            Accent::System => "system",
             Accent::Blue => "blue",
             Accent::Teal => "teal",
             Accent::Purple => "purple",
@@ -69,7 +66,7 @@ impl Accent {
         Self::ALL
             .into_iter()
             .find(|accent| accent.key() == key)
-            .unwrap_or(Accent::System)
+            .unwrap_or(Accent::Blue)
     }
 }
 
@@ -122,10 +119,10 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             theme: Theme::System,
-            accent: Accent::System,
+            accent: Accent::Blue,
             wallpaper: true,
             show_notifications: true,
-            language: Language::System,
+            language: Language::Ukrainian,
         }
     }
 }
@@ -183,7 +180,7 @@ mod tests {
     #[test]
     fn unknown_keys_fall_back_to_the_defaults() {
         assert_eq!(Theme::from_key("sepia"), Theme::System);
-        assert_eq!(Accent::from_key("green"), Accent::System);
+        assert_eq!(Accent::from_key("green"), Accent::Blue);
     }
 
     #[test]
@@ -206,7 +203,7 @@ mod tests {
 
     #[test]
     fn the_language_is_the_system_s_unless_chosen() {
-        assert_eq!(Preferences::default().language, Language::System);
+        assert_eq!(Preferences::default().language, Language::Ukrainian);
         assert_eq!(Language::System.gettext_language(), None);
         assert_eq!(Language::Ukrainian.gettext_language(), Some("uk"));
     }

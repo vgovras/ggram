@@ -1,9 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
   <gresource prefix="/dev/ggram/Ggram/icons/scalable/actions">
-    <file alias="ggram-verified-symbolic.svg">icons/ggram-verified-symbolic.svg</file>
+    <file alias="ggram-attach-symbolic.svg">icons/ggram-attach-symbolic.svg</file>
+    <file alias="ggram-back-symbolic.svg">icons/ggram-back-symbolic.svg</file>
+    <file alias="ggram-chats-filled-symbolic.svg">icons/ggram-chats-filled-symbolic.svg</file>
     <file alias="ggram-chats-symbolic.svg">icons/ggram-chats-symbolic.svg</file>
+    <file alias="ggram-check-symbolic.svg">icons/ggram-check-symbolic.svg</file>
+    <file alias="ggram-clock-symbolic.svg">icons/ggram-clock-symbolic.svg</file>
+    <file alias="ggram-close-symbolic.svg">icons/ggram-close-symbolic.svg</file>
+    <file alias="ggram-compose-symbolic.svg">icons/ggram-compose-symbolic.svg</file>
+    <file alias="ggram-contacts-filled-symbolic.svg">icons/ggram-contacts-filled-symbolic.svg</file>
+    <file alias="ggram-contacts-symbolic.svg">icons/ggram-contacts-symbolic.svg</file>
+    <file alias="ggram-copy-symbolic.svg">icons/ggram-copy-symbolic.svg</file>
+    <file alias="ggram-delete-symbolic.svg">icons/ggram-delete-symbolic.svg</file>
+    <file alias="ggram-double-check-symbolic.svg">icons/ggram-double-check-symbolic.svg</file>
+    <file alias="ggram-down-symbolic.svg">icons/ggram-down-symbolic.svg</file>
+    <file alias="ggram-download-symbolic.svg">icons/ggram-download-symbolic.svg</file>
+    <file alias="ggram-edit-symbolic.svg">icons/ggram-edit-symbolic.svg</file>
+    <file alias="ggram-emoji-symbolic.svg">icons/ggram-emoji-symbolic.svg</file>
+    <file alias="ggram-error-symbolic.svg">icons/ggram-error-symbolic.svg</file>
+    <file alias="ggram-folder-symbolic.svg">icons/ggram-folder-symbolic.svg</file>
+    <file alias="ggram-forward-arrow-symbolic.svg">icons/ggram-forward-arrow-symbolic.svg</file>
+    <file alias="ggram-forward-symbolic.svg">icons/ggram-forward-symbolic.svg</file>
+    <file alias="ggram-globe-symbolic.svg">icons/ggram-globe-symbolic.svg</file>
+    <file alias="ggram-info-symbolic.svg">icons/ggram-info-symbolic.svg</file>
+    <file alias="ggram-lock-symbolic.svg">icons/ggram-lock-symbolic.svg</file>
     <file alias="ggram-menu-symbolic.svg">icons/ggram-menu-symbolic.svg</file>
+    <file alias="ggram-mic-symbolic.svg">icons/ggram-mic-symbolic.svg</file>
+    <file alias="ggram-more-symbolic.svg">icons/ggram-more-symbolic.svg</file>
+    <file alias="ggram-muted-symbolic.svg">icons/ggram-muted-symbolic.svg</file>
+    <file alias="ggram-paint-symbolic.svg">icons/ggram-paint-symbolic.svg</file>
+    <file alias="ggram-pause-symbolic.svg">icons/ggram-pause-symbolic.svg</file>
+    <file alias="ggram-person-symbolic.svg">icons/ggram-person-symbolic.svg</file>
+    <file alias="ggram-pin-symbolic.svg">icons/ggram-pin-symbolic.svg</file>
+    <file alias="ggram-play-symbolic.svg">icons/ggram-play-symbolic.svg</file>
+    <file alias="ggram-reply-symbolic.svg">icons/ggram-reply-symbolic.svg</file>
+    <file alias="ggram-search-symbolic.svg">icons/ggram-search-symbolic.svg</file>
+    <file alias="ggram-select-symbolic.svg">icons/ggram-select-symbolic.svg</file>
+    <file alias="ggram-send-symbolic.svg">icons/ggram-send-symbolic.svg</file>
+    <file alias="ggram-settings-filled-symbolic.svg">icons/ggram-settings-filled-symbolic.svg</file>
+    <file alias="ggram-settings-symbolic.svg">icons/ggram-settings-symbolic.svg</file>
+    <file alias="ggram-star-symbolic.svg">icons/ggram-star-symbolic.svg</file>
+    <file alias="ggram-stop-symbolic.svg">icons/ggram-stop-symbolic.svg</file>
+    <file alias="ggram-users-symbolic.svg">icons/ggram-users-symbolic.svg</file>
+    <file alias="ggram-verified-symbolic.svg">icons/ggram-verified-symbolic.svg</file>
+    <file alias="ggram-video-symbolic.svg">icons/ggram-video-symbolic.svg</file>
   </gresource>
   <gresource prefix="/dev/ggram/Ggram/wallpaper">
     <file>pattern.svg</file>

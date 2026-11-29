@@ -49,11 +49,11 @@ impl Folders {
             .title(&folder.name.text.text)
             .build();
 
-        let rename = icon_button("document-edit-symbolic", &gettext("Rename Folder"));
+        let rename = icon_button("ggram-edit-symbolic", &gettext("Rename Folder"));
         let (this, folder_id, name) = (self.clone(), folder.id, folder.name.text.text.clone());
         rename.connect_clicked(move |button| this.ask_rename(folder_id, &name, button));
 
-        let delete = icon_button("user-trash-symbolic", &gettext("Delete Folder"));
+        let delete = icon_button("ggram-delete-symbolic", &gettext("Delete Folder"));
         let (this, folder_id) = (self.clone(), folder.id);
         delete.connect_clicked(move |button| {
             let remove = this.clone();

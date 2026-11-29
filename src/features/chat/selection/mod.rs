@@ -89,7 +89,7 @@ impl Component for SelectionBar {
             set_visible: model.summary.is_some(),
 
             pack_start = &gtk::Button {
-                set_icon_name: "window-close-symbolic",
+                set_icon_name: "ggram-close-symbolic",
                 set_tooltip_text: Some(&gettext("Cancel")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Cancel"))],
                 connect_clicked[sender] => move |_| {
@@ -106,7 +106,7 @@ impl Component for SelectionBar {
 
             // Packed from the end: the first button added sits furthest right.
             pack_end = &gtk::Button {
-                set_icon_name: "user-trash-symbolic",
+                set_icon_name: "ggram-delete-symbolic",
                 set_tooltip_text: Some(&gettext("Delete")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Delete"))],
                 #[watch]
@@ -117,7 +117,7 @@ impl Component for SelectionBar {
             },
 
             pack_end = &gtk::Button {
-                set_icon_name: "edit-copy-symbolic",
+                set_icon_name: "ggram-copy-symbolic",
                 set_tooltip_text: Some(&gettext("Copy")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Copy"))],
                 #[watch]
@@ -128,7 +128,7 @@ impl Component for SelectionBar {
             },
 
             pack_end = &gtk::Button {
-                set_icon_name: "mail-forward-symbolic",
+                set_icon_name: "ggram-forward-symbolic",
                 set_tooltip_text: Some(&gettext("Forward")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Forward"))],
                 #[watch]

@@ -181,7 +181,7 @@ impl Component for Composer {
                     },
 
                     gtk::Button {
-                        set_icon_name: "window-close-symbolic",
+                        set_icon_name: "ggram-close-symbolic",
                         set_tooltip_text: Some(&gettext("Cancel")),
                         update_property: &[gtk::accessible::Property::Label(&gettext("Cancel"))],
                         set_valign: gtk::Align::Center,
@@ -230,7 +230,7 @@ impl Component for Composer {
                         connect_clicked => ComposerMsg::Attach,
 
                         gtk::Image {
-                            set_icon_name: Some("mail-attachment-symbolic"),
+                            set_icon_name: Some("ggram-attach-symbolic"),
                             set_pixel_size: 20,
                         },
                     },
@@ -285,7 +285,7 @@ impl Component for Composer {
 
                             #[wrap(Some)]
                             set_child = &gtk::Image {
-                                set_icon_name: Some("face-smile-symbolic"),
+                                set_icon_name: Some("ggram-emoji-symbolic"),
                                 set_pixel_size: 20,
                             },
 
@@ -313,7 +313,7 @@ impl Component for Composer {
                         set_visible: model.recorder.is_some(),
 
                         gtk::Image {
-                            set_icon_name: Some("media-record-symbolic"),
+                            set_icon_name: Some("ggram-mic-symbolic"),
                             add_css_class: "error",
                         },
 
@@ -878,8 +878,8 @@ fn create_emoji_chooser(buffer: gtk::TextBuffer) -> impl Fn(&gtk::MenuButton) + 
 
 fn compose_icon(state: &ComposerState) -> &'static str {
     match state {
-        ComposerState::Edit(_) => "document-edit-symbolic",
-        _ => "mail-reply-sender-symbolic",
+        ComposerState::Edit(_) => "ggram-edit-symbolic",
+        _ => "ggram-reply-symbolic",
     }
 }
 

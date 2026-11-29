@@ -552,7 +552,7 @@ fn shortcuts_dialog() -> adw::ShortcutsDialog {
 fn about_dialog() -> adw::AboutDialog {
     adw::AboutDialog::builder()
         .application_name("ggram")
-        .application_icon("chat-message-new-symbolic")
+        .application_icon("ggram-chats-symbolic")
         .version(env!("CARGO_PKG_VERSION"))
         .comments(gettext(
             "A native GNOME Telegram client proof of concept, inspired by Unigram",

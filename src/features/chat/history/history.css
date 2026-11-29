@@ -1,33 +1,21 @@
-/* The design's chat-bg has no libadwaita variable: view-bg with a slight accent tint.
- * It is the plain background, and the wallpaper below paints over it. */
+/* The plain chat colour; the wallpaper below paints over it. */
 .chat-pane {
-  background-color: color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color));
+  background-color: var(--chat-bg);
 }
 
-/* Wallpaper: a 160 degree gradient from a light accent tint to a light violet tint, with the
- * outlined pattern tiled over it. The gradient is opaque, so the plain colour under it only
- * shows while the switch hides the image. */
+/* Wallpaper: the accent theme's 160 degree gradient (--wp1 to --wp2) with the design's
+ * pattern tiled over it. The pattern is pre-blended, since GTK ignores opacity in SVGs. */
 .chat-wallpaper {
   background-image:
     url("resource:///dev/ggram/Ggram/wallpaper/pattern.svg"),
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--accent-bg-color) 22%, var(--view-bg-color)),
-      color-mix(in srgb, var(--purple-1) 26%, var(--view-bg-color))
-    );
+    linear-gradient(160deg, var(--wp1), var(--wp2));
   background-repeat: repeat;
 }
 
-/* Dark: the design's near-neutral pair, a little blue from the accent; the pattern is a
- * solid stroke at the design's 4.5 % opacity (pattern-dark.svg). */
 window.dark .chat-wallpaper {
   background-image:
     url("resource:///dev/ggram/Ggram/wallpaper/pattern-dark.svg"),
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color) 10%),
-      color-mix(in srgb, var(--view-bg-color) 96%, var(--accent-bg-color) 4%)
-    );
+    linear-gradient(160deg, var(--wp1), var(--wp2));
 }
 
 /* The list paints nothing, so the wallpaper of the overlay shows through. */
@@ -43,38 +31,33 @@ overlay.messages {
   background: none;
 }
 
-/* Unigram's MessageContentPadding (10,4,10,6) and corner radius. */
+/* The design's bubble: 6 px 12 px padding, 18 px corners. */
 .bubble {
-  padding: 4px 10px 6px;
+  padding: 6px 12px;
   border-radius: 18px;
 }
 
-/* Incoming bubbles sit on the card colour with a hairline shadow (the design's bubble-in). */
+/* Incoming bubbles sit on the card colour with the design's hairline shadow. */
 .bubble.incoming {
-  background-color: var(--bubble-bg-color);
-  color: var(--view-fg-color);
-  box-shadow: 0 1px 2px alpha(black, 0.08), 0 0 0 1px alpha(black, 0.03);
+  background-color: var(--bubble-in);
+  color: var(--fg);
+  box-shadow: var(--shadow-card);
 }
 
-/* Outgoing bubbles: a 135 degree gradient from the accent to a violet mix of it, so white
- * text keeps 4.5:1 with both ends. */
+/* Outgoing bubbles: the 135 degree gradient from the accent to its partner colour. */
 .bubble.outgoing {
-  background-image: linear-gradient(
-    135deg,
-    var(--accent-bg-color),
-    color-mix(in srgb, var(--accent-bg-color) 55%, var(--purple-3))
-  );
-  color: var(--accent-fg-color);
+  background-image: linear-gradient(135deg, var(--accent-bg), var(--accent-2));
+  color: var(--accent-on);
 }
 
 /* The quote inside an outgoing bubble is a lighter tint of the bubble. */
 .bubble.outgoing .reply-quote {
-  border-left-color: var(--accent-fg-color);
-  background-color: alpha(var(--accent-fg-color), 0.16);
+  border-left-color: var(--accent-on);
+  background-color: alpha(var(--accent-on), 0.16);
 }
 
 .bubble.incoming:hover {
-  background-color: color-mix(in srgb, var(--bubble-bg-color), var(--view-fg-color) 4%);
+  background-color: var(--bubble-in);
 }
 
 /* The last bubble of a sender's group carries the sharp tail corner on the sender's side. */
@@ -101,20 +84,20 @@ overlay.messages {
 
 .message-meta {
   font-size: 12px;
-  opacity: 0.6;
+  color: var(--fg-dim);
 }
 
-/* Full white on the accent: 0.8 opacity would drop below 4.5:1 on the gradient. */
+/* White on the accent gradient, as in the design. */
 .bubble.outgoing .message-meta {
-  opacity: 1;
+  color: var(--accent-on);
 }
 
 .bubble.incoming link {
-  color: var(--accent-color);
+  color: var(--accent);
 }
 
 .bubble.outgoing link {
-  color: var(--accent-fg-color);
+  color: var(--accent-on);
   text-decoration-line: underline;
 }
 
@@ -134,8 +117,8 @@ overlay.messages {
 .day-separator {
   padding: 4px 8px;
   border-radius: 999px;
-  background-color: var(--bubble-bg-color);
-  color: alpha(var(--view-fg-color), 0.7);
+  background-color: var(--bubble-in);
+  color: var(--fg-dim);
   font-size: 12px;
   font-weight: bold;
 }
@@ -143,16 +126,16 @@ overlay.messages {
 /* Placeholder bubbles while history loads: static shapes, no shimmer. */
 .skeleton-bubble {
   border-radius: 15px;
-  background-color: alpha(var(--view-fg-color), 0.08);
+  background-color: var(--hover);
 }
 
 .skeleton-bubble.outgoing {
-  background-color: alpha(var(--accent-bg-color), 0.25);
+  background-color: var(--accent-tint);
 }
 
 .sticky-day {
   margin-top: 8px;
-  background-color: color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color));
+  background-color: var(--chat-bg);
 }
 
 /* The pinned card (16 px margin, 48 px tall) floats over the top of the history: the first

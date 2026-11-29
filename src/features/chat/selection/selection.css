@@ -3,12 +3,12 @@
   outline-style: solid;
   outline-width: 3px;
   outline-offset: 2px;
-  outline-color: color-mix(in srgb, var(--accent-bg-color) 14%, transparent);
+  outline-color: color-mix(in srgb, var(--accent-bg) 14%, transparent);
 }
 
 .selection-check {
   padding: 5px;
   border-radius: 999px;
-  background-color: var(--accent-bg-color);
-  color: var(--accent-fg-color);
+  background-color: var(--accent-bg);
+  color: var(--accent-on);
 }

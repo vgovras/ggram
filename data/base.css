@@ -1,5 +1,126 @@
-/* ggram styles. Colors come from libadwaita variables only, so dark mode and the system
- * accent color work; spacing follows a 4/8/12/16 px grid. */
+/* ggram styles. The colours are the design system's tokens (telegram-gtk-design.zip,
+ * design-system/tokens.json), defined once here: light on :root and window, dark on
+ * window.dark. libadwaita's own variables are mapped onto them, so stock widgets (headerbars,
+ * popovers, preferences, entries, switches, dialogs) take the same colours. The accent
+ * themes (features/settings/appearance.rs) replace the accent and wallpaper tokens. */
+
+:root,
+window {
+  --window-bg: #fafafb;
+  --view-bg: #ffffff;
+  --headerbar-bg: #ffffff;
+  --sidebar-bg: #ebebed;
+  --card-bg: #ffffff;
+  --popover-bg: #ffffff;
+  --chat-bg: #e4ebf2;
+  --fg: #1f1f21;
+  --fg-dim: #646466;
+  --border: #00000024;
+  --hover: #0000000f;
+  --selected: #0000001a;
+  --accent-bg: #1c71d8;
+  --accent-on: #ffffff;
+  --accent: #1560b0;
+  --accent-2: #4a3fc4;
+  --accent-tint: #1c71d824;
+  --wp1: #d3e3f6;
+  --wp2: #e6ddf6;
+  --bubble-in: #ffffff;
+  --glass: #ffffffd6;
+  --success: #1b7a4b;
+  --online: #26a269;
+  --error: #c01c28;
+  --destructive-bg: #c01c28;
+  --badge-muted-bg: #d9d9db;
+  --avatar-blue-bg: #cce0f6;
+  --avatar-blue-fg: #1a5fb4;
+  --avatar-green-bg: #d2f2d9;
+  --avatar-green-fg: #26734d;
+  --avatar-orange-bg: #ffe0c4;
+  --avatar-orange-fg: #a34d00;
+  --avatar-purple-bg: #e6d8f2;
+  --avatar-purple-fg: #613583;
+  --shadow-card: 0 0 0 1px #00000008, 0 1px 3px 1px #00000012, 0 2px 6px 2px #00000008;
+  --shadow-popover: 0 1px 5px 1px #00000017, 0 2px 14px 3px #0000000d;
+  --shadow-window: 0 1px 3px 1px #0000001a, 0 2px 14px 5px #00000012;
+  --shadow-float: 0 4px 18px #0000001f, 0 1px 3px #00000014;
+}
+
+window.dark {
+  --window-bg: #222226;
+  --view-bg: #1d1d20;
+  --headerbar-bg: #2e2e32;
+  --sidebar-bg: #2e2e32;
+  --card-bg: #2e2e32;
+  --popover-bg: #36363a;
+  --chat-bg: #17171a;
+  --fg: #ffffff;
+  --fg-dim: #9a9a9e;
+  --border: #ffffff1f;
+  --hover: #ffffff12;
+  --selected: #ffffff1f;
+  --accent: #78baf7;
+  --accent-tint: #78baf733;
+  --wp1: #18212e;
+  --wp2: #1a1a23;
+  --bubble-in: #2e2e32;
+  --glass: #2e2e32d9;
+  --success: #57e389;
+  --online: #2ec27e;
+  --error: #ff938c;
+  --badge-muted-bg: #4a4a50;
+  --avatar-blue-bg: #1a4a7c;
+  --avatar-blue-fg: #b5d4f7;
+  --avatar-green-bg: #1f5236;
+  --avatar-green-fg: #b8ecc8;
+  --avatar-orange-bg: #6e3a0a;
+  --avatar-orange-fg: #ffd1a8;
+  --avatar-purple-bg: #4a2763;
+  --avatar-purple-fg: #dcc5f0;
+  --shadow-card: 0 0 0 1px #00000033, 0 1px 3px 1px #00000033;
+  --shadow-popover: 0 1px 5px 1px #00000052, 0 2px 14px 3px #00000033;
+  --shadow-window: 0 1px 3px 1px #00000066, 0 2px 14px 5px #00000033;
+  --shadow-float: 0 4px 18px #00000066, 0 1px 3px #00000052;
+}
+
+/* libadwaita's variables, mapped onto the tokens above. Dark values follow from the
+ * window.dark redefinitions, since these rules read the tokens of the same element. */
+window {
+  --window-bg-color: var(--window-bg);
+  --window-fg-color: var(--fg);
+  --view-bg-color: var(--view-bg);
+  --view-fg-color: var(--fg);
+  --headerbar-bg-color: var(--headerbar-bg);
+  --headerbar-fg-color: var(--fg);
+  --headerbar-border-color: var(--border);
+  --headerbar-shade-color: var(--border);
+  --sidebar-bg-color: var(--sidebar-bg);
+  --sidebar-fg-color: var(--fg);
+  --sidebar-border-color: var(--border);
+  --card-bg-color: var(--card-bg);
+  --card-fg-color: var(--fg);
+  --popover-bg-color: var(--popover-bg);
+  --popover-fg-color: var(--fg);
+  --dialog-bg-color: var(--window-bg);
+  --dialog-fg-color: var(--fg);
+  --borders: var(--border);
+  --accent-bg-color: var(--accent-bg);
+  --accent-fg-color: var(--accent-on);
+  --accent-color: var(--accent);
+  --destructive-bg-color: var(--destructive-bg);
+  --destructive-fg-color: #ffffff;
+  --destructive-color: var(--error);
+  --success-color: var(--success);
+  --error-color: var(--error);
+  --glass-bg-color: var(--glass);
+  --bubble-bg-color: var(--bubble-in);
+}
+
+/* The design's dim text: the token instead of libadwaita's 55 % opacity. */
+.dim-label {
+  color: var(--fg-dim);
+  opacity: 1;
+}
 
 /* Telegram's base name colors, from the libadwaita palette. */
 .name-red { color: var(--red-4); }
@@ -10,30 +131,16 @@
 .name-blue { color: var(--blue-4); }
 .name-pink { color: color-mix(in srgb, var(--red-3), var(--purple-2)); }
 
-window.dark .name-red { color: var(--red-1);
-}
-
-window.dark .name-orange { color: var(--orange-2);
-}
-
-window.dark .name-purple { color: var(--purple-1);
-}
-
-window.dark .name-green { color: var(--green-1);
-}
-
-window.dark .name-teal { color: color-mix(in srgb, var(--green-1), var(--blue-1));
-}
-
-window.dark .name-blue { color: var(--blue-1);
-}
-
-window.dark .name-pink { color: color-mix(in srgb, var(--red-1), var(--purple-1));
-}
+window.dark .name-red { color: var(--red-1); }
+window.dark .name-orange { color: var(--orange-2); }
+window.dark .name-purple { color: var(--purple-1); }
+window.dark .name-green { color: var(--green-1); }
+window.dark .name-teal { color: color-mix(in srgb, var(--green-1), var(--blue-1)); }
+window.dark .name-blue { color: var(--blue-1); }
+window.dark .name-pink { color: color-mix(in srgb, var(--red-1), var(--purple-1)); }
 
 /* Avatar colours: libadwaita's fourteen avatar.colorN classes map onto the design's four
- * pastel pairs (green, violet, blue, orange): a tint for the background, the deep tone for
- * the initials. */
+ * pastel pairs (green, violet, blue, orange) by the hash of the name. */
 avatar.color1, avatar.color5, avatar.color9, avatar.color13,
 avatar.color2, avatar.color6, avatar.color10, avatar.color14,
 avatar.color3, avatar.color7, avatar.color11,
@@ -42,71 +149,21 @@ avatar.color4, avatar.color8, avatar.color12 {
 }
 
 avatar.color1, avatar.color5, avatar.color9, avatar.color13 {
-  background-color: color-mix(in srgb, var(--green-1) 45%, var(--view-bg-color));
-  color: var(--green-5);
+  background-color: var(--avatar-green-bg);
+  color: var(--avatar-green-fg);
 }
 
 avatar.color2, avatar.color6, avatar.color10, avatar.color14 {
-  background-color: color-mix(in srgb, var(--purple-1) 40%, var(--view-bg-color));
-  color: var(--purple-5);
+  background-color: var(--avatar-purple-bg);
+  color: var(--avatar-purple-fg);
 }
 
 avatar.color3, avatar.color7, avatar.color11 {
-  background-color: color-mix(in srgb, var(--blue-1) 45%, var(--view-bg-color));
-  color: var(--blue-5);
+  background-color: var(--avatar-blue-bg);
+  color: var(--avatar-blue-fg);
 }
 
 avatar.color4, avatar.color8, avatar.color12 {
-  background-color: color-mix(in srgb, var(--orange-1) 45%, var(--view-bg-color));
-  color: var(--orange-5);
-}
-
-window.dark avatar.color1,
-window.dark avatar.color5,
-window.dark avatar.color9,
-window.dark avatar.color13 {
-    background-color: color-mix(in srgb, var(--green-5) 40%, var(--view-bg-color));
-    color: var(--green-1);
-}
-
-window.dark avatar.color2,
-window.dark avatar.color6,
-window.dark avatar.color10,
-window.dark avatar.color14 {
-    background-color: color-mix(in srgb, var(--purple-5) 40%, var(--view-bg-color));
-    color: var(--purple-1);
-}
-
-window.dark avatar.color3,
-window.dark avatar.color7,
-window.dark avatar.color11 {
-    background-color: color-mix(in srgb, var(--blue-5) 40%, var(--view-bg-color));
-    color: var(--blue-1);
-}
-
-window.dark avatar.color4,
-window.dark avatar.color8,
-window.dark avatar.color12 {
-    background-color: color-mix(in srgb, var(--orange-5) 40%, var(--view-bg-color));
-    color: var(--orange-1);
-}
-
-/* Opaque surface for bubbles, chips and the composer over the wallpaper: libadwaita's
- * --card-bg-color is translucent in dark mode, so the pattern would show through the text. */
-:root {
-  --bubble-bg-color: var(--view-bg-color);
-}
-
-window.dark {
-    --bubble-bg-color: color-mix(in srgb, var(--view-bg-color) 86%, white);
-}
-
-/* The design's glass for panels over the wallpaper that carry text: the pinned card and the
- * composer field. Bubbles stay opaque (--bubble-bg-color). */
-:root {
-  --glass-bg-color: alpha(white, 0.84);
-}
-
-window.dark {
-  --glass-bg-color: alpha(var(--headerbar-bg-color), 0.92);
+  background-color: var(--avatar-orange-bg);
+  color: var(--avatar-orange-fg);
 }

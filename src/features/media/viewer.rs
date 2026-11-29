@@ -57,8 +57,8 @@ pub fn present(
     let counter = gtk::Label::new(None);
     counter.add_css_class("heading");
     counter.add_css_class("numeric");
-    let previous = nav_button("go-previous-symbolic", &gettext("Previous"));
-    let next = nav_button("go-next-symbolic", &gettext("Next"));
+    let previous = nav_button("ggram-back-symbolic", &gettext("Previous"));
+    let next = nav_button("ggram-forward-arrow-symbolic", &gettext("Next"));
     let header = adw::HeaderBar::new();
     header.pack_start(&previous);
     header.pack_start(&next);

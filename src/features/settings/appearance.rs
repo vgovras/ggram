@@ -10,9 +10,8 @@ fn theme_labels() -> [String; 3] {
     [gettext("System"), gettext("Light"), gettext("Dark")]
 }
 
-fn accent_labels() -> [String; 6] {
+fn accent_labels() -> [String; 5] {
     [
-        gettext("System"),
         gettext("Blue"),
         gettext("Teal"),
         gettext("Purple"),
@@ -22,7 +21,7 @@ fn accent_labels() -> [String; 6] {
 }
 
 thread_local! {
-    /// Overrides the libadwaita accent variables; replaced on every change.
+    /// Overrides the accent and wallpaper tokens; replaced on every change.
     static ACCENT_PROVIDER: gtk::CssProvider = {
         let provider = gtk::CssProvider::new();
         if let Some(display) = gdk::Display::default() {
@@ -106,26 +105,78 @@ fn combo_row(title: &str, labels: &[String], selected: Option<usize>) -> adw::Co
         .build()
 }
 
-/// Empty for the system accent, which libadwaita's own variables already provide.
-fn accent_css(accent: Accent) -> String {
-    let Some(palette) = palette_name(accent) else {
-        return String::new();
-    };
-    format!(
-        ":root {{ --accent-bg-color: var(--{palette}-4); --accent-color: var(--{palette}-4); }}\n\
-         window.dark {{ --accent-bg-color: var(--{palette}-2); --accent-color: var(--{palette}-2); }}"
-    )
+/// One accent theme of the design (`renderVals` in mockups/Main.dc.html): the accent and its
+/// gradient partner, the accent text for each theme, and the two wallpaper tints.
+struct Palette {
+    accent: &'static str,
+    second: &'static str,
+    text_light: &'static str,
+    text_dark: &'static str,
+    wallpaper: [&'static str; 2],
+    wallpaper_dark: [&'static str; 2],
 }
 
-fn palette_name(accent: Accent) -> Option<&'static str> {
+fn palette(accent: Accent) -> Palette {
     match accent {
-        Accent::System => None,
-        Accent::Blue => Some("blue"),
-        Accent::Teal => Some("teal"),
-        Accent::Purple => Some("purple"),
-        Accent::Pink => Some("pink"),
-        Accent::Orange => Some("orange"),
+        Accent::Blue => Palette {
+            accent: "#1c71d8",
+            second: "#4a3fc4",
+            text_light: "#1560b0",
+            text_dark: "#78baf7",
+            wallpaper: ["#d3e3f6", "#e6ddf6"],
+            wallpaper_dark: ["#18212e", "#1a1a23"],
+        },
+        Accent::Teal => Palette {
+            accent: "#0e7a86",
+            second: "#1a6e9e",
+            text_light: "#0b6670",
+            text_dark: "#6fd4de",
+            wallpaper: ["#d0ebe8", "#d9e6f3"],
+            wallpaper_dark: ["#172226", "#181c22"],
+        },
+        Accent::Purple => Palette {
+            accent: "#813d9c",
+            second: "#b02f6c",
+            text_light: "#6f2f8a",
+            text_dark: "#d7a6ec",
+            wallpaper: ["#e9dbf2", "#f6dbe6"],
+            wallpaper_dark: ["#221c28", "#20191f"],
+        },
+        Accent::Pink => Palette {
+            accent: "#b02f6c",
+            second: "#b8341e",
+            text_light: "#9a2a5e",
+            text_dark: "#f5a3c7",
+            wallpaper: ["#f6dbe6", "#fbe3d4"],
+            wallpaper_dark: ["#271a23", "#20191b"],
+        },
+        Accent::Orange => Palette {
+            accent: "#c04a00",
+            second: "#b8341e",
+            text_light: "#a33c00",
+            text_dark: "#ffb380",
+            wallpaper: ["#fbe4cf", "#f7dbd4"],
+            wallpaper_dark: ["#291d18", "#20191b"],
+        },
     }
+}
+
+/// The accent tokens for both themes. Light values sit on `window`, dark ones on `window.dark`.
+fn accent_css(accent: Accent) -> String {
+    let p = palette(accent);
+    format!(
+        "window {{ --accent-bg: {a}; --accent-2: {second}; --accent: {light}; \
+         --accent-tint: {a}24; --wp1: {w0}; --wp2: {w1}; }}\n\
+         window.dark {{ --accent: {dark}; --accent-tint: {dark}33; --wp1: {d0}; --wp2: {d1}; }}",
+        a = p.accent,
+        second = p.second,
+        light = p.text_light,
+        dark = p.text_dark,
+        w0 = p.wallpaper[0],
+        w1 = p.wallpaper[1],
+        d0 = p.wallpaper_dark[0],
+        d1 = p.wallpaper_dark[1],
+    )
 }
 
 #[cfg(test)]
@@ -133,15 +184,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn system_accent_leaves_libadwaita_alone() {
-        assert!(accent_css(Accent::System).is_empty());
+    fn blue_is_the_design_default_accent() {
+        assert_eq!(Preferences::default().accent, Accent::Blue);
+        assert!(accent_css(Accent::Blue).contains("--accent-bg: #1c71d8"));
     }
 
     #[test]
-    fn accent_overrides_the_accent_variables_with_its_palette() {
+    fn accent_overrides_the_tokens_with_its_palette() {
         let css = accent_css(Accent::Teal);
 
-        assert!(css.contains("--accent-bg-color: var(--teal-4)"));
-        assert!(css.contains("--accent-color: var(--teal-4)"));
+        assert!(css.contains("window { --accent-bg: #0e7a86; --accent-2: #1a6e9e;"));
+        assert!(css.contains("window.dark { --accent: #6fd4de;"));
     }
 }

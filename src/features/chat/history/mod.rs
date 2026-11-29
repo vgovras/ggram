@@ -295,7 +295,7 @@ impl Component for MessageHistory {
             set_visible: !model.is_at_bottom || model.has_newer,
 
             gtk::Button {
-                set_icon_name: "go-bottom-symbolic",
+                set_icon_name: "ggram-down-symbolic",
                 set_tooltip_text: Some(&gettext("Scroll to Bottom")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Scroll to Bottom"))],
                 add_css_class: "circular",

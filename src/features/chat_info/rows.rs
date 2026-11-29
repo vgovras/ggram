@@ -31,7 +31,7 @@ pub fn notifications_row(chat: &Chat) -> adw::SwitchRow {
 pub fn detail_row(key: &str, value: &str, toasts: &adw::ToastOverlay) -> adw::ActionRow {
     let row = match key {
         "Username" => copy_row(
-            "avatar-default-symbolic",
+            "ggram-person-symbolic",
             &gettext("Username"),
             value,
             &format!("https://t.me/{}", value.trim_start_matches('@')),
@@ -62,7 +62,7 @@ pub fn add_about(group: &adw::PreferencesGroup, chat: &Chat, toasts: &adw::Toast
             return;
         };
         group.add(&copy_row(
-            "dialog-information-symbolic",
+            "ggram-info-symbolic",
             &label,
             &text,
             &text,

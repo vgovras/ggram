@@ -98,7 +98,7 @@ impl Component for ChatSearch {
         });
 
         let no_results = adw::StatusPage::builder()
-            .icon_name("system-search-symbolic")
+            .icon_name("ggram-search-symbolic")
             .title(gettext("No Results Found"))
             .description(gettext("Try a different search"))
             .build();

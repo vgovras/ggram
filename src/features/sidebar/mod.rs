@@ -137,7 +137,7 @@ impl SimpleComponent for Sidebar {
 
                             // No private-chat composer exists yet: the pencil starts a group.
                             pack_end = &gtk::Button {
-                                set_icon_name: "document-edit-symbolic",
+                                set_icon_name: "ggram-edit-symbolic",
                                 set_tooltip_text: Some(&gettext("New Group")),
                                 update_property: &[gtk::accessible::Property::Label(&gettext("New Group"))],
                                 add_css_class: "flat",

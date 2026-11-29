@@ -188,7 +188,7 @@ impl SimpleComponent for GlobalSearch {
                 },
 
                 add_overlay = &adw::StatusPage {
-                    set_icon_name: Some("system-search-symbolic"),
+                    set_icon_name: Some("ggram-search-symbolic"),
                     set_title: &gettext("No Results Found"),
                     set_description: Some(&gettext("Try a different search")),
                     add_css_class: "compact",

@@ -6,12 +6,18 @@ fn main() {
 }
 
 fn compile_resources() {
-    // Exact files only: stylesheets and the rest of data/ must not rerun this script.
+    // Exact files only: stylesheets and the rest of data/ must not rerun this script. Cargo
+    // scans the icon folder itself, so every icon in it is covered.
     println!("cargo:rerun-if-changed=data/ggram.gresource.xml");
-    println!("cargo:rerun-if-changed=data/icons/ggram-verified-symbolic.svg");
-    println!("cargo:rerun-if-changed=data/icons/ggram-chats-symbolic.svg");
-    println!("cargo:rerun-if-changed=data/icons/ggram-menu-symbolic.svg");
+    // Each icon file: a directory entry only reruns when files are added or removed.
+    for entry in std::fs::read_dir("data/icons")
+        .expect("data/icons exists")
+        .flatten()
+    {
+        println!("cargo:rerun-if-changed={}", entry.path().display());
+    }
     println!("cargo:rerun-if-changed=data/pattern.svg");
+    println!("cargo:rerun-if-changed=data/pattern-dark.svg");
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let status = std::process::Command::new("glib-compile-resources")
         .args(["--sourcedir=data", "--target"])
