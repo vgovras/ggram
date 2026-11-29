@@ -58,8 +58,8 @@ fn segment(units: &[u16], start: usize, end: usize, entities: &[TextEntity]) -> 
             continue;
         }
 
-        if let Some(tag) = style_tag(&entity.r#type) {
-            markup = format!("<{tag}>{markup}</{tag}>");
+        if let Some((open, close)) = style_tag(&entity.r#type) {
+            markup = format!("{open}{markup}{close}");
             continue;
         }
         let entity_text = String::from_utf16_lossy(&units[entity_start..entity_end]);
@@ -75,13 +75,18 @@ fn segment(units: &[u16], start: usize, end: usize, entities: &[TextEntity]) -> 
     }
 }
 
-fn style_tag(kind: &TextEntityType) -> Option<&'static str> {
+/// The design's monospace style: Adwaita Mono at 14 px (10.5 pt, in Pango units of 1/1024 pt).
+const CODE_OPEN: &str = "<span font_family=\"Adwaita Mono, monospace\" size=\"10752\">";
+
+fn style_tag(kind: &TextEntityType) -> Option<(&'static str, &'static str)> {
     match kind {
-        TextEntityType::Bold => Some("b"),
-        TextEntityType::Italic => Some("i"),
-        TextEntityType::Underline => Some("u"),
-        TextEntityType::Strikethrough => Some("s"),
-        TextEntityType::Code | TextEntityType::Pre | TextEntityType::PreCode(_) => Some("tt"),
+        TextEntityType::Bold => Some(("<b>", "</b>")),
+        TextEntityType::Italic => Some(("<i>", "</i>")),
+        TextEntityType::Underline => Some(("<u>", "</u>")),
+        TextEntityType::Strikethrough => Some(("<s>", "</s>")),
+        TextEntityType::Code | TextEntityType::Pre | TextEntityType::PreCode(_) => {
+            Some((CODE_OPEN, "</span>"))
+        }
         _ => None,
     }
 }

@@ -35,12 +35,16 @@
   animation: message-appear 180ms ease-out;
 }
 
+/* body: 15/21. */
 .message-text {
   font-size: 15px;
+  line-height: 21px;
 }
 
+/* caption: 12/16. */
 .message-meta {
   font-size: 12px;
+  line-height: 16px;
   color: var(--fg-dim);
 }
 

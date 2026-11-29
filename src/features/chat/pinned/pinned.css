@@ -17,7 +17,6 @@
 
 .pinned-thumbnail {
   border-radius: 6px;
-  overflow: hidden;
 }
 
 .pinned-button {
@@ -29,7 +28,7 @@
 
 .pinned-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 18px;
 }
 

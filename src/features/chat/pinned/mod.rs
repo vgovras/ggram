@@ -126,6 +126,7 @@ impl Component for PinnedBar {
                     #[local_ref]
                     thumbnail -> gtk::Picture {
                         add_css_class: "pinned-thumbnail",
+                        set_overflow: gtk::Overflow::Hidden,
                         set_content_fit: gtk::ContentFit::Cover,
                         set_width_request: THUMBNAIL_SIZE,
                         set_height_request: THUMBNAIL_SIZE,

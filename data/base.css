@@ -175,3 +175,73 @@ avatar.color4, avatar.color8, avatar.color12 {
   background-color: var(--avatar-orange-bg);
   color: var(--avatar-orange-fg);
 }
+
+/* Type: the design's scale (tokens.json `type`). Adwaita Sans at a 15 px base, whatever the
+ * desktop font; the libadwaita classes take the design's sizes, weights and line heights. */
+window,
+popover,
+dialog {
+  font-family: "Adwaita Sans", Inter, Cantarell, system-ui, sans-serif;
+  font-size: 15px;
+}
+
+.title-1 {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 800;
+}
+
+.title-2 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 800;
+}
+
+.title-4 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.heading,
+headerbar .title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.body {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 400;
+}
+
+.caption,
+headerbar .subtitle {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+.caption-heading {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.monospace {
+  font-family: "Adwaita Mono", "JetBrains Mono", "Source Code Pro", monospace;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+statuspage > scrolledwindow > viewport > box > clamp > box > .title {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 800;
+}
+
+preferencesgroup > box > box > box > .title {
+  font-size: 15px;
+  font-weight: 700;
+}

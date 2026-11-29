@@ -1,6 +1,7 @@
 .chat-status {
   font-size: 12px;
   line-height: 16px;
+  font-weight: normal;
 }
 
 /* The design's name line: 20 px, so the title and status take 36 px of the 47 px header. */
