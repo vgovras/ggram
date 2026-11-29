@@ -6,16 +6,18 @@ use relm4::gtk;
 pub enum Page {
     Chats,
     Contacts,
+    Calls,
     Settings,
 }
 
 impl Page {
-    const ALL: [Page; 3] = [Page::Chats, Page::Contacts, Page::Settings];
+    const ALL: [Page; 4] = [Page::Chats, Page::Contacts, Page::Calls, Page::Settings];
 
     pub fn stack_name(self) -> &'static str {
         match self {
             Page::Chats => "chats",
             Page::Contacts => "contacts",
+            Page::Calls => "calls",
             Page::Settings => "settings",
         }
     }
@@ -24,6 +26,7 @@ impl Page {
         match self {
             Page::Chats => gettext("Chats"),
             Page::Contacts => gettext("Contacts"),
+            Page::Calls => gettext("Calls"),
             Page::Settings => pgettext("Rail caption", "Settings"),
         }
     }
@@ -32,6 +35,7 @@ impl Page {
         match self {
             Page::Chats => "ggram-chats-symbolic",
             Page::Contacts => "ggram-contacts-symbolic",
+            Page::Calls => "ggram-calls-symbolic",
             Page::Settings => "ggram-settings-symbolic",
         }
     }
@@ -40,6 +44,7 @@ impl Page {
         match self {
             Page::Chats => "ggram-chats-filled-symbolic",
             Page::Contacts => "ggram-contacts-filled-symbolic",
+            Page::Calls => "ggram-calls-filled-symbolic",
             Page::Settings => "ggram-settings-filled-symbolic",
         }
     }

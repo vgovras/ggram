@@ -61,6 +61,8 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Shot("chat-dark"),
         Step::Page("Contacts"),
         Step::Shot("contacts"),
+        Step::Page("Calls"),
+        Step::Shot("calls"),
         Step::Page("Settings"),
         Step::Shot("settings"),
         Step::Page("Chats"),

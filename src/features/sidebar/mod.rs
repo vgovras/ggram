@@ -189,6 +189,20 @@ impl SimpleComponent for Sidebar {
 
                     add_named: (model.contacts.widget(), Some("contacts")),
 
+                    // Calls aren't supported (no tgcalls): the page is a placeholder.
+                    add_named[Some("calls")] = &adw::ToolbarView {
+                        add_top_bar = &adw::HeaderBar {
+                            add_css_class: "sidebar-header",
+                            #[wrap(Some)]
+                            set_title_widget = &adw::WindowTitle::new(&gettext("Calls"), ""),
+                        },
+                        #[wrap(Some)]
+                        set_content = &adw::StatusPage {
+                            set_icon_name: Some("ggram-calls-symbolic"),
+                            set_title: &gettext("No Calls"),
+                        },
+                    },
+
                     add_named: (model.settings.widget(), Some("settings")),
 
                     #[watch]
@@ -456,7 +470,7 @@ impl Sidebar {
         match page {
             Page::Contacts => self.contacts.emit(ContactsMsg::Load),
             Page::Settings => self.settings.emit(SettingsMsg::Load),
-            Page::Chats => {}
+            Page::Chats | Page::Calls => {}
         }
     }
 }
