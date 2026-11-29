@@ -1,0 +1,52 @@
+/* Context menus as in the design (StateContextMenu): the popover itself is bare, the reaction
+ * row and the items are two floating cards. */
+popover.message-menu > contents {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+
+.menu-card {
+  margin: 6px 12px 12px;
+  border-radius: 12px;
+  background-color: var(--popover-bg);
+  box-shadow: var(--shadow-popover);
+}
+
+.menu-reactions {
+  margin-bottom: 2px;
+  padding: 4px 6px;
+  border-radius: 999px;
+}
+
+.menu-items {
+  padding: 6px;
+}
+
+button.menu-item {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-weight: normal;
+}
+
+button.menu-item:hover {
+  background-color: var(--hover);
+}
+
+button.menu-item.destructive {
+  color: var(--error);
+}
+
+.menu-items > separator {
+  margin: 6px 4px;
+}
+
+button.reaction-more {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  background-color: var(--hover);
+}

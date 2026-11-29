@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 17:19+0000\n"
+"POT-Creation-Date: 2026-11-29 17:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,7 @@ msgstr ""
 msgid "About ggram"
 msgstr ""
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:249
+#: src/app/mod.rs:61 src/features/settings/mod.rs:274
 #: src/features/sidebar/mod.rs:486
 msgid "Log Out"
 msgstr ""
@@ -207,7 +207,7 @@ msgstr ""
 msgid "Forwarded from <b>{name}</b>"
 msgstr ""
 
-#: src/components/widgets.rs:164 src/features/settings/folders.rs:81
+#: src/components/widgets.rs:247 src/features/settings/folders.rs:81
 msgid "_Cancel"
 msgstr ""
 
@@ -418,43 +418,43 @@ msgstr ""
 msgid "Pin"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:262
+#: src/features/chat/pinned/mod.rs:263
 msgid "Unpin All Messages?"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:263
+#: src/features/chat/pinned/mod.rs:264
 msgid "All pinned messages will be unpinned for everyone in this chat"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:264 src/features/chat/pinned/mod.rs:415
+#: src/features/chat/pinned/mod.rs:265 src/features/chat/pinned/mod.rs:416
 msgid "_Unpin"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:316 src/features/chat/pinned/mod.rs:385
+#: src/features/chat/pinned/mod.rs:317 src/features/chat/pinned/mod.rs:386
 msgid "Unpin Message"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:317 src/features/chat/pinned/mod.rs:387
+#: src/features/chat/pinned/mod.rs:318 src/features/chat/pinned/mod.rs:388
 msgid "Hide Pinned Message"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:318
+#: src/features/chat/pinned/mod.rs:319
 msgid "Pinned Messages"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:386
+#: src/features/chat/pinned/mod.rs:387
 msgid "Unpin All Messages"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:388
+#: src/features/chat/pinned/mod.rs:389
 msgid "Hide Pinned Messages"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:413
+#: src/features/chat/pinned/mod.rs:414
 msgid "Unpin Message?"
 msgstr ""
 
-#: src/features/chat/pinned/mod.rs:414
+#: src/features/chat/pinned/mod.rs:415
 msgid "The message will be unpinned for everyone in this chat"
 msgstr ""
 
@@ -531,8 +531,8 @@ msgstr ""
 msgid "Contacts you add in Telegram appear here"
 msgstr ""
 
-#: src/features/contacts/mod.rs:285 src/features/settings/appearance.rs:163
-#: src/features/settings/appearance.rs:207 src/features/settings/mod.rs:67
+#: src/features/contacts/mod.rs:285 src/features/settings/appearance.rs:183
+#: src/features/settings/appearance.rs:234 src/features/settings/mod.rs:67
 msgid "Not implemented yet"
 msgstr ""
 
@@ -618,7 +618,7 @@ msgid "Light"
 msgstr ""
 
 #: src/features/settings/appearance.rs:13
-#: src/features/settings/appearance.rs:161 src/features/settings/mod.rs:208
+#: src/features/settings/appearance.rs:181 src/features/settings/mod.rs:233
 msgid "System"
 msgstr ""
 
@@ -646,35 +646,35 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: src/features/settings/appearance.rs:141
+#: src/features/settings/appearance.rs:158
 msgid "Theme"
 msgstr ""
 
-#: src/features/settings/appearance.rs:175
+#: src/features/settings/appearance.rs:199
 msgid "Accent Color"
 msgstr ""
 
-#: src/features/settings/appearance.rs:203
+#: src/features/settings/appearance.rs:227
 msgid "Pattern"
 msgstr ""
 
-#: src/features/settings/appearance.rs:204
-msgid "Mountains"
-msgstr ""
-
-#: src/features/settings/appearance.rs:204
+#: src/features/settings/appearance.rs:229
 msgid "Sunset"
 msgstr ""
 
-#: src/features/settings/appearance.rs:210
+#: src/features/settings/appearance.rs:230
+msgid "Mountains"
+msgstr ""
+
+#: src/features/settings/appearance.rs:237
 msgid "No Wallpaper"
 msgstr ""
 
-#: src/features/settings/appearance.rs:214
+#: src/features/settings/appearance.rs:241
 msgid "Chat Wallpaper"
 msgstr ""
 
-#: src/features/settings/devices.rs:22 src/features/settings/mod.rs:105
+#: src/features/settings/devices.rs:22 src/features/settings/mod.rs:117
 msgid "Devices"
 msgstr ""
 
@@ -715,7 +715,7 @@ msgstr ""
 msgid "All other devices will be signed out of this account"
 msgstr ""
 
-#: src/features/settings/folders.rs:25 src/features/settings/mod.rs:106
+#: src/features/settings/folders.rs:25 src/features/settings/mod.rs:123
 msgid "Chat Folders"
 msgstr ""
 
@@ -747,23 +747,23 @@ msgstr ""
 msgid "Edit Profile"
 msgstr ""
 
-#: src/features/settings/mod.rs:103 src/features/settings/notifications.rs:31
+#: src/features/settings/mod.rs:105 src/features/settings/notifications.rs:31
 msgid "Notifications and Sounds"
 msgstr ""
 
-#: src/features/settings/mod.rs:104 src/features/settings/privacy.rs:68
+#: src/features/settings/mod.rs:111 src/features/settings/privacy.rs:68
 msgid "Privacy"
 msgstr ""
 
-#: src/features/settings/mod.rs:107 src/features/settings/mod.rs:225
+#: src/features/settings/mod.rs:129 src/features/settings/mod.rs:250
 msgid "Language"
 msgstr ""
 
-#: src/features/settings/mod.rs:218
+#: src/features/settings/mod.rs:243
 msgid "Follows the system language"
 msgstr ""
 
-#: src/features/settings/mod.rs:240
+#: src/features/settings/mod.rs:265
 msgid "Restart to apply"
 msgstr ""
 

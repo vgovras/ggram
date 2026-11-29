@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk;
 use relm4::gtk::{gio, glib};
@@ -157,15 +158,12 @@ impl Pills {
 }
 
 /// Built when the message menu opens: the chat's top emoji reactions, one button each.
-pub fn open_quick_row(popover: &gtk::PopoverMenu, target: Option<(i64, i64)>) {
+pub fn open_quick_row(popover: &gtk::Popover, slot: &gtk::Box, target: Option<(i64, i64)>) {
     let Some((chat_id, message_id)) = target else {
         return;
     };
 
-    let row = gtk::Box::builder().spacing(4).visible(false).build();
-    popover.add_child(&row, QUICK_ROW);
-
-    let popover = popover.downgrade();
+    let (popover, slot) = (popover.downgrade(), slot.clone());
     glib::spawn_future_local(async move {
         let Ok(available) = tdlib::call(functions::get_message_available_reactions(
             chat_id,
@@ -179,10 +177,34 @@ pub fn open_quick_row(popover: &gtk::PopoverMenu, target: Option<(i64, i64)>) {
         };
 
         for emoji in top_emojis(&available) {
-            row.append(&quick_button(&popover, message_id, &emoji));
+            slot.append(&quick_button(&popover, message_id, &emoji));
         }
-        row.set_visible(row.first_child().is_some());
+        if slot.first_child().is_some() {
+            slot.append(&more_button(&popover, message_id));
+            slot.set_visible(true);
+        }
     });
+}
+
+/// The design's chevron at the row's end: any emoji, from GTK's emoji chooser.
+fn more_button(popover: &glib::WeakRef<gtk::Popover>, message_id: i64) -> gtk::MenuButton {
+    let chooser = gtk::EmojiChooser::new();
+    let button = gtk::MenuButton::builder()
+        .icon_name("ggram-down-symbolic")
+        .css_classes(["flat", "reaction-more"])
+        .tooltip_text(gettext("More Reactions"))
+        .valign(gtk::Align::Center)
+        .popover(&chooser)
+        .build();
+    let popover = popover.clone();
+    chooser.connect_emoji_picked(move |chooser, emoji| {
+        let target = (message_id, emoji, false).to_variant();
+        let _ = chooser.activate_action(TOGGLE_ACTION, Some(&target));
+        if let Some(popover) = popover.upgrade() {
+            popover.popdown();
+        }
+    });
+    button
 }
 
 fn top_emojis(available: &AvailableReactions) -> Vec<String> {
@@ -199,7 +221,7 @@ fn top_emojis(available: &AvailableReactions) -> Vec<String> {
 }
 
 fn quick_button(
-    popover: &glib::WeakRef<gtk::PopoverMenu>,
+    popover: &glib::WeakRef<gtk::Popover>,
     message_id: i64,
     emoji: &str,
 ) -> gtk::Button {

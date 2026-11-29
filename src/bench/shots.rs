@@ -24,6 +24,7 @@ enum Step {
     Icons,
     Top,
     List,
+    Menu,
 }
 
 pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, chat_ids: &[i64]) {
@@ -44,6 +45,8 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Shot("chat"),
         Step::Top,
         Step::Shot("chat-top"),
+        Step::Menu,
+        Step::Shot("menu"),
         Step::Open(group),
         Step::Shot("group"),
         Step::Open(numeric),
@@ -101,6 +104,7 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
                 adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark)
             }
             Step::Top => scroll_to_top(window.upcast_ref()),
+            Step::Menu => show_menu(window.upcast_ref()),
             Step::List => {
                 if let Some(split) = find_widget::<adw::OverlaySplitView>(window.upcast_ref()) {
                     split.set_show_sidebar(true);
@@ -225,4 +229,90 @@ fn save_icon_sheet() {
         }
         window.close();
     });
+}
+
+/// The message menu on the first incoming bubble, with sample reactions in its row.
+fn show_menu(window: &gtk::Widget) {
+    use crate::components::widgets::{MenuEntry, fill_menu, popup_menu};
+    let Some(bubble) = find_mapped_class(window, "bubble") else {
+        return;
+    };
+    let entry = |label: &str, action| MenuEntry {
+        label: gettextrs::gettext(label),
+        action,
+        target: Some(1),
+        custom: None,
+    };
+    let menu = gtk::gio::Menu::new();
+    let mut entries = vec![MenuEntry {
+        label: String::new(),
+        action: "",
+        target: None,
+        custom: Some("reactions"),
+    }];
+    for (label, action) in [
+        ("Reply", "msg.reply"),
+        ("Copy Text", "msg.copy"),
+        ("Pin", "msg.pin"),
+        ("Forward", "msg.forward"),
+        ("Select", "msg.select"),
+        ("Delete", "msg.delete"),
+    ] {
+        entries.push(entry(label, action));
+    }
+    fill_menu(&menu, &entries);
+    let popover = popup_menu(
+        Some(bubble.upcast_ref()),
+        &menu,
+        40.0,
+        20.0,
+        &|_, slot: &gtk::Box| {
+            for emoji in ["❤️", "👍", "🔥", "😂", "😮", "🙏"] {
+                let button = gtk::Button::with_label(emoji);
+                button.add_css_class("flat");
+                button.add_css_class("reaction-quick");
+                slot.append(&button);
+            }
+            let more = gtk::Button::from_icon_name("ggram-down-symbolic");
+            more.add_css_class("flat");
+            more.add_css_class("reaction-more");
+            slot.append(&more);
+            slot.set_visible(true);
+        },
+    );
+    if let Some(popover) = popover {
+        glib::timeout_add_local_once(Duration::from_millis(300), move || {
+            save_widget(popover.upcast_ref(), "menu-popover");
+            popover.popdown();
+        });
+    }
+}
+
+fn save_widget(widget: &gtk::Widget, name: &str) {
+    let (width, height) = (widget.width(), widget.height());
+    let paintable = gtk::WidgetPaintable::new(Some(widget));
+    let snapshot = gtk::Snapshot::new();
+    paintable.snapshot(&snapshot, f64::from(width), f64::from(height));
+    if let (Some(node), Some(renderer)) = (
+        snapshot.to_node(),
+        widget.native().and_then(|native| native.renderer()),
+    ) {
+        let bounds = graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+        let texture: gdk::Texture = renderer.render_texture(node, Some(&bounds));
+        let _ = texture.save_to_png(format!("{OUT_DIR}/{name}.png"));
+    }
+}
+
+fn find_mapped_class(widget: &gtk::Widget, class: &str) -> Option<gtk::Widget> {
+    if widget.has_css_class(class) && widget.is_mapped() {
+        return Some(widget.clone());
+    }
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        if let Some(found) = find_mapped_class(&current, class) {
+            return Some(found);
+        }
+        child = current.next_sibling();
+    }
+    None
 }

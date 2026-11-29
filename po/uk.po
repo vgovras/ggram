@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 17:19+0000\n"
+"POT-Creation-Date: 2026-11-29 17:33+0000\n"
 "PO-Revision-Date: 2026-11-29 00:00+0200\n"
 "Last-Translator: ggram\n"
 "Language-Team: Ukrainian\n"
@@ -25,7 +25,7 @@ msgstr "Комбінації клавіш"
 msgid "About ggram"
 msgstr "Про ggram"
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:249
+#: src/app/mod.rs:61 src/features/settings/mod.rs:274
 #: src/features/sidebar/mod.rs:486
 msgid "Log Out"
 msgstr "Вийти з акаунта"
@@ -179,7 +179,7 @@ msgstr "Відповідь {author}"
 
 #: src/components/composer/mod.rs:623 src/features/chat/history/menu.rs:35
 msgid "Reply"
-msgstr "Відповідь"
+msgstr "Відповісти"
 
 #: src/components/composer/mod.rs:676
 msgid "Edit Message"
@@ -202,7 +202,7 @@ msgstr "ред."
 msgid "Forwarded from <b>{name}</b>"
 msgstr "Переслано від <b>{name}</b>"
 
-#: src/components/widgets.rs:164 src/features/settings/folders.rs:81
+#: src/components/widgets.rs:247 src/features/settings/folders.rs:81
 msgid "_Cancel"
 msgstr "_Скасувати"
 
@@ -417,43 +417,43 @@ msgstr "Відкріпити"
 msgid "Pin"
 msgstr "Закріпити"
 
-#: src/features/chat/pinned/mod.rs:262
+#: src/features/chat/pinned/mod.rs:263
 msgid "Unpin All Messages?"
 msgstr "Відкріпити всі повідомлення?"
 
-#: src/features/chat/pinned/mod.rs:263
+#: src/features/chat/pinned/mod.rs:264
 msgid "All pinned messages will be unpinned for everyone in this chat"
 msgstr "Усі закріплені повідомлення буде відкріплено для всіх у цьому чаті"
 
-#: src/features/chat/pinned/mod.rs:264 src/features/chat/pinned/mod.rs:415
+#: src/features/chat/pinned/mod.rs:265 src/features/chat/pinned/mod.rs:416
 msgid "_Unpin"
 msgstr "_Відкріпити"
 
-#: src/features/chat/pinned/mod.rs:316 src/features/chat/pinned/mod.rs:385
+#: src/features/chat/pinned/mod.rs:317 src/features/chat/pinned/mod.rs:386
 msgid "Unpin Message"
 msgstr "Відкріпити повідомлення"
 
-#: src/features/chat/pinned/mod.rs:317 src/features/chat/pinned/mod.rs:387
+#: src/features/chat/pinned/mod.rs:318 src/features/chat/pinned/mod.rs:388
 msgid "Hide Pinned Message"
 msgstr "Сховати закріплене повідомлення"
 
-#: src/features/chat/pinned/mod.rs:318
+#: src/features/chat/pinned/mod.rs:319
 msgid "Pinned Messages"
 msgstr "Закріплені повідомлення"
 
-#: src/features/chat/pinned/mod.rs:386
+#: src/features/chat/pinned/mod.rs:387
 msgid "Unpin All Messages"
 msgstr "Відкріпити всі повідомлення"
 
-#: src/features/chat/pinned/mod.rs:388
+#: src/features/chat/pinned/mod.rs:389
 msgid "Hide Pinned Messages"
 msgstr "Сховати закріплені повідомлення"
 
-#: src/features/chat/pinned/mod.rs:413
+#: src/features/chat/pinned/mod.rs:414
 msgid "Unpin Message?"
 msgstr "Відкріпити повідомлення?"
 
-#: src/features/chat/pinned/mod.rs:414
+#: src/features/chat/pinned/mod.rs:415
 msgid "The message will be unpinned for everyone in this chat"
 msgstr "Повідомлення буде відкріплено для всіх у цьому чаті"
 
@@ -531,8 +531,8 @@ msgstr "Немає контактів"
 msgid "Contacts you add in Telegram appear here"
 msgstr "Контакти, які ви додасте в Telegram, зʼявляться тут"
 
-#: src/features/contacts/mod.rs:285 src/features/settings/appearance.rs:163
-#: src/features/settings/appearance.rs:207 src/features/settings/mod.rs:67
+#: src/features/contacts/mod.rs:285 src/features/settings/appearance.rs:183
+#: src/features/settings/appearance.rs:234 src/features/settings/mod.rs:67
 msgid "Not implemented yet"
 msgstr "Ще не реалізовано"
 
@@ -618,7 +618,7 @@ msgid "Light"
 msgstr "Світла"
 
 #: src/features/settings/appearance.rs:13
-#: src/features/settings/appearance.rs:161 src/features/settings/mod.rs:208
+#: src/features/settings/appearance.rs:181 src/features/settings/mod.rs:233
 msgid "System"
 msgstr "Системна"
 
@@ -646,35 +646,35 @@ msgstr "Помаранчевий"
 msgid "Appearance"
 msgstr "Вигляд"
 
-#: src/features/settings/appearance.rs:141
+#: src/features/settings/appearance.rs:158
 msgid "Theme"
 msgstr "Тема"
 
-#: src/features/settings/appearance.rs:175
+#: src/features/settings/appearance.rs:199
 msgid "Accent Color"
 msgstr "Акцентний колір"
 
-#: src/features/settings/appearance.rs:203
+#: src/features/settings/appearance.rs:227
 msgid "Pattern"
 msgstr "Візерунок"
 
-#: src/features/settings/appearance.rs:204
-msgid "Mountains"
-msgstr "Гори"
-
-#: src/features/settings/appearance.rs:204
+#: src/features/settings/appearance.rs:229
 msgid "Sunset"
 msgstr "Захід сонця"
 
-#: src/features/settings/appearance.rs:210
+#: src/features/settings/appearance.rs:230
+msgid "Mountains"
+msgstr "Гори"
+
+#: src/features/settings/appearance.rs:237
 msgid "No Wallpaper"
 msgstr "Без шпалер"
 
-#: src/features/settings/appearance.rs:214
+#: src/features/settings/appearance.rs:241
 msgid "Chat Wallpaper"
 msgstr "Шпалери чату"
 
-#: src/features/settings/devices.rs:22 src/features/settings/mod.rs:105
+#: src/features/settings/devices.rs:22 src/features/settings/mod.rs:117
 msgid "Devices"
 msgstr "Пристрої"
 
@@ -715,7 +715,7 @@ msgstr "Завершити всі інші сеанси?"
 msgid "All other devices will be signed out of this account"
 msgstr "Усі інші пристрої буде виведено з цього акаунта"
 
-#: src/features/settings/folders.rs:25 src/features/settings/mod.rs:106
+#: src/features/settings/folders.rs:25 src/features/settings/mod.rs:123
 msgid "Chat Folders"
 msgstr "Папки чатів"
 
@@ -747,23 +747,23 @@ msgstr "Налаштування"
 msgid "Edit Profile"
 msgstr "Редагувати профіль"
 
-#: src/features/settings/mod.rs:103 src/features/settings/notifications.rs:31
+#: src/features/settings/mod.rs:105 src/features/settings/notifications.rs:31
 msgid "Notifications and Sounds"
 msgstr "Сповіщення і звуки"
 
-#: src/features/settings/mod.rs:104 src/features/settings/privacy.rs:68
+#: src/features/settings/mod.rs:111 src/features/settings/privacy.rs:68
 msgid "Privacy"
 msgstr "Конфіденційність"
 
-#: src/features/settings/mod.rs:107 src/features/settings/mod.rs:225
+#: src/features/settings/mod.rs:129 src/features/settings/mod.rs:250
 msgid "Language"
 msgstr "Мова"
 
-#: src/features/settings/mod.rs:218
+#: src/features/settings/mod.rs:243
 msgid "Follows the system language"
 msgstr "Слідує мові системи"
 
-#: src/features/settings/mod.rs:240
+#: src/features/settings/mod.rs:265
 msgid "Restart to apply"
 msgstr "Перезапустіть, щоб застосувати"
 
@@ -1201,3 +1201,6 @@ msgstr "друкує"
 
 #~ msgid "New Message"
 #~ msgstr "Нове повідомлення"
+
+#~ msgid "More Reactions"
+#~ msgstr "Більше реакцій"

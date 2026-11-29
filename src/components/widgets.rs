@@ -96,15 +96,15 @@ fn menu_icon(action: &str) -> Option<&'static str> {
 
 /// Capture phase, so a link label doesn't take the click first.
 pub fn add_context_menu(widget: &impl IsA<gtk::Widget>, menu: &gio::Menu) {
-    add_context_menu_with(widget, menu, |_| {});
+    add_context_menu_with(widget, menu, |_, _| {});
 }
 
-/// `on_open` runs at each opening, before the popover shows, to add the popover's custom
-/// children that the menu names.
+/// `on_open` runs at each opening, before the popover shows, with the popover and the slot
+/// above the items that a menu's custom entry (the reaction row) fills.
 pub fn add_context_menu_with(
     widget: &impl IsA<gtk::Widget>,
     menu: &gio::Menu,
-    on_open: impl Fn(&gtk::PopoverMenu) + Clone + 'static,
+    on_open: impl Fn(&gtk::Popover, &gtk::Box) + Clone + 'static,
 ) {
     let click = gtk::GestureClick::builder()
         .button(gdk::BUTTON_SECONDARY)
@@ -129,28 +129,110 @@ pub fn add_context_menu_with(
 
 /// A new popover per opening, unparented after it closes. The unparent waits for idle
 /// so the clicked item can still find its actions through the ancestors.
-fn popup_menu(
+///
+/// Not a `PopoverMenu`: GTK draws no icons beside regular menu items, and the design has an
+/// icon column, a separated red Delete and the reaction row as its own card above the menu.
+pub fn popup_menu(
     parent: Option<&gtk::Widget>,
     menu: &gio::Menu,
     x: f64,
     y: f64,
-    on_open: &impl Fn(&gtk::PopoverMenu),
-) {
-    let Some(parent) = parent else {
-        return;
-    };
+    on_open: &impl Fn(&gtk::Popover, &gtk::Box),
+) -> Option<gtk::Popover> {
+    let parent = parent?;
 
-    let popover = gtk::PopoverMenu::from_model(Some(menu));
+    let slot = gtk::Box::builder()
+        .css_classes(["menu-card", "menu-reactions"])
+        .halign(gtk::Align::Start)
+        .visible(false)
+        .build();
+    let items = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .css_classes(["menu-card", "menu-items"])
+        .build();
+    let content = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .build();
+    content.append(&slot);
+    content.append(&items);
+
+    let popover = gtk::Popover::builder()
+        .child(&content)
+        .has_arrow(false)
+        .halign(gtk::Align::Start)
+        .css_classes(["message-menu"])
+        .build();
     popover.set_parent(parent);
-    popover.set_has_arrow(false);
-    popover.set_halign(gtk::Align::Start);
     popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
     popover.connect_closed(|popover| {
         let popover = popover.clone();
         glib::idle_add_local_once(move || popover.unparent());
     });
-    on_open(&popover);
+
+    let mut has_custom = false;
+    for index in 0..menu.n_items() {
+        if menu.item_attribute_value(index, "custom", None).is_some() {
+            has_custom = true;
+            continue;
+        }
+        let Some(action) = menu
+            .item_attribute_value(index, "action", Some(glib::VariantTy::STRING))
+            .and_then(|value| value.get::<String>())
+        else {
+            continue;
+        };
+        let label = menu
+            .item_attribute_value(index, "label", Some(glib::VariantTy::STRING))
+            .and_then(|value| value.get::<String>())
+            .unwrap_or_default();
+        let target = menu.item_attribute_value(index, "target", None);
+        if is_destructive(&action) && items.first_child().is_some() {
+            items.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        }
+        items.append(&menu_button(&popover, &label, &action, target.as_ref()));
+    }
+    if has_custom {
+        on_open(&popover, &slot);
+    }
     popover.popup();
+    Some(popover)
+}
+
+fn is_destructive(action: &str) -> bool {
+    action.ends_with(".delete")
+}
+
+fn menu_button(
+    popover: &gtk::Popover,
+    label: &str,
+    action: &str,
+    target: Option<&glib::Variant>,
+) -> gtk::Button {
+    let icon = gtk::Image::builder().pixel_size(16).build();
+    if let Some(name) = menu_icon(action) {
+        icon.set_icon_name(Some(name));
+    }
+    let content = gtk::Box::builder().spacing(12).build();
+    content.append(&icon);
+    content.append(&gtk::Label::builder().label(label).xalign(0.0).build());
+
+    let button = gtk::Button::builder()
+        .child(&content)
+        .css_classes(["flat", "menu-item"])
+        .build();
+    if is_destructive(action) {
+        button.add_css_class("destructive");
+    }
+    // The target goes first: GtkActionable warns on a type mismatch otherwise.
+    button.set_action_target_value(target);
+    button.set_action_name(Some(action));
+    let popover = popover.downgrade();
+    button.connect_clicked(move |_| {
+        if let Some(popover) = popover.upgrade() {
+            popover.popdown();
+        }
+    });
+    button
 }
 
 pub fn confirm(

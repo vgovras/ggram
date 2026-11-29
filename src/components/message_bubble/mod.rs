@@ -401,7 +401,7 @@ impl RelmListItem for MessageRow {
         let reaction_target: Rc<Cell<Option<(i64, i64)>>> = Rc::default();
         add_context_menu_with(&bubble, &menu, {
             let reaction_target = reaction_target.clone();
-            move |popover| reactions::open_quick_row(popover, reaction_target.get())
+            move |popover, slot| reactions::open_quick_row(popover, slot, reaction_target.get())
         });
         let message_id: Rc<Cell<i64>> = Rc::default();
         add_select_click(&bubble, message_id.clone());
