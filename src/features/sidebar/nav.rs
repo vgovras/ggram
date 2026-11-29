@@ -33,7 +33,7 @@ impl Page {
     fn icon(self) -> &'static str {
         match self {
             Page::Chats => "ggram-chats-symbolic",
-            Page::Contacts => "ggram-users-symbolic",
+            Page::Contacts => "ggram-contacts-symbolic",
             Page::Settings => "ggram-settings-symbolic",
         }
     }
