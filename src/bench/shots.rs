@@ -38,6 +38,8 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Size(1280, 736),
         Step::Open(first),
         Step::Shot("design-size"),
+        Step::Size(728, 736),
+        Step::Shot("just-wide"),
         Step::Size(1400, 900),
         Step::Shot("chat"),
         Step::Top,

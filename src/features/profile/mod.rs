@@ -320,7 +320,9 @@ pub fn add_breakpoint(window: &adw::ApplicationWindow, panel: &adw::OverlaySplit
 }
 
 /// Only one breakpoint applies at a time: every narrower window breakpoint must collapse
-/// the panel too, or its hidden 360 px adds to the window's minimum width.
+/// the panel too, or its hidden 360 px adds to the window's minimum width. A collapsed
+/// split view still holds its content to the sidebar's minimum width, so that drops to 0.
 pub fn collapse_in(breakpoint: &adw::Breakpoint, panel: &adw::OverlaySplitView) {
     breakpoint.add_setter(panel, "collapsed", Some(&true.to_value()));
+    breakpoint.add_setter(panel, "min-sidebar-width", Some(&0.0_f64.to_value()));
 }
