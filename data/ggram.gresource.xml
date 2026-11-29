@@ -3,6 +3,7 @@
   <gresource prefix="/dev/ggram/Ggram/icons/scalable/actions">
     <file alias="ggram-verified-symbolic.svg">icons/ggram-verified-symbolic.svg</file>
     <file alias="ggram-chats-symbolic.svg">icons/ggram-chats-symbolic.svg</file>
+    <file alias="ggram-menu-symbolic.svg">icons/ggram-menu-symbolic.svg</file>
   </gresource>
   <gresource prefix="/dev/ggram/Ggram/wallpaper">
     <file>pattern.svg</file>

@@ -179,6 +179,20 @@ overlay.messages {
   border-radius: 0;
 }
 
+/* A photo or video alone has no frame: the picture is the bubble. */
+.bubble.media-only,
+.bubble.incoming.media-only,
+.bubble.outgoing.media-only,
+.bubble.media-only:hover {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bubble.media-only .media {
+  border-radius: 18px;
+}
+
 /* Stickers have no bubble. */
 .bubble.sticker,
 .bubble.incoming.sticker,

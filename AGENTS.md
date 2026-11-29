@@ -139,7 +139,7 @@ Rules:
   - History pages go in with one `splice` (`insert_messages`); grouping is computed on the `Vec` first. Never insert row by row.
   - Loading history shows static skeleton bubbles (CSS, no shimmer), not a spinner.
   - Changing a row is one `splice` (`set_row`), not remove + insert.
-  - The message list sits in an `adw::ClampScrollable`; rows have no `Clamp`.
+  - The message list sits in an `adw::ClampScrollable` (800 px). Each bubble column sits in an `adw::Clamp` of `BUBBLE_MAX_WIDTH` (520 px): `max-width-chars` on the label does not bound the bubble, and a bubble at a fixed width keeps its cached height across window widths (make bench: resize layout p50 10 → 0.7 ms, collapsed chat-open resize p95 18 → 1.6 ms).
   - `ChatList` coalesces `Changed` into a dirty set flushed at idle priority, once per burst of TDLib updates.
   - No opacity animations on large widgets during navigation: they render offscreen every frame.
   - The chat wallpaper is one CSS background on the message list's overlay: a gradient plus `data/pattern.svg`, tiled by GTK. GTK loads the SVG once into a texture and tiles that cached texture, so resizes and scrolls don't re-rasterise it. No animation and no blur (GTK has no `backdrop-filter`). The list itself is transparent (`listview.messages`), so the wallpaper shows through it; the Settings switch only hides the image. The header stays opaque. The pinned bar is glass (`--glass-bg-color`, like the composer field); while it shows, the chat overlay has the `pinned-shown` class, which pads the top of the scrolled list and moves the day chip below the card, so scrolling still passes under the card.

@@ -23,6 +23,7 @@ use crate::modules::{avatars, markup};
 const GROUP_GAP_SECONDS: i32 = 300;
 /// Space kept free on the far side of a bubble, so it never spans the whole column.
 const BUBBLE_FAR_MARGIN: i32 = 64;
+const BUBBLE_MAX_WIDTH: i32 = 520;
 const BUBBLE_NEAR_MARGIN: i32 = 12;
 /// A sent bubble starts this far left of its place and springs into it.
 const SEND_SPRING_OFFSET: i32 = 48;
@@ -188,6 +189,7 @@ impl MessageRow {
             (self.is_new, "appear"),
             (self.is_selected, "selected"),
             (self.is_sticker(), "sticker"),
+            (self.is_media_only(), "media-only"),
         ];
 
         let mut classes = vec!["bubble", side];
@@ -204,6 +206,20 @@ impl MessageRow {
         self.media
             .as_ref()
             .is_some_and(|media| media.kind == MediaKind::Sticker)
+    }
+
+    /// A photo or video with nothing else in its bubble: shown without the bubble's frame.
+    fn is_media_only(&self) -> bool {
+        let is_visual = self
+            .media
+            .as_ref()
+            .is_some_and(|media| media.kind.is_visual() && media.kind != MediaKind::Sticker);
+        let shows_name = self.shows_author && self.starts_group;
+        is_visual
+            && self.plain.is_empty()
+            && self.reply.is_none()
+            && self.forwarded_from.is_none()
+            && !shows_name
     }
 
     fn reply_markup(reply: &Reply) -> String {
@@ -294,8 +310,15 @@ impl RelmListItem for MessageRow {
                             set_visible: false,
                         },
 
+                        // The only max-width tool GTK has: on wide windows a long text bubble
+                        // stops at BUBBLE_MAX_WIDTH instead of spanning the column.
+                        adw::Clamp {
+                            set_maximum_size: BUBBLE_MAX_WIDTH,
+                            set_tightening_threshold: BUBBLE_MAX_WIDTH,
+
+                        #[wrap(Some)]
                         #[name = "column"]
-                        gtk::Box {
+                        set_child = &gtk::Box {
                             set_orientation: gtk::Orientation::Vertical,
 
                             #[name = "bubble"]
@@ -365,6 +388,7 @@ impl RelmListItem for MessageRow {
 
                             #[local_ref]
                             pills_root -> gtk::Box {},
+                        },
                         },
                     },
             }

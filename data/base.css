@@ -108,5 +108,5 @@ window.dark {
 }
 
 window.dark {
-  --glass-bg-color: alpha(var(--headerbar-bg-color), 0.85);
+  --glass-bg-color: alpha(var(--headerbar-bg-color), 0.92);
 }

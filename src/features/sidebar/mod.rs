@@ -127,7 +127,8 @@ impl SimpleComponent for Sidebar {
                             },
 
                             pack_start = &gtk::MenuButton {
-                                set_icon_name: "open-menu-symbolic",
+                                // Our own: themes like Fluent draw open-menu-symbolic as three dots.
+                                set_icon_name: "ggram-menu-symbolic",
                                 set_tooltip_text: Some(&gettext("Main Menu")),
                                 update_property: &[gtk::accessible::Property::Label(&gettext("Main Menu"))],
                                 set_primary: true,
