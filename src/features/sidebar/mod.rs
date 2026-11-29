@@ -151,6 +151,10 @@ impl SimpleComponent for Sidebar {
                             set_title: model.connection.as_deref().unwrap_or_default(),
                             #[watch]
                             set_revealed: model.connection.is_some(),
+                            // Hidden, not just collapsed: a visible top-bar child adds 6 px of
+                            // spacing between the header and the search field.
+                            #[watch]
+                            set_visible: model.connection.is_some(),
                         },
 
                         // Always visible, below the header; the entry itself is built in `init`.

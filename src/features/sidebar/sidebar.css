@@ -19,6 +19,8 @@ button.rail-item:hover {
 
 .rail-item .rail-caption {
   font-size: 12px;
+  /* Buttons make their labels bold; the design's captions are regular until selected. */
+  font-weight: normal;
   color: var(--fg-dim);
 }
 

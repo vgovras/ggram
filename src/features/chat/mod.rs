@@ -238,6 +238,7 @@ impl Component for ChatPage {
             leave_selection: leave_selection.clone(),
         };
         let widgets = view_output!();
+        model.search.widget().set_visible(false);
         let content = widgets.content.clone();
         model.pinned.widget().connect_visible_notify(move |pinned| {
             if pinned.is_visible() {
@@ -306,6 +307,7 @@ impl Component for ChatPage {
             }
             ChatPageMsg::SearchToggled(is_searching) => {
                 self.is_searching = is_searching;
+                self.search.widget().set_visible(is_searching);
                 self.search.emit(ChatSearchMsg::Activate(is_searching));
             }
             ChatPageMsg::SearchClosed => self.end_search(),
@@ -437,6 +439,9 @@ impl ChatPage {
     fn end_search(&mut self) {
         self.is_searching = false;
         self.has_search_results = false;
+        // Hidden, not just collapsed: the top-bar box adds its 6 px spacing before any
+        // visible child, so a closed search bar made the header 53 px instead of 47.
+        self.search.widget().set_visible(false);
         self.search.emit(ChatSearchMsg::Activate(false));
         self.header.emit(HeaderMsg::SetSearching(false));
     }

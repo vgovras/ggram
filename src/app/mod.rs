@@ -252,6 +252,10 @@ impl Component for App {
 
         settings::apply_appearance(&preferences::load());
         track_dark_style(&root);
+        // The design shows a single close button: no minimize or maximize.
+        if let Some(settings) = gtk::Settings::default() {
+            settings.set_gtk_decoration_layout(Some(":close"));
+        }
         // The last matching breakpoint wins: the narrow one goes after the profile's.
         profile::add_breakpoint(&root, model.chat_page.widget());
         add_breakpoint(&root, &widgets.split_view, model.chat_page.widget());

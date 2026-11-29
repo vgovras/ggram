@@ -290,11 +290,10 @@ pub fn pinned_messages(chat_id: i64) -> Vec<Message> {
     if chat_id != PINNED_CHAT_ID {
         return Vec::new();
     }
-    vec![fixtures::message(
-        chat_id,
-        1,
-        "Реліз 0.3 — у пʼятницю о 18:00",
-    )]
+    // A photo with a caption, so the card shows its thumbnail as in the design.
+    let mut message = fixtures::message(chat_id, 1, "");
+    message.content = media_content(chat_id, 2 * MEDIA_EVERY, &mut Dice(1));
+    vec![message]
 }
 
 pub(super) fn history(chat_id: i64) -> Vec<Message> {

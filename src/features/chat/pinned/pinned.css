@@ -4,7 +4,8 @@
 .pinned-bar {
   padding: 6px 6px 6px 10px;
   border-radius: 12px;
-  background-color: var(--glass);
+  /* Denser than the other glass panels: the history scrolls right under it. */
+  background-color: alpha(var(--headerbar-bg), 0.96);
   box-shadow: var(--shadow-float);
 }
 
