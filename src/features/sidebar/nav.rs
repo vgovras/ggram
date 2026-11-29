@@ -115,10 +115,16 @@ fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
         .css_classes(["rail-pill"])
         .build();
     pill.set_size_request(56, 32);
+    // Room in the overlay's corner for the badge to overlap the pill's corner.
+    pill.set_margin_top(6);
+    pill.set_margin_start(10);
+    pill.set_margin_end(10);
     pill.append(
         &gtk::Image::builder()
             .icon_name(page.icon())
             .pixel_size(22)
+            .hexpand(true)
+            .halign(gtk::Align::Center)
             .build(),
     );
 
@@ -128,12 +134,16 @@ fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
         .valign(gtk::Align::Start)
         .visible(false)
         .build();
-    let pill_overlay = gtk::Overlay::builder().child(&pill).build();
+    let pill_overlay = gtk::Overlay::builder()
+        .child(&pill)
+        .halign(gtk::Align::Center)
+        .build();
     pill_overlay.add_overlay(&badge);
 
     let caption = gtk::Label::builder()
         .label(page.label())
         .css_classes(["rail-caption"])
+        .halign(gtk::Align::Center)
         .build();
     let content = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)

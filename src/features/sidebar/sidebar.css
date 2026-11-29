@@ -1,6 +1,6 @@
 /* The icon rail: each item is an icon in a 56 × 32 pill with its caption under it. */
 button.rail-item {
-  min-width: 72px;
+  min-width: 76px;
   min-height: 62px;
   padding: 0;
   border-radius: 8px;
