@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 17:06+0000\n"
+"POT-Creation-Date: 2026-11-29 17:10+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,8 +47,7 @@ msgstr ""
 msgid "Previous Chat"
 msgstr ""
 
-#: src/app/mod.rs:85 src/features/contacts/mod.rs:86
-#: src/features/contacts/mod.rs:87 src/features/contacts/mod.rs:88
+#: src/app/mod.rs:85 src/features/contacts/mod.rs:135
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
 #: src/features/sidebar/mod.rs:145 src/features/sidebar/mod.rs:146
 #: src/features/sidebar/mod.rs:480
@@ -504,20 +503,36 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-#: src/features/contacts/mod.rs:83 src/features/sidebar/nav.rs:28
+#: src/features/contacts/mod.rs:88 src/features/sidebar/nav.rs:28
 msgid "Contacts"
 msgstr ""
 
-#: src/features/contacts/mod.rs:97 src/features/new_group/mod.rs:97
+#: src/features/contacts/mod.rs:93 src/features/contacts/mod.rs:94
+msgid "Add Contact"
+msgstr ""
+
+#: src/features/contacts/mod.rs:103 src/features/new_group/mod.rs:97
 msgid "Search contacts"
 msgstr ""
 
-#: src/features/contacts/mod.rs:125
+#: src/features/contacts/mod.rs:136
+msgid "Invite Friends"
+msgstr ""
+
+#: src/features/contacts/mod.rs:140
+msgid "Sorted by name"
+msgstr ""
+
+#: src/features/contacts/mod.rs:161
 msgid "No Contacts"
 msgstr ""
 
-#: src/features/contacts/mod.rs:126
+#: src/features/contacts/mod.rs:162
 msgid "Contacts you add in Telegram appear here"
+msgstr ""
+
+#: src/features/contacts/mod.rs:284
+msgid "Not implemented yet"
 msgstr ""
 
 #: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:294

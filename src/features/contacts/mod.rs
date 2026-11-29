@@ -31,7 +31,7 @@ impl RelmListItem for ContactRow {
             row_spacing: 4,
             has_subtitle: true,
             is_heading: true,
-            has_online_dot: true,
+            has_online_dot: false,
         });
 
         (tile.root.clone(), tile)
@@ -39,6 +39,11 @@ impl RelmListItem for ContactRow {
 
     fn bind(&mut self, tile: &mut ChatTile, _root: &mut gtk::Box) {
         tile.bind(&self.tile);
+        if self.tile.is_online {
+            tile.subtitle.add_css_class("online-status");
+        } else {
+            tile.subtitle.remove_css_class("online-status");
+        }
     }
 }
 
@@ -83,11 +88,12 @@ impl Component for Contacts {
                 set_title_widget = &adw::WindowTitle::new(&gettext("Contacts"), "") {},
 
                 pack_end = &gtk::Button {
-                    set_label: &gettext("New Group"),
-                    set_tooltip_text: Some(&gettext("New Group")),
-                    update_property: &[gtk::accessible::Property::Label(&gettext("New Group"))],
+                    set_icon_name: "ggram-person-add-symbolic",
+                    add_css_class: "flat",
+                    set_tooltip_text: Some(&gettext("Add Contact")),
+                    update_property: &[gtk::accessible::Property::Label(&gettext("Add Contact"))],
                     connect_clicked[sender] => move |_| {
-                        sender.output_sender().emit(ContactsOutput::NewGroup);
+                        sender.output_sender().emit(ContactsOutput::Toast(not_implemented()));
                     },
                 },
             },
@@ -110,13 +116,43 @@ impl Component for Contacts {
                     add_named[Some("list")] = &gtk::ScrolledWindow {
                         set_hscrollbar_policy: gtk::PolicyType::Never,
 
+                        gtk::Box {
+                        set_orientation: gtk::Orientation::Vertical,
+
+                        gtk::ListBox {
+                            add_css_class: "navigation-sidebar",
+                            add_css_class: "contact-actions",
+                            set_selection_mode: gtk::SelectionMode::None,
+                            connect_row_activated[sender] => move |_, row| {
+                                let output = if row.index() == 0 {
+                                    ContactsOutput::NewGroup
+                                } else {
+                                    ContactsOutput::Toast(not_implemented())
+                                };
+                                sender.output_sender().emit(output);
+                            },
+
+                            append = &action_row("ggram-users-symbolic", &gettext("New Group")),
+                            append = &action_row("ggram-send-symbolic", &gettext("Invite Friends")),
+                        },
+
+                        gtk::Label {
+                            set_label: &gettext("Sorted by name"),
+                            set_xalign: 0.0,
+                            add_css_class: "contacts-section",
+                            #[watch]
+                            set_visible: model.has_contacts,
+                        },
+
                         #[local_ref]
                         list_view -> gtk::ListView {
                             add_css_class: "navigation-sidebar",
                             set_single_click_activate: true,
+                            set_vexpand: true,
                             connect_activate[sender] => move |_, position| {
                                 sender.input(ContactsMsg::Activate(position));
                             },
+                        },
                         },
                     },
 
@@ -178,6 +214,7 @@ impl Component for Contacts {
         sender: ComponentSender<Self>,
         _root: &Self::Root,
     ) {
+        let view_sender = sender.clone();
         match msg {
             ContactsMsg::Load => {
                 let known: HashSet<i64> = self.store.borrow().users.keys().copied().collect();
@@ -238,5 +275,39 @@ impl Component for Contacts {
                 widgets.search.set_text("");
             }
         }
+        // `update_with_view` replaces the generated view update: without this the
+        // `#[watch]` setters (the spinner, the empty page) never run.
+        self.update_view(widgets, view_sender);
     }
+}
+
+fn not_implemented() -> String {
+    gettext("Not implemented yet")
+}
+
+/// A design row above the contacts: an accent icon in a tinted circle and an accent label.
+fn action_row(icon: &str, label: &str) -> gtk::ListBoxRow {
+    let icon = gtk::Image::builder()
+        .icon_name(icon)
+        .pixel_size(16)
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
+        .hexpand(true)
+        .build();
+    let circle = gtk::Box::builder()
+        .css_classes(["contact-action-icon"])
+        .valign(gtk::Align::Center)
+        .hexpand(false)
+        .build();
+    circle.set_size_request(44, 44);
+    circle.append(&icon);
+    let label = gtk::Label::builder()
+        .label(label)
+        .css_classes(["contact-action-label"])
+        .xalign(0.0)
+        .build();
+    let content = gtk::Box::builder().spacing(12).build();
+    content.append(&circle);
+    content.append(&label);
+    gtk::ListBoxRow::builder().child(&content).build()
 }

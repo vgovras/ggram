@@ -22,6 +22,7 @@ const STYLES: &str = concat!(
     "\n",
     include_str!("features/sidebar/sidebar.css"),
     include_str!("components/search_entry.css"),
+    include_str!("features/contacts/contacts.css"),
     "\n",
     include_str!("features/sidebar/folders/folders.css"),
     "\n",

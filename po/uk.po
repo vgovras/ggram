@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 17:06+0000\n"
+"POT-Creation-Date: 2026-11-29 17:10+0000\n"
 "PO-Revision-Date: 2026-11-29 00:00+0200\n"
 "Last-Translator: ggram\n"
 "Language-Team: Ukrainian\n"
@@ -42,8 +42,7 @@ msgstr "Наступний чат"
 msgid "Previous Chat"
 msgstr "Попередній чат"
 
-#: src/app/mod.rs:85 src/features/contacts/mod.rs:86
-#: src/features/contacts/mod.rs:87 src/features/contacts/mod.rs:88
+#: src/app/mod.rs:85 src/features/contacts/mod.rs:135
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
 #: src/features/sidebar/mod.rs:145 src/features/sidebar/mod.rs:146
 #: src/features/sidebar/mod.rs:480
@@ -504,21 +503,37 @@ msgstr "Про себе"
 msgid "Description"
 msgstr "Опис"
 
-#: src/features/contacts/mod.rs:83 src/features/sidebar/nav.rs:28
+#: src/features/contacts/mod.rs:88 src/features/sidebar/nav.rs:28
 msgid "Contacts"
 msgstr "Контакти"
 
-#: src/features/contacts/mod.rs:97 src/features/new_group/mod.rs:97
+#: src/features/contacts/mod.rs:93 src/features/contacts/mod.rs:94
+msgid "Add Contact"
+msgstr "Додати контакт"
+
+#: src/features/contacts/mod.rs:103 src/features/new_group/mod.rs:97
 msgid "Search contacts"
 msgstr "Пошук контактів"
 
-#: src/features/contacts/mod.rs:125
+#: src/features/contacts/mod.rs:136
+msgid "Invite Friends"
+msgstr "Запросити друзів"
+
+#: src/features/contacts/mod.rs:140
+msgid "Sorted by name"
+msgstr "Відсортовано за іменем"
+
+#: src/features/contacts/mod.rs:161
 msgid "No Contacts"
 msgstr "Немає контактів"
 
-#: src/features/contacts/mod.rs:126
+#: src/features/contacts/mod.rs:162
 msgid "Contacts you add in Telegram appear here"
 msgstr "Контакти, які ви додасте в Telegram, зʼявляться тут"
+
+#: src/features/contacts/mod.rs:284
+msgid "Not implemented yet"
+msgstr "Ще не реалізовано"
 
 #: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:294
 msgid "Search chats"
