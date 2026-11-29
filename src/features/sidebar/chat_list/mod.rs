@@ -280,43 +280,13 @@ impl ChatList {
     fn flush(&mut self, sender: &ComponentSender<Self>) {
         self.is_flush_scheduled = false;
 
-        let mut dirty = std::mem::take(&mut self.dirty);
-        if dirty.iter().any(|chat_id| self.is_pinned_row(*chat_id)) {
-            dirty.extend(self.pinned_chat_ids());
-        }
+        let dirty = std::mem::take(&mut self.dirty);
         for chat_id in dirty {
             self.refresh_row(chat_id);
             if self.restore == Some(Some(chat_id)) {
                 self.restore_chat(chat_id, sender);
             }
         }
-    }
-
-    /// Pinned rows show whether they are the last of the group, which depends on the other
-    /// pinned chats: a change to one of them rebuilds all of them.
-    fn is_pinned_row(&self, chat_id: i64) -> bool {
-        let store = self.store.borrow();
-        let list = self.shown_list();
-        let is_pinned_now = store
-            .chats
-            .get(&chat_id)
-            .is_some_and(|chat| store::is_pinned(chat, &list));
-        is_pinned_now
-            || self
-                .list
-                .find(|row| row.id == chat_id && row.is_pinned)
-                .is_some()
-    }
-
-    fn pinned_chat_ids(&self) -> Vec<i64> {
-        let store = self.store.borrow();
-        let list = self.shown_list();
-        store
-            .chats
-            .values()
-            .filter(|chat| store::is_pinned(chat, &list))
-            .map(|chat| chat.id)
-            .collect()
     }
 
     fn load_more(&mut self, sender: &ComponentSender<Self>) {
@@ -392,12 +362,6 @@ impl ChatList {
 
         let is_typing = activity.is_some();
         let is_pinned = store::is_pinned(chat, &list);
-        let is_last_pinned = is_pinned
-            && store
-                .chats
-                .values()
-                .filter(|other| store::is_pinned(other, &list))
-                .all(|other| (store::list_order(other, &list), other.id) >= (order, chat_id));
         Some(ChatRow {
             id: chat_id,
             order,
@@ -414,7 +378,6 @@ impl ChatList {
             unread_count: chat.unread_count,
             is_muted: store::is_muted(chat),
             is_pinned,
-            is_last_pinned,
             is_archived: store::list_order(chat, &TdChatList::Archive) != 0,
             is_marked_unread: chat.is_marked_as_unread,
         })

@@ -23,8 +23,6 @@ pub(super) struct ChatRow {
     /// Muted chats get a grey unread badge.
     pub(super) is_muted: bool,
     pub(super) is_pinned: bool,
-    /// The lowest of the pinned chats: a hairline under its row closes the pinned group.
-    pub(super) is_last_pinned: bool,
     pub(super) is_archived: bool,
     /// Marked as unread by hand: a dot instead of a count.
     pub(super) is_marked_unread: bool,
@@ -138,13 +136,8 @@ impl RelmListItem for ChatRow {
         )
     }
 
-    fn bind(&mut self, widgets: &mut ChatRowWidgets, root: &mut gtk::Box) {
+    fn bind(&mut self, widgets: &mut ChatRowWidgets, _root: &mut gtk::Box) {
         widgets.tile.bind(&self.tile);
-        if self.is_last_pinned {
-            root.add_css_class("last-pinned");
-        } else {
-            root.remove_css_class("last-pinned");
-        }
         widgets.mention.set_visible(self.has_mention);
         widgets.mention.set_css_classes(if self.is_muted {
             &["unread-badge", "mention", "muted"]

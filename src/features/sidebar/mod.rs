@@ -105,7 +105,7 @@ impl SimpleComponent for Sidebar {
                 gtk::Box {
                     set_orientation: gtk::Orientation::Vertical,
                     set_width_request: RAIL_WIDTH,
-                    set_margin_top: 12,
+                    add_css_class: "rail",
                     #[watch]
                     set_visible: !model.is_collapsed,
                 },

@@ -45,3 +45,9 @@ button.rail-avatar {
   border-radius: 999px;
   box-shadow: 0 0 0 2px var(--sidebar-bg), 0 0 0 4px var(--accent-bg);
 }
+
+/* The rail's edge towards the chat list, as in the design (railEdge). */
+box.rail {
+  padding-top: 12px;
+  box-shadow: inset -1px 0 var(--border);
+}

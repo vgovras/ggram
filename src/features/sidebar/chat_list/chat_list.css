@@ -29,10 +29,6 @@
 }
 
 /* A pinned row that is the last of the pinned group: a hairline under its content. */
-box.last-pinned {
-  box-shadow: 0 1px 0 var(--border);
-}
-
 .unread-badge {
   min-width: 20px;
   min-height: 20px;
