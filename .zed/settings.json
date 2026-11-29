@@ -1,0 +1,24 @@
+// rust-analyzer runs on the host, which lacks the container's clang + mold linker
+// (.cargo/config.toml) and the libc++ that static TDLib needs. Without these overrides no
+// build script links, proc macros stay unbuilt and every relm4 view! shows as an error.
+// RUSTFLAGS replaces the config's mold flag; Rust's bundled lld links instead.
+{
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "cargo": {
+          "noDefaultFeatures": true,
+          "features": ["bench"],
+          "targetDir": "target/rust-analyzer",
+          "extraEnv": {
+            "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER": "cc",
+            "RUSTFLAGS": " "
+          }
+        },
+        "check": {
+          "command": "clippy"
+        }
+      }
+    }
+  }
+}
