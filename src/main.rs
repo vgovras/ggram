@@ -8,6 +8,7 @@ mod modules;
 use std::path::PathBuf;
 
 use gettextrs::{LocaleCategory, bind_textdomain_codeset, bindtextdomain, setlocale, textdomain};
+use relm4::gtk::prelude::*;
 use relm4::gtk::{gdk, glib};
 
 use crate::modules::preferences::{self, Language};
@@ -53,11 +54,23 @@ fn main() {
     use_chosen_language(language);
     init_translations(language);
     let app = relm4::RelmApp::new("dev.ggram.Ggram");
-    relm4::set_global_css(STYLES);
+    relm4::main_application().connect_startup(|_| load_styles());
     relm4::gtk::gio::resources_register_include!("ggram.gresource")
         .expect("the bundled icons are valid");
     add_adwaita_icon_fallback();
     app.run::<app::App>(());
+}
+
+/// Above the user's `~/.config/gtk-4.0/gtk.css` (USER priority): themes like Fluent install a
+/// full stylesheet there, which otherwise overrides the design wherever it sets a property.
+pub const STYLE_PRIORITY: u32 = relm4::gtk::STYLE_PROVIDER_PRIORITY_USER + 1;
+
+fn load_styles() {
+    let provider = relm4::gtk::CssProvider::new();
+    provider.load_from_string(STYLES);
+    if let Some(display) = gdk::Display::default() {
+        relm4::gtk::style_context_add_provider_for_display(&display, &provider, STYLE_PRIORITY);
+    }
 }
 
 /// GNOME Shell drops notifications from GLib's default `gtk` backend unless the

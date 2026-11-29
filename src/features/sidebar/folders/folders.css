@@ -8,6 +8,7 @@ box.folder-tabs {
 
 button.folder-tab {
   min-height: 30px;
+  color: var(--fg);
   padding: 0 10px;
   border-radius: 7px;
   background: none;
@@ -22,6 +23,7 @@ button.folder-tab:hover {
 
 button.folder-tab:checked {
   background-color: var(--headerbar-bg-color);
+  color: var(--fg);
   box-shadow: 0 1px 2px alpha(black, 0.08), 0 0 0 1px alpha(black, 0.03);
   font-weight: bold;
 }
