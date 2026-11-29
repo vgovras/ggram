@@ -53,7 +53,7 @@ Rules:
 | File | Role | Unigram counterpart |
 |---|---|---|
 | `src/main.rs` | `RelmApp`, global CSS, Adwaita icon fallback | `App.xaml.cs` |
-| `src/app/mod.rs` | Window, `OverlaySplitView` (376 px sidebar, collapses below 680sp), window actions + accels, shortcuts and About dialogs, quitting, the Undo toast of a deletion, the New Group dialog | `MainPage` |
+| `src/app/mod.rs` | Window, `OverlaySplitView` (420 px sidebar, collapses below 724sp), window actions + accels, shortcuts and About dialogs, quitting, the Undo toast of a deletion, the New Group dialog | `MainPage` |
 | `src/app/router.rs` | `App::route`: each TDLib update goes to the feature that owns it; a new feature adds one arm | `ClientService.OnResult` |
 | `src/app/notifications.rs` | Desktop notification for a message in an unmuted, unarchived chat; the `app.open-chat` action | — |
 | `src/app/session.rs` | `App::reset_session`: everything a log out resets | — |
@@ -61,7 +61,7 @@ Rules:
 | `src/modules/store.rs` | `Store` cache of chats, users, groups, typing actions, chat folders and unread chat counts per list (`unread_count`); chat helpers (`list_order`, `is_muted`, `draft_text`) | `ClientService` caches |
 | `src/modules/message_body.rs` | `MessageBody::of(&MessageContent)` (Text, Media with caption, Service): the one mapping of content that previews, captions, notifications and rows use; `snippet`, receipts, `sender_key` | — |
 | `src/features/auth/` | `AuthPage`: login steps from `AuthorizationState`, country picker and phone formatting; the QR step's numbered steps and the 30 s link countdown, the code step's SMS countdown, Resend Code and Change Number (`log_out`); `qr.rs` renders the QR link to a `gdk::MemoryTexture`, `countries.rs` the country rows | `Views/Authorization` |
-| `src/features/sidebar/mod.rs` | `Sidebar` component: a 56 px rail (or the bottom bar when collapsed) beside a page stack «chats \| contacts \| settings» (no transition); the chats page has the header, search entry, connection banner and stack «chats \| results»; launches `Folders`, `ChatList`, `GlobalSearch`, `Contacts` and `Settings`, routes `SidebarMsg` to them and their outputs to `App`; the shown list is the archive while it's open, else the main list or the picked folder | `MainPage` |
+| `src/features/sidebar/mod.rs` | `Sidebar` component: an 80 px rail (or the bottom bar when collapsed) beside a page stack «chats \| contacts \| settings» (no transition); the chats page has the header, search entry, connection banner and stack «chats \| results»; launches `Folders`, `ChatList`, `GlobalSearch`, `Contacts` and `Settings`, routes `SidebarMsg` to them and their outputs to `App`; the shown list is the archive while it's open, else the main list or the picked folder | `MainPage` |
 | `src/features/sidebar/nav.rs` | `Page` (Chats, Contacts, Settings) and `PageButtons`: the icon toggle buttons, one group per rail or bottom bar; `show` keeps both on the same page | — |
 | `src/features/contacts/` | `Contacts` component: contacts sorted by name (`ChatTileData::from_user`), a local search, the empty `StatusPage`, New Group in the header; a row click calls `createPrivateChat` and outputs the chat id; `load.rs` `fetch` (`getContacts`, `getUser` for users the store lacks) and `cache` (pure, tested) | `ContactsViewModel` |
 | `src/features/new_group/` | `NewGroup` dialog (`adw::Dialog` with an `adw::NavigationView`): step 1 picks contacts with check buttons and chips, step 2 the group name and Create (`createNewBasicGroupChat`, no auto-delete); `App` owns it and presents it for the menu and the Contacts button | `NewGroupViewModel` |
@@ -146,7 +146,7 @@ Rules:
   - Single-line labels (previews, quotes, composer bar, search hits) get `message_body::snippet`, never full message text. Pango shapes a label's whole text to measure it, and profiling showed 60% of resize time in `gtk_label_measure` → HarfBuzz.
   - Message rows are immutable except the send spring: a new outgoing bubble's row margin springs from 48 px left (`SpringAnimation`, damping 0.75, stiffness 380) on that one row widget. A spring still running survives the rebind of a sent message's id change. Typing dots and the spring run only while `animations_enabled()`.
   - Switching the shown list (folder, archive) rebuilds the rows at idle, like the archive did: one `mark_dirty` per chat, then the first page of a list other than the main one.
-  - The sidebar has a fixed width (376 px: the 56 px rail and the 320 px chat list), so window resizes never change chat row widths, which would invalidate their measurements. The rail and the bottom bar only toggle visibility with the collapsed state.
+  - The sidebar has a fixed width (420 px: the 80 px rail and the 340 px chat list), so window resizes never change chat row widths, which would invalidate their measurements. The rail and the bottom bar only toggle visibility with the collapsed state.
   - The profile panel keeps its fixed 360 px width too. It is a sibling of the chat pane under `ChatPage`'s split view, so opening it or a breakpoint crossing never reparents the message list.
   - The sidebar's page stack has no transition, like the chat stack: the rail switches pages at once.
   - Never reparent the lists. `AdwNavigationSplitView` moves both panes into a new `NavigationView` on every collapse (`update_collapsed`); re-rooting clears every label's Pango layout (`gtk_label_root` in `gtklabel.c`) and restyles every CSS node, so each breakpoint crossing re-shaped all text twice (270–360 ms frames). `AdwOverlaySplitView` keeps the parents. `pin-sidebar = !shows_chat` picks the pane shown after a collapse, without animation.
@@ -172,8 +172,8 @@ Rules:
 ## GNOME HIG
 
 - Adaptive layout:
-  - `OverlaySplitView` collapses below `max-width: 680sp` (376 px sidebar + the chat pane's 304 px minimum): the chat list becomes a full-width overlay that slides over the chat, and the chat header gets a Back button. The rail becomes a bottom bar of the same three pages. The breakpoint also sets the collapsed sidebar's minimum width to 0 (the overlay fills the window; a 376 px minimum would clip a 360 px window).
-  - The profile panel is a second `OverlaySplitView` on the end side of the chat (360 px, min = max, hidden by default). It collapses below `max-width: 1100sp` (376 + 360 + the chat pane's ~360 px): then it overlays the chat, and the header button opens the chat info dialog instead.
+  - `OverlaySplitView` collapses below `max-width: 724sp` (420 px sidebar + the chat pane's 304 px minimum): the chat list becomes a full-width overlay that slides over the chat, and the chat header gets a Back button. The rail becomes a bottom bar of the same three pages. The breakpoint also sets the collapsed sidebar's minimum width to 0 (the overlay fills the window; a 376 px minimum would clip a 360 px window).
+  - The profile panel is a second `OverlaySplitView` on the end side of the chat (360 px, min = max, hidden by default). It collapses below `max-width: 1100sp` (420 + 360 + the chat pane's ~360 px): then it overlays the chat, and the header button opens the chat info dialog instead.
   - The window works down to 360×294.
   - The message column is clamped to 800 px.
 - Header bars hold few icon-only buttons. Each one has a tooltip and an accessible label (`update_property` with `Property::Label`).

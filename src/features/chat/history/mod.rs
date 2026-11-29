@@ -202,7 +202,6 @@ impl Component for MessageHistory {
     view! {
         gtk::Overlay {
             add_css_class: "messages",
-            add_css_class: "chat-wallpaper",
 
 
         #[name = "scroller"]

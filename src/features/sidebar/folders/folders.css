@@ -1,18 +1,33 @@
-/* Folder tabs above the chat list: flat pills, the checked one filled. */
+/* Folder tabs: one segmented control. A grey track holds the tabs; the checked one is a
+ * raised white segment, as in the design's tablist. */
+box.folder-tabs {
+  padding: 3px;
+  border-radius: 10px;
+  background-color: alpha(var(--window-fg-color), 0.06);
+}
+
 button.folder-tab {
   min-height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
+  padding: 0 10px;
+  border-radius: 7px;
   background: none;
   box-shadow: none;
   font-weight: 500;
 }
 
 button.folder-tab:hover {
-  background-color: alpha(var(--window-fg-color), 0.06);
+  background-color: alpha(var(--window-fg-color), 0.04);
 }
 
 button.folder-tab:checked {
-  background-color: alpha(var(--window-fg-color), 0.1);
+  background-color: var(--headerbar-bg-color);
+  box-shadow: 0 1px 2px alpha(black, 0.08), 0 0 0 1px alpha(black, 0.03);
   font-weight: bold;
+}
+
+button.folder-tab .unread-badge {
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
 }

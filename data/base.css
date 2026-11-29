@@ -19,3 +19,55 @@
   .name-blue { color: var(--blue-1); }
   .name-pink { color: color-mix(in srgb, var(--red-1), var(--purple-1)); }
 }
+
+/* Avatar colours: libadwaita's fourteen avatar.colorN classes map onto the design's four
+ * pastel pairs (green, violet, blue, orange): a tint for the background, the deep tone for
+ * the initials. */
+avatar.color1, avatar.color5, avatar.color9, avatar.color13,
+avatar.color2, avatar.color6, avatar.color10, avatar.color14,
+avatar.color3, avatar.color7, avatar.color11,
+avatar.color4, avatar.color8, avatar.color12 {
+  background-image: none;
+}
+
+avatar.color1, avatar.color5, avatar.color9, avatar.color13 {
+  background-color: color-mix(in srgb, var(--green-1) 45%, var(--view-bg-color));
+  color: var(--green-5);
+}
+
+avatar.color2, avatar.color6, avatar.color10, avatar.color14 {
+  background-color: color-mix(in srgb, var(--purple-1) 40%, var(--view-bg-color));
+  color: var(--purple-5);
+}
+
+avatar.color3, avatar.color7, avatar.color11 {
+  background-color: color-mix(in srgb, var(--blue-1) 45%, var(--view-bg-color));
+  color: var(--blue-5);
+}
+
+avatar.color4, avatar.color8, avatar.color12 {
+  background-color: color-mix(in srgb, var(--orange-1) 45%, var(--view-bg-color));
+  color: var(--orange-5);
+}
+
+@media (prefers-color-scheme: dark) {
+  avatar.color1, avatar.color5, avatar.color9, avatar.color13 {
+    background-color: color-mix(in srgb, var(--green-5) 40%, var(--view-bg-color));
+    color: var(--green-1);
+  }
+
+  avatar.color2, avatar.color6, avatar.color10, avatar.color14 {
+    background-color: color-mix(in srgb, var(--purple-5) 40%, var(--view-bg-color));
+    color: var(--purple-1);
+  }
+
+  avatar.color3, avatar.color7, avatar.color11 {
+    background-color: color-mix(in srgb, var(--blue-5) 40%, var(--view-bg-color));
+    color: var(--blue-1);
+  }
+
+  avatar.color4, avatar.color8, avatar.color12 {
+    background-color: color-mix(in srgb, var(--orange-5) 40%, var(--view-bg-color));
+    color: var(--orange-1);
+  }
+}

@@ -235,10 +235,15 @@ impl Component for Composer {
                         },
                     },
 
-                    gtk::Overlay {
+                    // The pill: a Box paints its background, an Overlay or ScrolledWindow does not.
+                    gtk::Box {
+                        add_css_class: "composer-field",
                         set_hexpand: true,
                         #[watch]
                         set_visible: model.recorder.is_none(),
+
+                    gtk::Overlay {
+                        set_hexpand: true,
 
                         gtk::ScrolledWindow {
                             set_propagate_natural_height: true,
@@ -252,10 +257,11 @@ impl Component for Composer {
                                 set_buffer: Some(&model.text.buffer),
                                 set_wrap_mode: gtk::WrapMode::WordChar,
                                 set_accepts_tab: false,
-                                set_top_margin: 13,
-                                set_bottom_margin: 13,
+                                set_top_margin: 9,
+                                set_bottom_margin: 9,
                                 set_left_margin: 4,
-                                set_right_margin: 4,
+                                // Room for the emoji button inside the field.
+                                set_right_margin: 36,
                                 update_property: &[gtk::accessible::Property::Label(&gettext("Message"))],
                                 add_controller = gtk::EventControllerKey {
                                     connect_key_pressed[sender, is_composing = model.is_composing.clone()] => move |_, key, _, state| {
@@ -265,6 +271,26 @@ impl Component for Composer {
                             },
                         },
 
+                        add_overlay: emoji = &gtk::MenuButton {
+                            set_tooltip_text: Some(&gettext("Insert Emoji")),
+                            update_property: &[gtk::accessible::Property::Label(&gettext("Insert Emoji"))],
+                            set_halign: gtk::Align::End,
+                            set_valign: gtk::Align::End,
+                            set_margin_bottom: 4,
+                            set_margin_end: 4,
+                            add_css_class: "flat",
+                            add_css_class: "composer-button",
+                            #[watch]
+                            set_visible: model.recorder.is_none(),
+
+                            #[wrap(Some)]
+                            set_child = &gtk::Image {
+                                set_icon_name: Some("face-smile-symbolic"),
+                                set_pixel_size: 20,
+                            },
+
+                            set_create_popup_func: create_emoji_chooser(model.text.buffer.clone()),
+                        },
                         add_overlay: placeholder = &gtk::Label {
                             set_label: &gettext("Message"),
                             add_css_class: "dim-label",
@@ -275,12 +301,14 @@ impl Component for Composer {
                         },
                     },
 
+                    },
+
                     // Shown in place of the text while recording.
                     gtk::Box {
+                        add_css_class: "composer-field",
                         set_spacing: 8,
                         set_hexpand: true,
                         set_valign: gtk::Align::Center,
-                        set_margin_start: 8,
                         #[watch]
                         set_visible: model.recorder.is_some(),
 
@@ -311,23 +339,6 @@ impl Component for Composer {
                         },
                     },
 
-                    gtk::MenuButton {
-                        set_tooltip_text: Some(&gettext("Insert Emoji")),
-                        update_property: &[gtk::accessible::Property::Label(&gettext("Insert Emoji"))],
-                        set_valign: gtk::Align::End,
-                        add_css_class: "flat",
-                        add_css_class: "composer-button",
-                        #[watch]
-                        set_visible: model.recorder.is_none(),
-
-                        #[wrap(Some)]
-                        set_child = &gtk::Image {
-                            set_icon_name: Some("face-smile-symbolic"),
-                            set_pixel_size: 20,
-                        },
-
-                        set_create_popup_func: create_emoji_chooser(model.text.buffer.clone()),
-                    },
 
                     #[name = "send_button"]
                     gtk::Button {

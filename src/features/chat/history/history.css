@@ -1,37 +1,39 @@
 /* The design's chat-bg has no libadwaita variable: view-bg with a slight accent tint.
  * It is the plain background, and the wallpaper below paints over it. */
-.chat-pane,
-.messages {
+.chat-pane {
   background-color: color-mix(in srgb, var(--view-bg-color) 90%, var(--accent-bg-color));
 }
 
-/* Wallpaper: a soft accent gradient with the pattern tiled over it. The gradient is
- * opaque, so the plain colour under it only shows while the switch hides the image. */
+/* Wallpaper: a 160 degree gradient from a light accent tint to a light violet tint, with the
+ * outlined pattern tiled over it. The gradient is opaque, so the plain colour under it only
+ * shows while the switch hides the image. */
 .chat-wallpaper {
   background-image:
     url("resource:///dev/ggram/Ggram/wallpaper/pattern.svg"),
     linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--accent-bg-color) 12%, var(--view-bg-color)),
-      color-mix(in srgb, var(--accent-bg-color) 6%, var(--view-bg-color))
+      160deg,
+      color-mix(in srgb, var(--accent-bg-color) 22%, var(--view-bg-color)),
+      color-mix(in srgb, var(--purple-1) 26%, var(--view-bg-color))
     );
   background-repeat: repeat;
 }
 
+/* Dark: the pattern is a faint light outline, the gradient a dim accent. */
 @media (prefers-color-scheme: dark) {
   .chat-wallpaper {
     background-image:
-      url("resource:///dev/ggram/Ggram/wallpaper/pattern.svg"),
+      url("resource:///dev/ggram/Ggram/wallpaper/pattern-dark.svg"),
       linear-gradient(
-        to bottom,
+        160deg,
         color-mix(in srgb, var(--accent-bg-color) 22%, var(--view-bg-color)),
-        color-mix(in srgb, var(--accent-bg-color) 10%, var(--view-bg-color))
+        color-mix(in srgb, var(--purple-5) 22%, var(--view-bg-color))
       );
   }
 }
 
 /* The list paints nothing, so the wallpaper of the overlay shows through. */
-listview.messages {
+listview.messages,
+overlay.messages {
   background: none;
 }
 
@@ -43,26 +45,34 @@ listview.messages {
 }
 
 /* Unigram's MessageContentPadding (10,4,10,6) and corner radius. */
+/* The design's bubble radius 18; the tail corner (6) sits on the last bubble of a group. */
 .bubble {
   padding: 4px 10px 6px;
-  border-radius: 15px;
+  border-radius: 18px;
 }
 
-/* Incoming bubbles sit on the card colour (the design's bubble-in). */
+/* Incoming bubbles sit on the card colour with a hairline shadow (the design's bubble-in). */
 .bubble.incoming {
   background-color: var(--card-bg-color);
   color: var(--view-fg-color);
+  box-shadow: 0 1px 2px alpha(black, 0.08), 0 0 0 1px alpha(black, 0.03);
 }
 
-/* Outgoing bubbles: a static gradient between the accent and a darker blue, so white
+/* Outgoing bubbles: a 135 degree gradient from the accent to a violet mix of it, so white
  * text keeps 4.5:1 with both ends. */
 .bubble.outgoing {
   background-image: linear-gradient(
-    to bottom,
+    135deg,
     var(--accent-bg-color),
-    color-mix(in srgb, var(--accent-bg-color) 50%, var(--blue-5))
+    color-mix(in srgb, var(--accent-bg-color) 55%, var(--purple-3))
   );
   color: var(--accent-fg-color);
+}
+
+/* The quote inside an outgoing bubble is a lighter tint of the bubble. */
+.bubble.outgoing .reply-quote {
+  border-left-color: var(--accent-fg-color);
+  background-color: alpha(var(--accent-fg-color), 0.16);
 }
 
 .bubble.incoming:hover {
@@ -70,10 +80,12 @@ listview.messages {
 }
 
 /* Corners next to the same sender's bubbles tighten. */
-.bubble.incoming.continued { border-top-left-radius: 4px; }
-.bubble.incoming.followed { border-bottom-left-radius: 4px; }
-.bubble.outgoing.continued { border-top-right-radius: 4px; }
-.bubble.outgoing.followed { border-bottom-right-radius: 4px; }
+.bubble.incoming.continued { border-top-left-radius: 6px; }
+.bubble.incoming.followed { border-bottom-left-radius: 6px; }
+.bubble.outgoing.continued { border-top-right-radius: 6px; }
+.bubble.outgoing.followed { border-bottom-right-radius: 6px; }
+.bubble.incoming:not(.followed) { border-bottom-left-radius: 6px; }
+.bubble.outgoing:not(.followed) { border-bottom-right-radius: 6px; }
 
 .bubble.appear {
   animation: message-appear 180ms ease-out;

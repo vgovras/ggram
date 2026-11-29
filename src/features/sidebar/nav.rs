@@ -39,11 +39,13 @@ impl Page {
     }
 }
 
-/// One icon button per page, in a group so one is always active. The rail (a column) and the
+/// One item per page, in a group so one is always active. The rail (a column) and the
 /// bottom bar of a collapsed window (a row) are two of these, kept on the same page by `show`.
 pub struct PageButtons {
     pub root: gtk::Box,
     buttons: Vec<(Page, gtk::ToggleButton)>,
+    /// The rail's Chats badge: the unread total of the main list.
+    unread: Option<gtk::Label>,
 }
 
 impl PageButtons {
@@ -56,22 +58,18 @@ impl PageButtons {
             .css_classes(["page-buttons"])
             .build();
 
+        let mut unread = None;
         let mut buttons: Vec<(Page, gtk::ToggleButton)> = Vec::with_capacity(Page::ALL.len());
         for page in Page::ALL {
-            let button = gtk::ToggleButton::builder()
-                .icon_name(page.icon())
-                .tooltip_text(page.label())
-                .css_classes(["flat"])
-                .halign(gtk::Align::Center)
-                .valign(gtk::Align::Center)
-                .build();
-            button.set_size_request(BUTTON_SIZE, BUTTON_SIZE);
-            // Settings sits at the bottom of the rail, as in GNOME's own sidebars.
-            if is_rail && page == Page::Settings {
-                button.set_vexpand(true);
-                button.set_valign(gtk::Align::End);
-                button.set_margin_bottom(12);
-            }
+            let button = if is_rail {
+                let (button, badge) = rail_item(page);
+                if page == Page::Chats {
+                    unread = Some(badge);
+                }
+                button
+            } else {
+                icon_item(page)
+            };
             button.set_group(buttons.first().map(|(_, first)| first));
             button.update_property(&[gtk::accessible::Property::Label(&page.label())]);
 
@@ -86,7 +84,11 @@ impl PageButtons {
             buttons.push((page, button));
         }
 
-        let nav = Self { root, buttons };
+        let nav = Self {
+            root,
+            buttons,
+            unread,
+        };
         nav.show(Page::Chats);
         nav
     }
@@ -96,4 +98,69 @@ impl PageButtons {
             button.set_active(*candidate == page);
         }
     }
+
+    pub fn set_unread(&self, count: i32) {
+        if let Some(badge) = &self.unread {
+            badge.set_label(&count.to_string());
+            badge.set_visible(count > 0);
+        }
+    }
+}
+
+/// A rail item: an icon in a 56 × 32 pill with the caption under it. The badge sits on the pill.
+fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
+    let pill = gtk::Box::builder()
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
+        .css_classes(["rail-pill"])
+        .build();
+    pill.set_size_request(56, 32);
+    pill.append(
+        &gtk::Image::builder()
+            .icon_name(page.icon())
+            .pixel_size(22)
+            .build(),
+    );
+
+    let badge = gtk::Label::builder()
+        .css_classes(["unread-badge", "numeric", "rail-badge"])
+        .halign(gtk::Align::End)
+        .valign(gtk::Align::Start)
+        .visible(false)
+        .build();
+    let pill_overlay = gtk::Overlay::builder().child(&pill).build();
+    pill_overlay.add_overlay(&badge);
+
+    let caption = gtk::Label::builder()
+        .label(page.label())
+        .css_classes(["rail-caption"])
+        .build();
+    let content = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(2)
+        .build();
+    content.append(&pill_overlay);
+    content.append(&caption);
+
+    let button = gtk::ToggleButton::builder()
+        .child(&content)
+        .tooltip_text(page.label())
+        .css_classes(["flat", "rail-item"])
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
+        .build();
+    (button, badge)
+}
+
+/// The icon-only item of the collapsed bottom bar.
+fn icon_item(page: Page) -> gtk::ToggleButton {
+    let button = gtk::ToggleButton::builder()
+        .icon_name(page.icon())
+        .tooltip_text(page.label())
+        .css_classes(["flat"])
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
+        .build();
+    button.set_size_request(BUTTON_SIZE, BUTTON_SIZE);
+    button
 }

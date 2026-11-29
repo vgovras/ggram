@@ -6,5 +6,6 @@
   </gresource>
   <gresource prefix="/dev/ggram/Ggram/wallpaper">
     <file>pattern.svg</file>
+    <file>pattern-dark.svg</file>
   </gresource>
 </gresources>

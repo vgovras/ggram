@@ -112,20 +112,19 @@ impl Component for ChatPage {
                 // The composer floats on the chat background (flat bar, no separator line),
                 // so the gap above it reads as space, not as a stripe.
                 add_css_class: "chat-pane",
+                // The wallpaper spans the whole pane: the composer floats on it too.
+                add_css_class: "chat-wallpaper",
                 set_bottom_bar_style: adw::ToolbarStyle::Flat,
 
                 add_top_bar: model.header.widget(),
                 add_top_bar: model.selection.widget(),
                 add_top_bar: model.search.widget(),
 
-                add_top_bar = &gtk::Box {
-                    #[watch]
-                    set_visible: model.page() == "chat",
-                    append: model.pinned.widget(),
-                },
-
+                // The pinned bar floats over the history, inset from the edges.
                 #[wrap(Some)]
-                set_content = &gtk::Stack {
+                set_content = &gtk::Overlay {
+                #[wrap(Some)]
+                set_child = &gtk::Stack {
                     set_transition_type: gtk::StackTransitionType::Crossfade,
                     set_transition_duration: FADE_MS,
 
@@ -141,6 +140,17 @@ impl Component for ChatPage {
                     // After the pages, so the names exist when first applied.
                     #[watch]
                     set_visible_child_name: model.page(),
+                },
+
+                add_overlay = &gtk::Box {
+                    set_valign: gtk::Align::Start,
+                    set_margin_start: 16,
+                    set_margin_end: 16,
+                    set_margin_top: 16,
+                    #[watch]
+                    set_visible: model.page() == "chat",
+                    append: model.pinned.widget(),
+                },
                 },
 
                 add_bottom_bar: model.composer.widget(),

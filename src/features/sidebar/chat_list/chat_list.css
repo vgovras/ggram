@@ -1,7 +1,7 @@
-/* 48 px avatar + 2 × 8 px padding = 64 px rows. */
+/* 44 px avatar + 2 × 8 px padding = 60 px rows, like the design's chat rows. */
 .chat-list > row {
   padding: 8px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .chat-list > row:hover {
@@ -12,6 +12,14 @@
 .chat-list > row:selected,
 .chat-list > row:selected:hover {
   background-color: alpha(var(--window-fg-color), 0.1);
+}
+
+.chat-list .heading {
+  font-size: 15px;
+}
+
+.chat-list .caption {
+  font-size: 13px;
 }
 
 .unread-badge {

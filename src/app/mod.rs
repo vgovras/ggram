@@ -23,7 +23,7 @@ use crate::libs::tdlib::{fire, run};
 use crate::modules::preferences;
 use crate::modules::store::SharedStore;
 
-const SIDEBAR_WIDTH: f64 = 376.0;
+const SIDEBAR_WIDTH: f64 = 420.0;
 const COLLAPSED_SIDEBAR_MIN_WIDTH: f64 = 0.0;
 const COLLAPSED_SIDEBAR_MAX_WIDTH: f64 = 10_000.0;
 const QUIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
@@ -312,7 +312,7 @@ impl Component for App {
                 self.sidebar.emit(SidebarMsg::Collapsed(is_collapsed));
             }
             AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
-            AppMsg::Search => self.sidebar.emit(SidebarMsg::SetSearching(true)),
+            AppMsg::Search => self.sidebar.emit(SidebarMsg::FocusSearch),
             AppMsg::Toast(text) => widgets.toasts.add_toast(adw::Toast::new(&text)),
             AppMsg::DeletePending(message_id) => {
                 self.show_delete_toast(message_id, &widgets.toasts);
@@ -450,7 +450,7 @@ fn add_breakpoint(
     split_view: &adw::OverlaySplitView,
     profile_panel: &adw::OverlaySplitView,
 ) {
-    let condition = adw::BreakpointCondition::parse("max-width: 680sp").expect("valid breakpoint");
+    let condition = adw::BreakpointCondition::parse("max-width: 724sp").expect("valid breakpoint");
     let breakpoint = adw::Breakpoint::new(condition);
     breakpoint.add_setter(split_view, "collapsed", Some(&true.to_value()));
     breakpoint.add_setter(

@@ -1,0 +1,55 @@
+/* The icon rail: each item is an icon in a 56 × 32 pill with its caption under it. */
+button.rail-item {
+  min-width: 72px;
+  min-height: 62px;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+}
+
+button.rail-item:hover {
+  background-color: alpha(var(--window-fg-color), 0.06);
+}
+
+.rail-item .rail-pill {
+  color: alpha(var(--window-fg-color), 0.7);
+  border-radius: 999px;
+}
+
+.rail-item .rail-caption {
+  font-size: 12px;
+  color: alpha(var(--window-fg-color), 0.7);
+}
+
+.rail-item:checked .rail-pill {
+  background-color: alpha(var(--accent-bg-color), 0.2);
+  color: var(--accent-color);
+}
+
+.rail-item:checked .rail-caption {
+  font-weight: bold;
+  color: var(--window-fg-color);
+}
+
+.rail-badge {
+  box-shadow: 0 0 0 2px var(--sidebar-bg-color);
+}
+
+/* The own avatar at the rail's foot, ringed in the accent. */
+button.rail-avatar {
+  min-width: 40px;
+  min-height: 40px;
+  margin: 4px;
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--sidebar-bg-color), 0 0 0 4px var(--accent-bg-color);
+}
+
+/* The search field: a grey pill below the header. */
+searchentry.chat-search {
+  min-height: 34px;
+  border-radius: 999px;
+  background-color: alpha(var(--window-fg-color), 0.06);
+  box-shadow: none;
+}

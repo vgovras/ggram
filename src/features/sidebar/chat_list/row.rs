@@ -74,7 +74,7 @@ impl RelmListItem for ChatRow {
 
     fn setup(_item: &gtk::ListItem) -> (gtk::Box, ChatRowWidgets) {
         let tile = ChatTile::new(TileLayout {
-            avatar_size: 48,
+            avatar_size: 44,
             row_spacing: 4,
             has_subtitle: true,
             is_heading: true,

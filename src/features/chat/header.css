@@ -26,3 +26,9 @@
   0%, 60%, 100% { opacity: 0.35; }
   30% { opacity: 1; }
 }
+
+/* Glass over the wallpaper, as in the design; no blur (GTK has no backdrop-filter). */
+.chat-pane headerbar {
+  background-color: alpha(var(--headerbar-bg-color), 0.86);
+  box-shadow: 0 1px alpha(var(--headerbar-shade-color), 0.6);
+}

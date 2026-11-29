@@ -1,10 +1,17 @@
-/* One 48 px bar (Unigram's TelegramToolBarHeight): 13 + 22 + 13 for a line of text;
- * grows to 192 px like Unigram's composer. */
-/* The design's composer field uses the header colour, so it reads as a raised pill. */
+/* The composer floats over the wallpaper, as in the design: a round attach button, a pill
+ * field holding the text and the emoji button, and a round send button. Each has its own
+ * shadow; the bar itself is transparent. The field is 40 px tall with 9 px text margins. */
 .composer {
-  border-radius: 24px;
-  background-color: var(--headerbar-bg-color);
-  box-shadow: 0 0 0 1px var(--border-color);
+  background: none;
+  box-shadow: none;
+}
+
+.composer-field {
+  min-height: 40px;
+  padding-left: 12px;
+  border-radius: 20px;
+  background-color: var(--card-bg-color);
+  box-shadow: 0 4px 18px alpha(black, 0.12), 0 1px 3px alpha(black, 0.08);
 }
 
 .composer textview,
@@ -13,15 +20,32 @@
   font-size: 15px;
 }
 
-.composer-button {
-  min-width: 48px;
-  min-height: 48px;
+/* The emoji button sits inside the field, dim and without a surface. */
+.composer-field > menubutton.composer-button {
+  min-width: 32px;
+  min-height: 32px;
   padding: 0;
-  border-radius: 999px;
+  background: none;
+  box-shadow: none;
+  color: alpha(var(--view-fg-color), 0.6);
 }
 
-/* Send is the accent action (the design's suggested-action circle) while it can send. */
+.composer > button.composer-button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  background-color: var(--card-bg-color);
+  box-shadow: 0 4px 18px alpha(black, 0.12), 0 1px 3px alpha(black, 0.08);
+}
+
+/* Send is the accent action (the design's gradient circle) while it can send. */
 button.send-button {
   background-color: var(--accent-bg-color);
+  background-image: linear-gradient(
+    135deg,
+    var(--accent-bg-color),
+    color-mix(in srgb, var(--accent-bg-color) 55%, var(--purple-3))
+  );
   color: var(--accent-fg-color);
 }

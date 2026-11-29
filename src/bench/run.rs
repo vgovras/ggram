@@ -711,7 +711,7 @@ fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
         down.chain(up).map(Action::Resize).collect()
     };
     let crossings = || -> Vec<Action> {
-        let widths = [640, 720].into_iter().cycle();
+        let widths = [684, 764].into_iter().cycle();
         widths.take(16).map(Action::Resize).collect()
     };
     let group_chat = chat_ids.iter().copied().find(|&id| id < 0).unwrap_or(1);
@@ -734,7 +734,7 @@ fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
     open_group_chat.push(Action::Scroll(Edge::Bottom));
 
     add(None, open_group_chat, true);
-    add(Some("Resize, two panes"), sweep(1500, 700), false);
+    add(Some("Resize, two panes"), sweep(1500, 744), false);
     add(Some("Cross breakpoint, chat open"), crossings(), true);
     add(None, vec![Action::Resize(588)], true);
     add(Some("Resize, collapsed, chat open"), sweep(588, 360), false);

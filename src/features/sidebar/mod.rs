@@ -4,6 +4,9 @@ mod global_search;
 mod nav;
 mod row_actions;
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::glib;
@@ -15,14 +18,15 @@ use tdlib_rs::enums::ChatList as TdChatList;
 
 use crate::features::contacts::{Contacts, ContactsMsg, ContactsOutput};
 use crate::features::settings::{Settings, SettingsMsg, SettingsOutput};
-use crate::modules::store::SharedStore;
+use crate::modules::chat_tile::bind_avatar;
+use crate::modules::store::{SharedStore, user_name};
 use chat_list::{ChatList, ChatListMsg, ChatListOutput};
 use folders::{Folders, FoldersMsg, FoldersOutput};
 use global_search::{GlobalSearch, GlobalSearchMsg, GlobalSearchOutput};
 use nav::{Page, PageButtons};
 
 /// The icon rail at the sidebar's start; the chat list keeps the rest of the sidebar's width.
-const RAIL_WIDTH: i32 = 56;
+const RAIL_WIDTH: i32 = 80;
 
 #[derive(Debug)]
 pub enum SelectDirection {
@@ -31,6 +35,7 @@ pub enum SelectDirection {
 }
 
 pub struct Sidebar {
+    store: SharedStore,
     chat_list: Controller<ChatList>,
     folders: Controller<Folders>,
     search: Controller<GlobalSearch>,
@@ -38,10 +43,13 @@ pub struct Sidebar {
     settings: Controller<Settings>,
     rail: PageButtons,
     bottom_bar: PageButtons,
+    /// The rail's own avatar, below the pages; a click opens Settings.
+    own_avatar: adw::Avatar,
+    own_file: Rc<Cell<i32>>,
+    search_entry: gtk::SearchEntry,
     page: Page,
     is_collapsed: bool,
     query: String,
-    is_searching: bool,
     connection: Option<String>,
     is_archive_shown: bool,
     /// The main list or the folder picked in the tabs; the archive shows instead while open.
@@ -64,7 +72,7 @@ pub enum SidebarMsg {
     NewGroup,
     Clear,
     Connection(Option<String>),
-    SetSearching(bool),
+    FocusSearch,
     Search(String),
     OpenFound(i64),
     OpenMessage { chat_id: i64, message_id: i64 },
@@ -95,6 +103,7 @@ impl SimpleComponent for Sidebar {
 
                 #[name = "rail"]
                 gtk::Box {
+                    set_orientation: gtk::Orientation::Vertical,
                     set_width_request: RAIL_WIDTH,
                     set_margin_top: 12,
                     #[watch]
@@ -112,19 +121,12 @@ impl SimpleComponent for Sidebar {
                     add_named[Some("chats")] = &adw::ToolbarView {
                         add_top_bar = &adw::HeaderBar {
                             #[wrap(Some)]
-                            set_title_widget = &adw::WindowTitle::new(&gettext("Chats"), "") {
+                            set_title_widget = &adw::WindowTitle::new(&gettext("ggram"), "") {
                                 #[watch]
-                                set_title: &if model.is_archive_shown { gettext("Archived Chats") } else { gettext("Chats") },
+                                set_title: &if model.is_archive_shown { gettext("Archived Chats") } else { gettext("ggram") },
                             },
 
-                            pack_start = &gtk::Button {
-                                set_icon_name: "document-edit-symbolic",
-                                set_tooltip_text: Some(&gettext("New Message")),
-                                update_property: &[gtk::accessible::Property::Label(&gettext("New Message"))],
-                                set_sensitive: false,
-                            },
-
-                            pack_end = &gtk::MenuButton {
+                            pack_start = &gtk::MenuButton {
                                 set_icon_name: "open-menu-symbolic",
                                 set_tooltip_text: Some(&gettext("Main Menu")),
                                 update_property: &[gtk::accessible::Property::Label(&gettext("Main Menu"))],
@@ -132,15 +134,11 @@ impl SimpleComponent for Sidebar {
                                 set_menu_model: Some(&primary_menu()),
                             },
 
-                            pack_end = &gtk::ToggleButton {
-                                set_icon_name: "system-search-symbolic",
-                                set_tooltip_text: Some(&gettext("Search")),
-                                update_property: &[gtk::accessible::Property::Label(&gettext("Search"))],
-                                #[watch]
-                                set_active: model.is_searching,
-                                connect_toggled[sender] => move |button| {
-                                    sender.input(SidebarMsg::SetSearching(button.is_active()));
-                                },
+                            pack_end = &gtk::Button {
+                                set_icon_name: "document-edit-symbolic",
+                                set_tooltip_text: Some(&gettext("New Message")),
+                                update_property: &[gtk::accessible::Property::Label(&gettext("New Message"))],
+                                set_sensitive: false,
                             },
                         },
 
@@ -151,24 +149,12 @@ impl SimpleComponent for Sidebar {
                             set_revealed: model.connection.is_some(),
                         },
 
-                        #[name = "search_bar"]
-                        add_top_bar = &gtk::SearchBar {
-                            #[watch]
-                            set_search_mode: model.is_searching,
-                            connect_search_mode_enabled_notify[sender] => move |bar| {
-                                sender.input(SidebarMsg::SetSearching(bar.is_search_mode()));
-                            },
-
-                            #[wrap(Some)]
-                            #[name = "search_entry"]
-                            set_child = &gtk::SearchEntry {
-                                set_placeholder_text: Some(&gettext("Search chats")),
-                                set_hexpand: true,
-                                connect_search_changed[sender] => move |entry| {
-                                    sender.input(SidebarMsg::Search(entry.text().into()));
-                                },
-                                connect_activate[search_sender] => move |_| search_sender.emit(GlobalSearchMsg::Activate),
-                            },
+                        // Always visible, below the header; the entry itself is built in `init`.
+                        #[name = "search_box"]
+                        add_top_bar = &gtk::Box {
+                            set_margin_start: 12,
+                            set_margin_end: 12,
+                            set_margin_bottom: 8,
                         },
 
                         // No transition: opacity animations on large widgets drop frames.
@@ -239,27 +225,64 @@ impl SimpleComponent for Sidebar {
                 .forward(sender.input_sender(), |output| match output {
                     SettingsOutput::Toast(text) => SidebarMsg::Toast(text),
                 });
-        let search =
-            GlobalSearch::builder()
-                .launch(store)
-                .forward(sender.input_sender(), |output| match output {
-                    GlobalSearchOutput::Open(chat_id) => SidebarMsg::OpenFound(chat_id),
-                    GlobalSearchOutput::OpenMessage {
-                        chat_id,
-                        message_id,
-                    } => SidebarMsg::OpenMessage {
-                        chat_id,
-                        message_id,
-                    },
-                    GlobalSearchOutput::Toast(text) => SidebarMsg::Toast(text),
-                });
+        let search = GlobalSearch::builder().launch(store.clone()).forward(
+            sender.input_sender(),
+            |output| match output {
+                GlobalSearchOutput::Open(chat_id) => SidebarMsg::OpenFound(chat_id),
+                GlobalSearchOutput::OpenMessage {
+                    chat_id,
+                    message_id,
+                } => SidebarMsg::OpenMessage {
+                    chat_id,
+                    message_id,
+                },
+                GlobalSearchOutput::Toast(text) => SidebarMsg::Toast(text),
+            },
+        );
 
         let input = sender.input_sender().clone();
         let pick_page = move |page| input.emit(SidebarMsg::ShowPage(page));
         let rail = PageButtons::new(gtk::Orientation::Vertical, pick_page.clone());
         let bottom_bar = PageButtons::new(gtk::Orientation::Horizontal, pick_page);
 
+        let own_avatar = adw::Avatar::builder().size(40).build();
+        let own_button = gtk::Button::builder()
+            .child(&own_avatar)
+            .tooltip_text(gettext("Settings"))
+            .css_classes(["flat", "circular", "rail-avatar"])
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::End)
+            .vexpand(true)
+            .margin_bottom(12)
+            .build();
+        let open_settings = sender.input_sender().clone();
+        own_button
+            .connect_clicked(move |_| open_settings.emit(SidebarMsg::ShowPage(Page::Settings)));
+
+        let search_entry = gtk::SearchEntry::builder()
+            .placeholder_text(gettext("Search chats"))
+            .hexpand(true)
+            .css_classes(["chat-search"])
+            .build();
+        let changes = sender.input_sender().clone();
+        search_entry.connect_search_changed(move |entry| {
+            changes.emit(SidebarMsg::Search(entry.text().into()));
+        });
+        let activate = search.sender().clone();
+        search_entry.connect_activate(move |_| activate.emit(GlobalSearchMsg::Activate));
+        let keys = gtk::EventControllerKey::new();
+        let focus_first = search.sender().clone();
+        keys.connect_key_pressed(move |_, key, _, _| {
+            if key != gtk::gdk::Key::Down {
+                return glib::Propagation::Proceed;
+            }
+            focus_first.emit(GlobalSearchMsg::FocusFirst);
+            glib::Propagation::Stop
+        });
+        search_entry.add_controller(keys);
+
         let model = Sidebar {
+            store,
             chat_list,
             folders,
             search,
@@ -267,48 +290,35 @@ impl SimpleComponent for Sidebar {
             settings,
             rail,
             bottom_bar,
+            own_avatar,
+            own_file: Rc::default(),
+            search_entry,
             page: Page::Chats,
             is_collapsed: false,
             query: String::new(),
-            is_searching: false,
             connection: None,
             is_archive_shown: false,
             list: TdChatList::Main,
         };
-        let search_sender = model.search.sender().clone();
         let widgets = view_output!();
         widgets.rail.append(&model.rail.root);
+        widgets.rail.append(&own_button);
         widgets.bottom_bar.append(&model.bottom_bar.root);
+        widgets.search_box.append(&model.search_entry);
         widgets.chats_page.append(model.folders.widget());
         widgets.chats_page.append(model.chat_list.widget());
         widgets.results_page.append(model.search.widget());
-
-        let keys = gtk::EventControllerKey::new();
-        keys.connect_key_pressed(move |_, key, _, _| {
-            if key != gtk::gdk::Key::Down {
-                return glib::Propagation::Proceed;
-            }
-            search_sender.emit(GlobalSearchMsg::FocusFirst);
-            glib::Propagation::Stop
-        });
-        widgets.search_entry.add_controller(keys);
-        widgets.search_bar.connect_entry(&widgets.search_entry);
-        // Closing the bar (button or Escape) also clears the query.
-        let entry = widgets.search_entry.clone();
-        widgets
-            .search_bar
-            .connect_search_mode_enabled_notify(move |bar| {
-                if !bar.is_search_mode() {
-                    entry.set_text("");
-                }
-            });
+        model.refresh_rail();
 
         ComponentParts { model, widgets }
     }
 
     fn update(&mut self, msg: SidebarMsg, sender: ComponentSender<Self>) {
         match msg {
-            SidebarMsg::Changed(chat_id) => self.chat_list.emit(ChatListMsg::Changed(chat_id)),
+            SidebarMsg::Changed(chat_id) => {
+                self.chat_list.emit(ChatListMsg::Changed(chat_id));
+                self.refresh_rail();
+            }
             SidebarMsg::FoldersChanged => {
                 self.folders.emit(FoldersMsg::Refresh);
                 self.settings.emit(SettingsMsg::FoldersChanged);
@@ -320,7 +330,10 @@ impl SimpleComponent for Sidebar {
                 }
             }
             SidebarMsg::Restore(chat_id) => self.chat_list.emit(ChatListMsg::Restore(chat_id)),
-            SidebarMsg::Loaded => self.chat_list.emit(ChatListMsg::Loaded),
+            SidebarMsg::Loaded => {
+                self.chat_list.emit(ChatListMsg::Loaded);
+                self.refresh_rail();
+            }
             SidebarMsg::Show(chat_id) => {
                 self.show_page(Page::Chats);
                 self.chat_list.emit(ChatListMsg::Show(chat_id));
@@ -339,6 +352,7 @@ impl SimpleComponent for Sidebar {
             }
             SidebarMsg::Clear => {
                 self.query.clear();
+                self.search_entry.set_text("");
                 self.is_archive_shown = false;
                 self.list = TdChatList::Main;
                 self.folders.emit(FoldersMsg::ArchiveShown(false));
@@ -351,7 +365,9 @@ impl SimpleComponent for Sidebar {
                 self.show_page(Page::Chats);
             }
             SidebarMsg::Connection(text) => self.connection = text,
-            SidebarMsg::SetSearching(is_searching) => self.is_searching = is_searching,
+            SidebarMsg::FocusSearch => {
+                self.search_entry.grab_focus();
+            }
             SidebarMsg::Search(text) => {
                 self.query = text.trim().to_owned();
                 self.search.emit(GlobalSearchMsg::Query(text));
@@ -377,6 +393,23 @@ impl SimpleComponent for Sidebar {
 }
 
 impl Sidebar {
+    /// The rail's Chats badge and own avatar, from the store. Runs on every chat change, so
+    /// the avatar follows a new photo of the user as well.
+    fn refresh_rail(&self) {
+        let store = self.store.borrow();
+        self.rail.set_unread(store.unread_count(&TdChatList::Main));
+        if let Some(me) = store.my_user() {
+            let photo = me.profile_photo.as_ref().map(|photo| &photo.small);
+            bind_avatar(
+                &self.own_avatar,
+                &self.own_file,
+                &user_name(me),
+                photo,
+                None,
+            );
+        }
+    }
+
     /// The list the rows and the global search show: the archive while it's open, else the
     /// main list or the picked folder.
     fn shown_list(&self) -> TdChatList {

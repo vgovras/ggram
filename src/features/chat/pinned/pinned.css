@@ -1,8 +1,11 @@
-/* The pinned message bar under the chat header (Unigram's ChatPinnedMessage). */
+/* The pinned message bar: a floating card over the history (Unigram's ChatPinnedMessage),
+ * translucent, with the design's 12 px radius and shadow. */
 .pinned-bar {
   min-height: 48px;
   padding-left: 12px;
-  border-bottom: 1px solid var(--border-color);
+  border-radius: 12px;
+  background-color: alpha(var(--headerbar-bg-color), 0.85);
+  box-shadow: 0 4px 18px alpha(black, 0.12), 0 1px 3px alpha(black, 0.08);
 }
 
 .pinned-content {

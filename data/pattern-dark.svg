@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M22 26h20a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-12l-7 5v-5h-1a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5z"/>
+<path d="M150 22l3.5 7.5 8 1-6 5.5 1.7 8-7.2-4-7.2 4 1.7-8-6-5.5 8-1z"/>
+<path d="M200 104c-8-5-12-9-12-14a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 5-4 9-12 14z"/>
+<path d="M42 112V92l12-3v20"/><circle cx="38" cy="112" r="4"/><circle cx="50" cy="109" r="4"/>
+<rect x="100" y="106" width="22" height="16" rx="3"/><path d="M106 106l2-4h8l2 4"/><circle cx="111" cy="114" r="4"/>
+<path d="M172 160l24-10-6 22-7-8-6 5z"/>
+<circle cx="60" cy="170" r="10"/><path d="M55 167v1M65 167v1M54 174q6 5 12 0"/>
+<path d="M28 190l2 4 4.5.6-3.2 3 .8 4.4-4-2.2-4 2.2.8-4.4-3.2-3 4.4-.6z"/>
+<path d="M120 212c-6-4-9-7-9-11a4.5 4.5 0 0 1 9-1.5A4.5 4.5 0 0 1 129 201c0 4-3 7-9 11z"/>
+<path d="M194 208h14a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-9l-5 4v-4a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4z"/>
+<path d="M122 72V54l10-2v18"/><circle cx="118" cy="72" r="3.5"/><circle cx="128" cy="70" r="3.5"/>
+<circle cx="206" cy="52" r="8"/><path d="M203 50v.5M209 50v.5M202.5 55q3.5 3 7 0"/>
+</svg>
