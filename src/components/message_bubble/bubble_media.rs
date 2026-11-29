@@ -173,7 +173,8 @@ impl MediaContent {
         let has_stamp = media.kind.is_visual() && has_no_text;
         if media.kind.is_visual() {
             self.bind_picture(message_id, media);
-            self.stamp.set_label(date);
+            self.stamp
+                .set_markup(&crate::modules::message_body::receipt_markup(date));
         } else {
             self.card.set_visible(true);
             self.card_title.set_label(&media.title);

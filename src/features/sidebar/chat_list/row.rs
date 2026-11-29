@@ -151,7 +151,9 @@ impl RelmListItem for ChatRow {
             &["unread-badge", "reaction"]
         });
         widgets.mute.set_visible(self.is_muted);
-        widgets.date.set_label(&self.date);
+        widgets
+            .date
+            .set_markup(&crate::modules::message_body::receipt_markup(&self.date));
         let author = self.preview_author.as_deref().filter(|_| !self.is_typing);
         widgets
             .preview_author

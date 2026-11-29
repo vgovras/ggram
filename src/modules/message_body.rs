@@ -1,10 +1,19 @@
 use gettextrs::gettext;
+use relm4::gtk::glib;
 use tdlib_rs::enums::{MessageContent, MessageSender, MessageSendingState};
 use tdlib_rs::types::{Chat, FormattedText, Message};
 
 pub const RECEIPT_PENDING: &str = "🕓";
 pub const RECEIPT_SENT: &str = "✓";
 pub const RECEIPT_READ: &str = "✓✓";
+/// The two marks overlap like one glyph: Adwaita Sans has no ✓, and the fallback font's
+/// advance leaves a wide gap between them (-0.35 em in Pango units of 1/1024 pt at 12 px).
+const RECEIPT_READ_MARKUP: &str = "<span letter_spacing=\"-3200\">✓</span>✓";
+
+/// Pango markup for a label that may hold a receipt: the text escaped, ✓✓ drawn tight.
+pub fn receipt_markup(text: &str) -> String {
+    glib::markup_escape_text(text).replace(RECEIPT_READ, RECEIPT_READ_MARKUP)
+}
 pub const RECEIPT_FAILED: &str = "!";
 
 /// Delivery mark for an outgoing message, empty for incoming ones.

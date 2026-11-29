@@ -489,7 +489,9 @@ impl RelmListItem for MessageRow {
 
         widgets.text.set_markup(&self.markup);
         widgets.text.set_visible(!self.plain.is_empty());
-        widgets.date.set_label(&self.date_label());
+        widgets
+            .date
+            .set_markup(&message_body::receipt_markup(&self.date_label()));
         // A picture without a caption carries the time on a chip over its corner.
         let has_stamp = widgets.media.bind(
             self.id,
