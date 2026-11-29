@@ -95,10 +95,13 @@ impl SimpleComponent for Sidebar {
     type Output = SidebarOutput;
 
     view! {
-        gtk::Box {
-            set_orientation: gtk::Orientation::Vertical,
+        // The collapsed window's page bar floats over the list, as in the design.
+        gtk::Overlay {
+            #[watch]
+            set_css_classes: if model.is_collapsed { &["floating-bar"] } else { &[] },
 
-            gtk::Box {
+            #[wrap(Some)]
+            set_child = &gtk::Box {
                 set_vexpand: true,
 
                 #[name = "rail"]
@@ -194,8 +197,12 @@ impl SimpleComponent for Sidebar {
             },
 
             #[name = "bottom_bar"]
-            gtk::Box {
+            add_overlay = &gtk::Box {
                 add_css_class: "bottom-bar",
+                set_valign: gtk::Align::End,
+                set_margin_start: 12,
+                set_margin_end: 12,
+                set_margin_bottom: 12,
                 #[watch]
                 set_visible: model.is_collapsed,
             },

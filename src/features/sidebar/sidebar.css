@@ -63,8 +63,20 @@ headerbar.sidebar-header {
   min-height: 47px;
 }
 
-/* The collapsed window's page bar: the rail's items in a row along the bottom edge. */
+/* The collapsed window's page bar: a floating pill of the rail's items over the list. */
 box.bottom-bar {
-  padding: 4px 0;
-  box-shadow: inset 0 1px var(--border);
+  padding: 4px;
+  border-radius: 999px;
+  background-color: var(--headerbar-bg-color);
+  box-shadow: var(--shadow-float), inset 0 0 0 1px var(--border);
+}
+
+box.bottom-bar button.rail-item {
+  min-width: 0;
+  border-radius: 999px;
+}
+
+/* Room to scroll the last rows out from under the floating bar. */
+.floating-bar listview {
+  padding-bottom: 84px;
 }
