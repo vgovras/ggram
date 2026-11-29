@@ -1,6 +1,6 @@
-/* 44 px avatar + 2 × 8 px padding = 60 px rows, like the design's chat rows. */
+/* 48 px avatar + 2 × 6 px padding = 60 px rows, like the design's chat rows. */
 .chat-list > row {
-  padding: 8px;
+  padding: 6px 12px 6px 6px;
   border-radius: 8px;
 }
 

@@ -1,7 +1,7 @@
-/* The search field: a grey pill below the header. */
+/* The search field: a grey field below the header, 34 px with 8 px corners as in the design. */
 searchentry.chat-search {
   min-height: 34px;
-  border-radius: 999px;
+  border-radius: 8px;
   background-color: var(--hover);
   box-shadow: none;
 }

@@ -120,6 +120,7 @@ impl SimpleComponent for Sidebar {
 
                     add_named[Some("chats")] = &adw::ToolbarView {
                         add_top_bar = &adw::HeaderBar {
+                            add_css_class: "sidebar-header",
                             #[wrap(Some)]
                             set_title_widget = &adw::WindowTitle::new(&gettext("ggram"), "") {
                                 #[watch]
@@ -157,7 +158,7 @@ impl SimpleComponent for Sidebar {
                         add_top_bar = &gtk::Box {
                             set_margin_start: 12,
                             set_margin_end: 12,
-                            set_margin_bottom: 8,
+                            set_margin_bottom: 6,
                         },
 
                         // No transition: opacity animations on large widgets drop frames.

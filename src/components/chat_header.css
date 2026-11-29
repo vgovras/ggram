@@ -1,5 +1,11 @@
 .chat-status {
   font-size: 12px;
+  line-height: 16px;
+}
+
+/* The design's name line: 20 px, so the title and status take 36 px of the 47 px header. */
+.chat-title {
+  line-height: 20px;
 }
 
 /* Three dots, each a small box; GTK CSS has no transforms, so they pulse in opacity. */
@@ -39,4 +45,37 @@ toolbarview.chat-pane > .top-bar headerbar {
   margin-top: 0;
   background: none;
   box-shadow: none;
+}
+
+/* The design's header: 47 px, 12 px at the start, 6 px at the end, 34 px buttons with 6 px
+ * corners. The profile button has no padding of its own, so the avatar sits at 12 px. */
+toolbarview.chat-pane > .top-bar headerbar {
+  min-height: 47px;
+  padding: 0 6px 0 12px;
+}
+
+toolbarview.chat-pane > .top-bar headerbar button {
+  min-width: 34px;
+  min-height: 34px;
+  margin: 0;
+  border-radius: 6px;
+}
+
+toolbarview.chat-pane > .top-bar headerbar button.chat-info {
+  padding: 0;
+}
+
+/* The design's 47 px header: libadwaita pads the header's window handle and its boxes. */
+toolbarview.chat-pane > .top-bar headerbar,
+toolbarview.chat-pane > .top-bar headerbar > windowhandle,
+toolbarview.chat-pane > .top-bar headerbar > windowhandle > box {
+  min-height: 47px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+toolbarview.chat-pane > .top-bar headerbar button,
+toolbarview.chat-pane > .top-bar headerbar windowcontrols {
+  margin-top: 0;
+  margin-bottom: 0;
 }

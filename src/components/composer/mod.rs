@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, glib};
-use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, adw, gtk};
+use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, gtk};
 use tdlib_rs::enums::InputMessageContent;
 use tdlib_rs::functions;
 use tdlib_rs::types::{Error, FormattedText, InputMessageText, Message};
@@ -134,8 +134,9 @@ impl Component for Composer {
     type CommandOutput = ComposerCmd;
 
     view! {
-        adw::Clamp {
-            set_maximum_size: 800,
+        // The composer spans the chat pane, not the 800 px message column.
+        gtk::Box {
+            set_orientation: gtk::Orientation::Vertical,
             #[watch]
             set_visible: model.chat_id.is_some(),
 
@@ -206,7 +207,11 @@ impl Component for Composer {
                 // so they stay level with the last line while the text grows.
                 gtk::Box {
                     add_css_class: "composer",
-                    set_margin_all: 8,
+                    set_spacing: 8,
+                    set_margin_start: 16,
+                    set_margin_end: 16,
+                    set_margin_top: 8,
+                    set_margin_bottom: 16,
                     #[watch]
                     set_visible: model.can_join().is_none(),
                     add_controller = gtk::EventControllerKey {

@@ -3,33 +3,33 @@ mod list;
 mod requests;
 
 use gettextrs::gettext;
-use std::cell::Cell;
 use std::future::Future;
-use std::rc::Rc;
 
 use relm4::adw::prelude::*;
 use relm4::gtk::gio;
 use relm4::{Component, ComponentParts, ComponentSender, gtk};
-use tdlib_rs::types::{Error, Message};
+use tdlib_rs::types::{Error, File, Message};
 
 use crate::components::widgets::{
     MenuEntry, PlainAction, add_context_menu, confirm, fill_menu, plain_actions,
 };
+use crate::features::media;
 use crate::modules::message_body;
 use crate::modules::store::SharedStore;
-use geometry::{LINE_HEIGHT, LINE_WIDTH, draw_line, next_pinned_index, pinned_title};
+use geometry::{next_pinned_index, pinned_title};
+
+/// The design's 36 px thumbnail of the pinned message's picture.
+const THUMBNAIL_SIZE: i32 = 36;
 
 pub struct PinnedBar {
     store: SharedStore,
     chat_id: Option<i64>,
-    /// Message id and one-line text, newest first.
-    messages: Vec<(i64, String)>,
+    /// Message id, one-line text and the picture to show, newest first.
+    messages: Vec<(i64, String, Option<File>)>,
     index: usize,
     /// "Hide" on a bar the user can't unpin: gone until the chat is opened again.
     is_hidden: bool,
-    /// The segment line and what it draws: (current from the top, count).
-    line: gtk::DrawingArea,
-    line_state: Rc<Cell<(usize, usize)>>,
+    thumbnail: gtk::Picture,
     menu: gio::Menu,
 }
 
@@ -110,17 +110,8 @@ impl Component for PinnedBar {
     view! {
         gtk::Box {
             add_css_class: "pinned-bar",
-            set_spacing: 8,
             #[watch]
             set_visible: model.is_visible(),
-
-            #[local_ref]
-            line -> gtk::DrawingArea {
-                add_css_class: "accent",
-                set_content_width: LINE_WIDTH,
-                set_content_height: LINE_HEIGHT,
-                set_valign: gtk::Align::Center,
-            },
 
             gtk::Button {
                 add_css_class: "flat",
@@ -129,24 +120,39 @@ impl Component for PinnedBar {
                 connect_clicked => PinnedMsg::Jump,
 
                 gtk::Box {
-                    set_orientation: gtk::Orientation::Vertical,
+                    set_spacing: 10,
                     set_valign: gtk::Align::Center,
 
-                    gtk::Label {
-                        add_css_class: "pinned-title",
-                        add_css_class: "accent",
-                        set_xalign: 0.0,
-                        #[watch]
-                        set_label: &model.title(),
+                    #[local_ref]
+                    thumbnail -> gtk::Picture {
+                        add_css_class: "pinned-thumbnail",
+                        set_content_fit: gtk::ContentFit::Cover,
+                        set_width_request: THUMBNAIL_SIZE,
+                        set_height_request: THUMBNAIL_SIZE,
+                        set_valign: gtk::Align::Center,
                     },
 
-                    gtk::Label {
-                        add_css_class: "pinned-text",
-                        set_xalign: 0.0,
-                        set_ellipsize: gtk::pango::EllipsizeMode::End,
-                        set_single_line_mode: true,
-                        #[watch]
-                        set_label: model.messages.get(model.index).map_or("", |(_, text)| text.as_str()),
+                    gtk::Box {
+                        set_orientation: gtk::Orientation::Vertical,
+                        set_valign: gtk::Align::Center,
+                        set_hexpand: true,
+
+                        gtk::Label {
+                            add_css_class: "pinned-title",
+                            add_css_class: "accent",
+                            set_xalign: 0.0,
+                            #[watch]
+                            set_label: &model.title(),
+                        },
+
+                        gtk::Label {
+                            add_css_class: "pinned-text",
+                            set_xalign: 0.0,
+                            set_ellipsize: gtk::pango::EllipsizeMode::End,
+                            set_single_line_mode: true,
+                            #[watch]
+                            set_label: model.messages.get(model.index).map_or("", |(_, text, _)| text.as_str()),
+                        },
                     },
                 },
             },
@@ -154,11 +160,9 @@ impl Component for PinnedBar {
             #[name = "button"]
             gtk::Button {
                 add_css_class: "flat",
-                add_css_class: "circular",
+                add_css_class: "pinned-button",
                 set_valign: gtk::Align::Center,
-                set_margin_end: 12,
-                #[watch]
-                set_icon_name: model.button_icon(),
+                set_icon_name: "ggram-pin-symbolic",
                 #[watch]
                 set_tooltip_text: Some(&model.button_label()),
                 #[watch]
@@ -173,24 +177,16 @@ impl Component for PinnedBar {
         root: Self::Root,
         sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
-        let line = gtk::DrawingArea::new();
-        let line_state = Rc::new(Cell::new((0, 0)));
-        let draw_state = line_state.clone();
-        line.set_draw_func(move |area, cr, width, height| {
-            draw_line(area, cr, width, height, draw_state.get());
-        });
-
         let model = PinnedBar {
             store,
             chat_id: None,
             messages: Vec::new(),
             index: 0,
             is_hidden: false,
-            line,
-            line_state,
+            thumbnail: gtk::Picture::new(),
             menu: gio::Menu::new(),
         };
-        let line = &model.line;
+        let thumbnail = &model.thumbnail;
         let widgets = view_output!();
 
         let emit = {
@@ -219,12 +215,12 @@ impl Component for PinnedBar {
                 self.chat_id = None;
                 self.messages.clear();
                 self.is_hidden = false;
-                self.sync();
+                self.sync(&sender);
             }
-            PinnedMsg::ChatChanged => self.sync(),
+            PinnedMsg::ChatChanged => self.sync(&sender),
             PinnedMsg::PinChanged => self.load(&sender),
             PinnedMsg::Deleted(ids) => {
-                if self.messages.iter().any(|(id, _)| ids.contains(id)) {
+                if self.messages.iter().any(|(id, _, _)| ids.contains(id)) {
                     self.load(&sender);
                 }
             }
@@ -233,19 +229,19 @@ impl Component for PinnedBar {
                 self.pin(message_id, false, &sender);
             }
             PinnedMsg::Jump => {
-                let Some(&(message_id, _)) = self.messages.get(self.index) else {
+                let Some(&(message_id, _, _)) = self.messages.get(self.index) else {
                     return;
                 };
                 self.index = next_pinned_index(self.index, self.messages.len());
-                self.sync();
+                self.sync(&sender);
                 let _ = sender.output(PinnedOutput::JumpTo(message_id));
             }
             PinnedMsg::JumpAt(index) => {
-                let Some(&(message_id, _)) = self.messages.get(index) else {
+                let Some(&(message_id, _, _)) = self.messages.get(index) else {
                     return;
                 };
                 self.index = index;
-                self.sync();
+                self.sync(&sender);
                 let _ = sender.output(PinnedOutput::JumpTo(message_id));
             }
             PinnedMsg::Button => match self.messages.len() {
@@ -280,7 +276,7 @@ impl Component for PinnedBar {
         match cmd {
             PinnedCmd::Loaded { chat_id, messages } => {
                 if self.chat_id == Some(chat_id) {
-                    self.set_messages(&messages);
+                    self.set_messages(&messages, &sender);
                 }
             }
             PinnedCmd::Reload(chat_id) => {
@@ -315,20 +311,28 @@ impl PinnedBar {
             .is_some_and(|chat| store.can_pin(chat))
     }
 
-    fn button_icon(&self) -> &'static str {
-        if self.messages.len() > 1 {
-            "ggram-pin-symbolic"
-        } else {
-            "ggram-close-symbolic"
-        }
-    }
-
     fn button_label(&self) -> String {
         match self.messages.len() {
             0 | 1 if self.can_pin() => gettext("Unpin Message"),
             0 | 1 => gettext("Hide Pinned Message"),
             _ => gettext("Pinned Messages"),
         }
+    }
+
+    /// The picture is decoded on a worker thread; the bar syncs again once it is cached.
+    fn show_thumbnail(&self, sender: &ComponentSender<Self>) {
+        let file = self
+            .messages
+            .get(self.index)
+            .and_then(|(_, _, file)| file.as_ref());
+        let texture = file.and_then(|file| {
+            let sender = sender.clone();
+            media::texture(file, (THUMBNAIL_SIZE, THUMBNAIL_SIZE), move || {
+                sender.input(PinnedMsg::ChatChanged);
+            })
+        });
+        self.thumbnail.set_paintable(texture.as_ref());
+        self.thumbnail.set_visible(file.is_some());
     }
 
     fn load(&self, sender: &ComponentSender<Self>) {
@@ -345,14 +349,15 @@ impl PinnedBar {
     }
 
     /// The bar stays on the same message if it is still pinned.
-    fn set_messages(&mut self, messages: &[Message]) {
-        let current_id = self.messages.get(self.index).map(|(id, _)| *id);
+    fn set_messages(&mut self, messages: &[Message], sender: &ComponentSender<Self>) {
+        let current_id = self.messages.get(self.index).map(|(id, _, _)| *id);
         self.messages = messages
             .iter()
             .map(|m| {
                 (
                     m.id,
                     message_body::snippet(&message_body::message_text(&m.content)),
+                    media::media_of(&m.content).and_then(|media| media.image),
                 )
             })
             .collect();
@@ -360,25 +365,18 @@ impl PinnedBar {
             .and_then(|id| {
                 self.messages
                     .iter()
-                    .position(|(entry_id, _)| *entry_id == id)
+                    .position(|(entry_id, _, _)| *entry_id == id)
             })
             .unwrap_or_default();
-        self.sync();
+        self.sync(sender);
     }
 
-    /// Redraws the segment line and refills the context menu; nothing else calls it, so
-    /// scrolling never does.
-    fn sync(&self) {
-        let count = self.messages.len();
-        let state = if count == 0 {
-            (0, 0)
-        } else {
-            (count - 1 - self.index, count)
-        };
-        if self.line_state.replace(state) != state {
-            self.line.queue_draw();
-        }
+    /// Refreshes the thumbnail and the context menu; nothing else calls it, so scrolling
+    /// never does.
+    fn sync(&self, sender: &ComponentSender<Self>) {
+        self.show_thumbnail(sender);
 
+        let count = self.messages.len();
         if count == 0 {
             fill_menu(&self.menu, &[]);
             return;
@@ -401,7 +399,7 @@ impl PinnedBar {
     /// Unpins the only pinned message after a confirmation, or hides the bar when the
     /// user may not unpin.
     fn request_unpin(&mut self, root: &gtk::Box, sender: &ComponentSender<Self>) {
-        let Some(&(message_id, _)) = self.messages.get(self.index) else {
+        let Some(&(message_id, _, _)) = self.messages.get(self.index) else {
             return;
         };
         if !self.can_pin() {

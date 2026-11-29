@@ -1,16 +1,21 @@
 use relm4::gtk::{self, glib, prelude::*};
+use tdlib_rs::types::File;
 
 const LIST_HEIGHT: i32 = 400;
 
 /// A popover with every pinned message, newest first, built when it opens. Picking a row
 /// closes it and calls `on_pick` with the row's index.
-pub fn show(button: &gtk::Button, messages: &[(i64, String)], on_pick: impl Fn(usize) + 'static) {
+pub fn show(
+    button: &gtk::Button,
+    messages: &[(i64, String, Option<File>)],
+    on_pick: impl Fn(usize) + 'static,
+) {
     let count = messages.len();
     let list = gtk::ListBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .css_classes(["navigation-sidebar"])
         .build();
-    for (index, (_, text)) in messages.iter().enumerate() {
+    for (index, (_, text, _)) in messages.iter().enumerate() {
         let number = gtk::Label::builder()
             .label(format!("#{}", count - index))
             .css_classes(["accent", "numeric"])

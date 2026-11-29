@@ -1,8 +1,8 @@
-/* The pinned message bar: a floating glass card over the history (Unigram's
- * ChatPinnedMessage), with the design's 12 px radius and shadow. */
+/* The pinned message card: a floating glass card over the history (Unigram's
+ * ChatPinnedMessage), with the design's 12 px radius and shadow. A 36 px thumbnail, two
+ * lines of text and a 34 px pin button; 6 px padding makes it 48 px tall. */
 .pinned-bar {
-  min-height: 48px;
-  padding-left: 12px;
+  padding: 6px 6px 6px 10px;
   border-radius: 12px;
   background-color: var(--glass);
   box-shadow: var(--shadow-float);
@@ -10,15 +10,31 @@
 
 .pinned-content {
   min-height: 0;
-  padding: 0 6px;
+  padding: 0;
   border-radius: 0;
 }
 
+.pinned-thumbnail {
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.pinned-button {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 6px;
+  color: var(--fg-dim);
+}
+
 .pinned-title {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 18px;
 }
 
 .pinned-text {
   font-size: 14px;
+  font-weight: normal;
+  line-height: 20px;
+  color: var(--fg-dim);
 }

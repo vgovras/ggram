@@ -62,8 +62,7 @@ impl SimpleComponent for Folders {
                     add_css_class: "folder-tabs",
                     set_margin_start: 12,
                     set_margin_end: 12,
-                    set_margin_top: 4,
-                    set_margin_bottom: 8,
+                    set_margin_bottom: 6,
                 },
             },
 
@@ -92,7 +91,7 @@ impl SimpleComponent for Folders {
         root: Self::Root,
         _sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
-        let tabs_box = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        let tabs_box = gtk::Box::new(gtk::Orientation::Horizontal, 3);
         let model = Folders {
             store,
             tabs_box: tabs_box.clone(),
@@ -189,14 +188,16 @@ fn new_tab(
     let label = gtk::Label::new(Some(&name));
     let badge = gtk::Label::new(None);
     badge.add_css_class("unread-badge");
+    badge.set_valign(gtk::Align::Center);
     badge.set_visible(false);
 
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, 5);
     content.append(&label);
     content.append(&badge);
 
     let button = gtk::ToggleButton::new();
     button.set_child(Some(&content));
+    button.set_hexpand(true);
     button.add_css_class("folder-tab");
     if let Some(group) = group {
         button.set_group(Some(group));

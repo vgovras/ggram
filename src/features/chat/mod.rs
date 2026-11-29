@@ -147,7 +147,7 @@ impl Component for ChatPage {
                     set_valign: gtk::Align::Start,
                     set_margin_start: 16,
                     set_margin_end: 16,
-                    set_margin_top: 16,
+                    set_margin_top: 8,
                     #[watch]
                     set_visible: model.page() == "chat",
                     append: model.pinned.widget(),

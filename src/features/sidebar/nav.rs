@@ -115,14 +115,14 @@ impl PageButtons {
     }
 }
 
-/// A rail item: an icon in a 56 × 32 pill with the caption under it. The badge sits on the pill.
+/// A rail item: an icon in a 56 × 30 pill with the caption under it. The badge sits on the pill.
 fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
     let pill = gtk::Box::builder()
         .halign(gtk::Align::Center)
         .valign(gtk::Align::Center)
         .css_classes(["rail-pill"])
         .build();
-    pill.set_size_request(56, 32);
+    pill.set_size_request(56, 30);
     // Room in the overlay's corner for the badge to overlap the pill's corner.
     pill.set_margin_top(6);
     pill.set_margin_start(10);

@@ -76,6 +76,7 @@ impl Component for Header {
 
             pack_start = &gtk::Button {
                 add_css_class: "flat",
+                add_css_class: "chat-info",
                 set_tooltip_text: Some(&gettext("Chat Info")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Chat Info"))],
                 #[watch]
@@ -83,10 +84,10 @@ impl Component for Header {
                 connect_clicked => HeaderMsg::Profile,
 
                 gtk::Box {
-                    set_spacing: 8,
+                    set_spacing: 6,
 
                     adw::Avatar {
-                        set_size: 32,
+                        set_size: 34,
                         set_show_initials: true,
                         #[watch]
                         set_text: Some(&avatar_text(&model.title)),
@@ -97,9 +98,11 @@ impl Component for Header {
                     gtk::Box {
                         set_orientation: gtk::Orientation::Vertical,
                         set_valign: gtk::Align::Center,
+                        set_margin_start: 4,
 
                         gtk::Label {
                             add_css_class: "heading",
+                            add_css_class: "chat-title",
                             set_xalign: 0.0,
                             set_ellipsize: gtk::pango::EllipsizeMode::End,
                             #[watch]

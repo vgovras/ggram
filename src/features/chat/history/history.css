@@ -70,9 +70,9 @@ overlay.messages {
  * message starts below it, and the day chip moves below it too. Scrolling still passes under
  * the card, since the inset is padding of the scrolled list. */
 .pinned-shown listview.messages {
-  padding-top: 72px;
+  padding-top: 64px;
 }
 
 .pinned-shown .sticky-day {
-  margin-top: 80px;
+  margin-top: 72px;
 }

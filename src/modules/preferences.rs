@@ -104,6 +104,16 @@ impl Language {
             Language::Ukrainian => Some("uk"),
         }
     }
+
+    /// A real locale for the messages of the chosen language. gettext ignores `LANGUAGE`
+    /// under the C locale, which a host locale missing from the system (en_US.UTF-8 in the
+    /// container) falls back to; the catalog is then never read.
+    pub fn messages_locale(self) -> Option<&'static str> {
+        match self {
+            Language::System | Language::English => None,
+            Language::Ukrainian => Some("uk_UA.UTF-8"),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

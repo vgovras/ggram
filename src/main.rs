@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use gettextrs::{LocaleCategory, bind_textdomain_codeset, bindtextdomain, setlocale, textdomain};
 use relm4::gtk::{gdk, glib};
 
-use crate::modules::preferences;
+use crate::modules::preferences::{self, Language};
 
 /// Every feature's stylesheet, in cascade order: a new feature adds one line.
 const STYLES: &str = concat!(
@@ -46,8 +46,9 @@ const STYLES: &str = concat!(
 
 fn main() {
     use_freedesktop_notifications();
-    use_chosen_language();
-    init_translations();
+    let language = preferences::load().language;
+    use_chosen_language(language);
+    init_translations(language);
     let app = relm4::RelmApp::new("dev.ggram.Ggram");
     relm4::set_global_css(STYLES);
     relm4::gtk::gio::resources_register_include!("ggram.gresource")
@@ -68,8 +69,8 @@ fn use_freedesktop_notifications() {
 }
 
 /// gettext reads `LANGUAGE` before the locale, so the Settings choice wins over the system's.
-fn use_chosen_language() {
-    let Some(language) = preferences::load().language.gettext_language() else {
+fn use_chosen_language(language: Language) {
+    let Some(language) = language.gettext_language() else {
         return;
     };
 
@@ -79,14 +80,19 @@ fn use_chosen_language() {
 
 /// Catalogs are `ggram.mo` in the AppImage's `usr/share/locale`, or in `build/locale` for
 /// dev runs (`make po`). The locale comes from the environment, English when there is none.
-fn init_translations() {
+fn init_translations(language: Language) {
     let locale_dir = match std::env::var_os("APPDIR") {
         Some(appdir) => PathBuf::from(appdir).join("usr/share/locale"),
         None => PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/build/locale")),
     };
 
     // SAFETY: runs in `main` before GTK, TDLib or any other thread starts.
-    unsafe { setlocale(LocaleCategory::LcAll, "") };
+    unsafe {
+        setlocale(LocaleCategory::LcAll, "");
+        if let Some(locale) = language.messages_locale() {
+            setlocale(LocaleCategory::LcMessages, locale);
+        }
+    }
     bindtextdomain("ggram", locale_dir).expect("the locale directory is a valid path");
     bind_textdomain_codeset("ggram", "UTF-8").expect("the catalog codeset is valid");
     textdomain("ggram").expect("the text domain is valid");

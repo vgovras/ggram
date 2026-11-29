@@ -33,6 +33,10 @@ button.rail-item:hover {
 }
 
 .rail-badge {
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
   box-shadow: 0 0 0 2px var(--sidebar-bg);
 }
 
@@ -50,4 +54,9 @@ button.rail-avatar {
 box.rail {
   padding-top: 12px;
   box-shadow: inset -1px 0 var(--border);
+}
+
+/* The design's sidebar header: 47 px, as tall as the chat header. */
+headerbar.sidebar-header {
+  min-height: 47px;
 }

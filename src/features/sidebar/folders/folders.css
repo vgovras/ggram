@@ -13,7 +13,7 @@ button.folder-tab {
   background: none;
   box-shadow: none;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: normal;
 }
 
 button.folder-tab:hover {
@@ -26,11 +26,19 @@ button.folder-tab:checked {
   font-weight: bold;
 }
 
+/* A grey count on the other tabs; the checked tab's count takes the accent. */
 button.folder-tab .unread-badge {
   min-width: 18px;
   min-height: 18px;
   padding: 0 5px;
   font-size: 11px;
+  background-color: var(--badge-muted-bg);
+  color: var(--fg);
+}
+
+button.folder-tab:checked .unread-badge {
+  background-color: var(--accent-bg);
+  color: var(--accent-on);
 }
 
 /* Edge fades show where the tabs scroll: each is visible only while the strip can scroll

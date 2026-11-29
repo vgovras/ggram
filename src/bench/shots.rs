@@ -34,8 +34,10 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         .copied()
         .unwrap_or(first);
     let steps = vec![
-        Step::Size(1400, 900),
+        Step::Size(1280, 736),
         Step::Open(first),
+        Step::Shot("design-size"),
+        Step::Size(1400, 900),
         Step::Shot("chat"),
         Step::Top,
         Step::Shot("chat-top"),
