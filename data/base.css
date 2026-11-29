@@ -44,6 +44,14 @@ window {
   --shadow-popover: 0 1px 5px 1px #00000017, 0 2px 14px 3px #0000000d;
   --shadow-window: 0 1px 3px 1px #0000001a, 0 2px 14px 5px #00000012;
   --shadow-float: 0 4px 18px #0000001f, 0 1px 3px #00000014;
+  /* Settings previews: the light and dark window colours whatever the current theme. */
+  --preview-light: #fafafb;
+  --preview-light-line: #ffffff;
+  --preview-dark: #222226;
+  --preview-dark-line: #3a3a3f;
+  --swatch-system: #6f8396;
+  --wallpaper-sunset: linear-gradient(180deg, #f6b07a, #e98b6d 45%, #3b6f9a 55%, #1e4f78);
+  --wallpaper-mountains: linear-gradient(180deg, #9fc6e6, #c9dde9 40%, #5b8a6e 60%, #2f5f4b);
 }
 
 window.dark {

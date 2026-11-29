@@ -1,0 +1,128 @@
+/* The design's settings page: a 96 px avatar ringed in the accent, cards of 12 px radius. */
+.profile-avatar-ring {
+  padding: 3px;
+  border: 2px solid var(--accent-bg);
+  border-radius: 999px;
+}
+
+.profile-name {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.appearance-row {
+  padding: 14px;
+}
+
+.appearance-row > label:first-child {
+  margin-bottom: 12px;
+}
+
+.appearance-row .row-subtitle {
+  margin-top: -10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+button.theme-tile {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.theme-preview {
+  padding: 12px 10px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.theme-preview.theme-light {
+  background-color: var(--preview-light);
+}
+
+.theme-preview.theme-dark {
+  background-color: var(--preview-dark);
+}
+
+.theme-preview.theme-system {
+  background-image: linear-gradient(90deg, var(--preview-light) 50%, var(--preview-dark) 50%);
+}
+
+.preview-line {
+  border-radius: 5px;
+  background-color: var(--preview-light-line);
+}
+
+.theme-dark .preview-line {
+  background-color: var(--preview-dark-line);
+}
+
+.preview-bubble {
+  border-radius: 5px;
+  background-image: linear-gradient(135deg, var(--accent-bg), var(--accent-2));
+}
+
+button.theme-tile.selected .theme-preview {
+  box-shadow: 0 0 0 2px var(--accent-bg);
+}
+
+.tile-label {
+  font-size: 13px;
+}
+
+
+button.accent-swatch {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+button.accent-swatch.swatch-system {
+  background-color: var(--swatch-system);
+}
+
+button.accent-swatch.selected {
+  box-shadow: 0 0 0 2px var(--card-bg-color), 0 0 0 4px var(--accent-bg);
+}
+
+button.wallpaper-tile {
+  padding: 0;
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+button.wallpaper-tile.pattern {
+  background-image: linear-gradient(160deg, var(--wp1), var(--wp2));
+}
+
+button.wallpaper-tile.sunset {
+  background-image: var(--wallpaper-sunset);
+}
+
+button.wallpaper-tile.mountains {
+  background-image: var(--wallpaper-mountains);
+}
+
+button.wallpaper-tile.none {
+  background-color: var(--sidebar-bg);
+}
+
+button.wallpaper-tile.selected {
+  box-shadow: 0 0 0 2px var(--accent-bg);
+}
+
+.section-icon {
+  border-radius: 8px;
+  background-color: var(--accent-tint);
+  color: var(--accent);
+}
+
+/* Buttons make their labels bold; only the picked theme is. */
+button.theme-tile .tile-label {
+  font-weight: normal;
+}
+
+button.theme-tile.selected .tile-label {
+  font-weight: bold;
+}

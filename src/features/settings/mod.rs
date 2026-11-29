@@ -50,15 +50,31 @@ impl SimpleComponent for Settings {
     type Output = SettingsOutput;
 
     view! {
-        adw::ToolbarView {
-            add_top_bar = &adw::HeaderBar {
-                #[wrap(Some)]
-                set_title_widget = &adw::WindowTitle::new(&gettext("Settings"), "") {},
-            },
+        // The design's single page; each section below the appearance card opens as its own page.
+        #[name = "navigation"]
+        adw::NavigationView {
+            add = &adw::NavigationPage {
+                set_title: &gettext("Settings"),
 
-            #[wrap(Some)]
-            #[name = "page"]
-            set_content = &adw::PreferencesPage {},
+                #[wrap(Some)]
+                set_child = &adw::ToolbarView {
+                    add_top_bar = &adw::HeaderBar {
+                        pack_end = &gtk::Button {
+                            set_icon_name: "ggram-edit-symbolic",
+                            add_css_class: "flat",
+                            set_tooltip_text: Some(&gettext("Edit Profile")),
+                            update_property: &[gtk::accessible::Property::Label(&gettext("Edit Profile"))],
+                            connect_clicked => SettingsMsg::Toast(gettext("Not implemented yet")),
+                        },
+                    },
+
+                    #[wrap(Some)]
+                    #[name = "page"]
+                    set_content = &adw::PreferencesPage {
+                        add_css_class: "settings-page",
+                    },
+                },
+            },
         }
     }
 
@@ -73,17 +89,55 @@ impl SimpleComponent for Settings {
             notifications: Notifications::new(toast.clone()),
             privacy: Privacy::new(toast.clone()),
             devices: Devices::new(toast.clone()),
-            folders: Folders::new(store, toast),
+            folders: Folders::new(store, toast.clone()),
         };
         let widgets = view_output!();
 
         widgets.page.add(model.profile.widget());
-        widgets.page.add(&appearance::group());
-        widgets.page.add(model.notifications.widget());
-        widgets.page.add(model.privacy.widget());
-        widgets.page.add(model.devices.widget());
-        widgets.page.add(model.folders.widget());
-        widgets.page.add(&language_group(sender.input_sender()));
+        widgets.page.add(&appearance::group(&toast));
+
+        let navigation = widgets.navigation.clone();
+        let sections = adw::PreferencesGroup::new();
+        let language_name = language_label(preferences::load().language);
+        for (icon, title, subtitle, group) in [
+            (
+                "ggram-bell-symbolic",
+                gettext("Notifications and Sounds"),
+                None,
+                model.notifications.widget().clone(),
+            ),
+            (
+                "ggram-lock-symbolic",
+                gettext("Privacy"),
+                None,
+                model.privacy.widget().clone(),
+            ),
+            (
+                "ggram-device-symbolic",
+                gettext("Devices"),
+                None,
+                model.devices.widget().clone(),
+            ),
+            (
+                "ggram-folder-symbolic",
+                gettext("Chat Folders"),
+                None,
+                model.folders.widget().clone(),
+            ),
+            (
+                "ggram-globe-symbolic",
+                gettext("Language"),
+                Some(language_name),
+                language_group(&toast),
+            ),
+        ] {
+            let page = section_page(&title, &group);
+            let row = section_row(icon, &title, subtitle.as_deref());
+            let navigation = navigation.clone();
+            row.connect_activated(move |_| navigation.push(&page));
+            sections.add(&row);
+        }
+        widgets.page.add(&sections);
         widgets.page.add(&account_group());
 
         ComponentParts { model, widgets }
@@ -137,6 +191,51 @@ impl RowGroup {
     }
 }
 
+/// A section's own page: the back button returns to the main settings page.
+fn section_page(title: &str, group: &adw::PreferencesGroup) -> adw::NavigationPage {
+    group.set_title("");
+    let content = adw::PreferencesPage::new();
+    content.add(group);
+    let view = adw::ToolbarView::new();
+    view.add_top_bar(&adw::HeaderBar::new());
+    view.set_content(Some(&content));
+    adw::NavigationPage::new(&view, title)
+}
+
+/// A design row of the sections card: an accent glyph in a tinted square and a chevron.
+fn section_row(icon: &str, title: &str, subtitle: Option<&str>) -> adw::ActionRow {
+    let glyph = gtk::Image::builder()
+        .icon_name(icon)
+        .pixel_size(16)
+        .hexpand(true)
+        .build();
+    let square = gtk::Box::builder()
+        .css_classes(["section-icon"])
+        .valign(gtk::Align::Center)
+        .hexpand(false)
+        .build();
+    square.set_size_request(32, 32);
+    square.append(&glyph);
+    let row = adw::ActionRow::builder()
+        .title(title)
+        .activatable(true)
+        .build();
+    if let Some(subtitle) = subtitle {
+        row.set_subtitle(subtitle);
+    }
+    row.add_prefix(&square);
+    row.add_suffix(&gtk::Image::from_icon_name("ggram-forward-arrow-symbolic"));
+    row
+}
+
+fn language_label(language: Language) -> String {
+    match language {
+        Language::System => gettext("System"),
+        Language::English => "English".to_owned(),
+        Language::Ukrainian => "Українська".to_owned(),
+    }
+}
+
 /// The interface language. The catalog is loaded at startup, so a change takes effect on the
 /// next launch.
 fn language_group(toast: &Sender<SettingsMsg>) -> adw::PreferencesGroup {
@@ -145,11 +244,7 @@ fn language_group(toast: &Sender<SettingsMsg>) -> adw::PreferencesGroup {
         .build();
 
     let current = preferences::load().language;
-    let labels = [
-        gettext("System"),
-        "English".to_owned(),
-        "Українська".to_owned(),
-    ];
+    let labels = Language::ALL.map(language_label);
     let items: Vec<&str> = labels.iter().map(String::as_str).collect();
     let row = adw::ComboRow::builder()
         .title(gettext("Language"))

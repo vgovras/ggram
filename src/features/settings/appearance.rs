@@ -3,6 +3,9 @@ use relm4::adw;
 use relm4::adw::prelude::*;
 use relm4::gtk::{self, gdk};
 
+use relm4::Sender;
+
+use super::SettingsMsg;
 use crate::features::chat::wallpaper;
 use crate::modules::preferences::{self, Accent, Preferences, Theme};
 
@@ -35,46 +38,207 @@ thread_local! {
     };
 }
 
-pub fn group() -> adw::PreferencesGroup {
+/// The design's appearance card: theme tiles, accent swatches and wallpaper tiles.
+pub fn group(toast: &Sender<SettingsMsg>) -> adw::PreferencesGroup {
     let preferences = preferences::load();
-    let theme = combo_row(
-        &gettext("Theme"),
-        &theme_labels(),
-        Theme::ALL.iter().position(|t| *t == preferences.theme),
-    );
-    theme.connect_selected_notify(|row| {
-        if let Some(&theme) = Theme::ALL.get(row.selected() as usize) {
-            change(|preferences| preferences.theme = theme);
-        }
-    });
-
-    let accent = combo_row(
-        &gettext("Accent Color"),
-        &accent_labels(),
-        Accent::ALL.iter().position(|a| *a == preferences.accent),
-    );
-    accent.connect_selected_notify(|row| {
-        if let Some(&accent) = Accent::ALL.get(row.selected() as usize) {
-            change(|preferences| preferences.accent = accent);
-        }
-    });
-
-    let wallpaper = adw::SwitchRow::builder()
-        .title(gettext("Chat Wallpaper"))
-        .active(preferences.wallpaper)
-        .build();
-    wallpaper.connect_active_notify(|row| {
-        let is_on = row.is_active();
-        change(|preferences| preferences.wallpaper = is_on);
-    });
-
     let group = adw::PreferencesGroup::builder()
         .title(gettext("Appearance"))
         .build();
-    group.add(&theme);
-    group.add(&accent);
-    group.add(&wallpaper);
+    group.add(&theme_row(preferences.theme));
+    group.add(&accent_row(preferences.accent, toast));
+    group.add(&wallpaper_row(preferences.wallpaper, toast));
     group
+}
+
+fn card_row(
+    title: &str,
+    subtitle: Option<&gtk::Label>,
+    content: &impl IsA<gtk::Widget>,
+) -> gtk::ListBoxRow {
+    let heading = gtk::Label::builder().label(title).xalign(0.0).build();
+    let column = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .css_classes(["appearance-row"])
+        .build();
+    column.append(&heading);
+    if let Some(subtitle) = subtitle {
+        column.append(subtitle);
+    }
+    column.append(content);
+    gtk::ListBoxRow::builder()
+        .child(&column)
+        .activatable(false)
+        .selectable(false)
+        .build()
+}
+
+/// Buttons of one choice: clicking one marks it `selected` and clears the others.
+fn choice_buttons(
+    buttons: &[gtk::Button],
+    selected: Option<usize>,
+    on_pick: impl Fn(usize) + Clone + 'static,
+) {
+    for (index, button) in buttons.iter().enumerate() {
+        if Some(index) == selected {
+            button.add_css_class("selected");
+        }
+        let (all, on_pick) = (buttons.to_vec(), on_pick.clone());
+        button.connect_clicked(move |_| {
+            for (other_index, other) in all.iter().enumerate() {
+                if other_index == index {
+                    other.add_css_class("selected");
+                } else {
+                    other.remove_css_class("selected");
+                }
+            }
+            on_pick(index);
+        });
+    }
+}
+
+fn theme_row(current: Theme) -> gtk::ListBoxRow {
+    let tiles = gtk::Box::builder().spacing(12).homogeneous(true).build();
+    let buttons: Vec<gtk::Button> = Theme::ALL
+        .iter()
+        .zip(theme_labels())
+        .map(|(theme, label)| {
+            let preview = gtk::Box::builder()
+                .orientation(gtk::Orientation::Vertical)
+                .spacing(5)
+                .valign(gtk::Align::Fill)
+                .css_classes(["theme-preview"])
+                .build();
+            preview.add_css_class(&format!("theme-{}", theme.key()));
+            preview.set_size_request(-1, 64);
+            let line = gtk::Box::builder()
+                .css_classes(["preview-line"])
+                .halign(gtk::Align::Start)
+                .valign(gtk::Align::End)
+                .vexpand(true)
+                .build();
+            line.set_size_request(48, 10);
+            let bubble = gtk::Box::builder()
+                .css_classes(["preview-bubble"])
+                .halign(gtk::Align::End)
+                .valign(gtk::Align::Start)
+                .vexpand(true)
+                .build();
+            bubble.set_size_request(40, 10);
+            preview.append(&line);
+            preview.append(&bubble);
+            let column = gtk::Box::builder()
+                .orientation(gtk::Orientation::Vertical)
+                .spacing(6)
+                .build();
+            column.append(&preview);
+            column.append(
+                &gtk::Label::builder()
+                    .label(&label)
+                    .css_classes(["tile-label"])
+                    .build(),
+            );
+            let button = gtk::Button::builder()
+                .child(&column)
+                .css_classes(["flat", "theme-tile"])
+                .tooltip_text(&label)
+                .build();
+            tiles.append(&button);
+            button
+        })
+        .collect();
+    choice_buttons(
+        &buttons,
+        Theme::ALL.iter().position(|t| *t == current),
+        |index| {
+            if let Some(&theme) = Theme::ALL.get(index) {
+                change(|preferences| preferences.theme = theme);
+            }
+        },
+    );
+    card_row(&gettext("Theme"), None, &tiles)
+}
+
+fn accent_row(current: Accent, toast: &Sender<SettingsMsg>) -> gtk::ListBoxRow {
+    let name = |accent: Accent| {
+        let index = Accent::ALL
+            .iter()
+            .position(|a| *a == accent)
+            .unwrap_or_default();
+        accent_labels()[index].clone()
+    };
+    let subtitle = gtk::Label::builder()
+        .label(name(current))
+        .xalign(0.0)
+        .css_classes(["dim-label", "row-subtitle"])
+        .build();
+    let swatches = gtk::Box::builder().spacing(8).homogeneous(true).build();
+    let buttons: Vec<gtk::Button> = Accent::ALL
+        .iter()
+        .zip(accent_labels())
+        .map(|(accent, label)| swatch(&format!("swatch-{}", accent.key()), &label))
+        .collect();
+    // The design's sixth swatch, the GNOME system accent, isn't followed yet.
+    let system = swatch("swatch-system", &gettext("System"));
+    let toast = toast.clone();
+    system.connect_clicked(move |_| toast.emit(SettingsMsg::Toast(gettext("Not implemented yet"))));
+    for button in &buttons {
+        swatches.append(button);
+    }
+    swatches.append(&system);
+    let label = subtitle.clone();
+    choice_buttons(
+        &buttons,
+        Accent::ALL.iter().position(|a| *a == current),
+        move |index| {
+            if let Some(&accent) = Accent::ALL.get(index) {
+                label.set_label(&name(accent));
+                change(|preferences| preferences.accent = accent);
+            }
+        },
+    );
+    card_row(&gettext("Accent Color"), Some(&subtitle), &swatches)
+}
+
+fn swatch(class: &str, label: &str) -> gtk::Button {
+    let button = gtk::Button::builder()
+        .css_classes(["accent-swatch", class])
+        .tooltip_text(label)
+        .valign(gtk::Align::Center)
+        .halign(gtk::Align::Center)
+        .build();
+    button.update_property(&[gtk::accessible::Property::Label(label)]);
+    button
+}
+
+/// Our wallpaper is on or off: the first tile is the pattern, the last none. The two picture
+/// tiles of the design are placeholders.
+fn wallpaper_row(is_on: bool, toast: &Sender<SettingsMsg>) -> gtk::ListBoxRow {
+    let tiles = gtk::Box::builder().spacing(10).homogeneous(true).build();
+    let tile = |class: &str, label: String| {
+        let button = gtk::Button::builder()
+            .css_classes(["wallpaper-tile", class])
+            .tooltip_text(&label)
+            .build();
+        button.set_size_request(-1, 72);
+        button.update_property(&[gtk::accessible::Property::Label(&label)]);
+        tiles.append(&button);
+        button
+    };
+    let pattern = tile("pattern", gettext("Pattern"));
+    for (class, label) in [
+        ("sunset", gettext("Sunset")),
+        ("mountains", gettext("Mountains")),
+    ] {
+        let toast = toast.clone();
+        tile(class, label).connect_clicked(move |_| {
+            toast.emit(SettingsMsg::Toast(gettext("Not implemented yet")));
+        });
+    }
+    let none = tile("none", gettext("No Wallpaper"));
+    choice_buttons(&[pattern, none], Some(if is_on { 0 } else { 1 }), |index| {
+        change(|preferences| preferences.wallpaper = index == 0);
+    });
+    card_row(&gettext("Chat Wallpaper"), None, &tiles)
 }
 
 /// Applies the color scheme, accent override and wallpaper: at startup and after every change.
@@ -85,8 +249,9 @@ pub fn apply(preferences: &Preferences) {
         Theme::Dark => adw::ColorScheme::ForceDark,
     });
     let css = format!(
-        "{}\n{}",
+        "{}\n{}\n{}",
         accent_css(preferences.accent),
+        swatch_css(),
         wallpaper::css(preferences.wallpaper)
     );
     ACCENT_PROVIDER.with(|provider| provider.load_from_string(&css));
@@ -94,15 +259,6 @@ pub fn apply(preferences: &Preferences) {
 
 fn change(change: impl FnOnce(&mut Preferences)) {
     apply(&preferences::update(change));
-}
-
-fn combo_row(title: &str, labels: &[String], selected: Option<usize>) -> adw::ComboRow {
-    let items: Vec<&str> = labels.iter().map(String::as_str).collect();
-    adw::ComboRow::builder()
-        .title(title)
-        .model(&gtk::StringList::new(&items))
-        .selected(selected.unwrap_or_default() as u32)
-        .build()
 }
 
 /// One accent theme of the design (`renderVals` in mockups/Main.dc.html): the accent and its
@@ -177,4 +333,19 @@ fn accent_css(accent: Accent) -> String {
         d0 = p.wallpaper_dark[0],
         d1 = p.wallpaper_dark[1],
     )
+}
+
+/// Each swatch takes its theme's accent, so the colours stay in the one palette table.
+fn swatch_css() -> String {
+    Accent::ALL
+        .iter()
+        .map(|accent| {
+            format!(
+                "button.accent-swatch.swatch-{} {{ background-color: {}; }}",
+                accent.key(),
+                palette(*accent).accent
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }

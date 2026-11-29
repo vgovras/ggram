@@ -24,6 +24,7 @@ pub struct Profile {
     name: gtk::Label,
     username: gtk::Label,
     phone: gtk::Label,
+    separator: gtk::Label,
     store: SharedStore,
     toast: Sender<SettingsMsg>,
 }
@@ -35,21 +36,38 @@ impl Profile {
             .show_initials(true)
             .halign(gtk::Align::Center)
             .build();
-        let name = gtk::Label::builder().css_classes(["title-2"]).build();
+        let name = gtk::Label::builder().css_classes(["profile-name"]).build();
         let username = gtk::Label::builder().css_classes(["dim-label"]).build();
         let phone = gtk::Label::builder().css_classes(["dim-label"]).build();
+        let separator = gtk::Label::builder()
+            .label("·")
+            .css_classes(["dim-label"])
+            .visible(false)
+            .build();
+        // "phone · @username" on one line, as in the design.
+        let contact = gtk::Box::builder()
+            .spacing(6)
+            .halign(gtk::Align::Center)
+            .build();
+        contact.append(&phone);
+        contact.append(&separator);
+        contact.append(&username);
 
         let header = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
-            .spacing(4)
+            .spacing(8)
             .halign(gtk::Align::Center)
             .margin_top(12)
-            .margin_bottom(12)
             .build();
-        header.append(&avatar);
+        // adw::Avatar clips its own shadow, so the accent ring is a box around it.
+        let ring = gtk::Box::builder()
+            .css_classes(["profile-avatar-ring"])
+            .halign(gtk::Align::Center)
+            .build();
+        ring.append(&avatar);
+        header.append(&ring);
         header.append(&name);
-        header.append(&username);
-        header.append(&phone);
+        header.append(&contact);
 
         let group = adw::PreferencesGroup::new();
         group.add(&header);
@@ -61,6 +79,7 @@ impl Profile {
             name,
             username,
             phone,
+            separator,
             store,
             toast,
         }
@@ -107,6 +126,7 @@ impl Profile {
         }
 
         let has_phone = !user.phone_number.is_empty();
+        self.separator.set_visible(has_phone && username.is_some());
         self.phone.set_visible(has_phone);
         if has_phone {
             let (label, number) = (self.phone.clone(), user.phone_number.clone());

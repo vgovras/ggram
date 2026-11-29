@@ -17,7 +17,7 @@ pub enum Theme {
 impl Theme {
     pub const ALL: [Theme; 3] = [Theme::System, Theme::Light, Theme::Dark];
 
-    fn key(self) -> &'static str {
+    pub fn key(self) -> &'static str {
         match self {
             Theme::System => "system",
             Theme::Light => "light",
@@ -52,7 +52,7 @@ impl Accent {
         Accent::Orange,
     ];
 
-    fn key(self) -> &'static str {
+    pub fn key(self) -> &'static str {
         match self {
             Accent::Blue => "blue",
             Accent::Teal => "teal",

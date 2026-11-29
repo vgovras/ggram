@@ -9,6 +9,8 @@
     <file alias="ggram-clock-symbolic.svg">icons/ggram-clock-symbolic.svg</file>
     <file alias="ggram-close-symbolic.svg">icons/ggram-close-symbolic.svg</file>
     <file alias="ggram-compose-symbolic.svg">icons/ggram-compose-symbolic.svg</file>
+    <file alias="ggram-bell-symbolic.svg">icons/ggram-bell-symbolic.svg</file>
+    <file alias="ggram-device-symbolic.svg">icons/ggram-device-symbolic.svg</file>
     <file alias="ggram-calls-filled-symbolic.svg">icons/ggram-calls-filled-symbolic.svg</file>
     <file alias="ggram-calls-symbolic.svg">icons/ggram-calls-symbolic.svg</file>
     <file alias="ggram-contacts-filled-symbolic.svg">icons/ggram-contacts-filled-symbolic.svg</file>

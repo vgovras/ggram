@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 17:10+0000\n"
+"POT-Creation-Date: 2026-11-29 17:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,7 @@ msgstr ""
 msgid "About ggram"
 msgstr ""
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:179
+#: src/app/mod.rs:61 src/features/settings/mod.rs:249
 #: src/features/sidebar/mod.rs:486
 msgid "Log Out"
 msgstr ""
@@ -531,7 +531,8 @@ msgstr ""
 msgid "Contacts you add in Telegram appear here"
 msgstr ""
 
-#: src/features/contacts/mod.rs:284
+#: src/features/contacts/mod.rs:285 src/features/settings/appearance.rs:163
+#: src/features/settings/appearance.rs:207 src/features/settings/mod.rs:67
 msgid "Not implemented yet"
 msgstr ""
 
@@ -608,55 +609,72 @@ msgstr ""
 msgid "Voice"
 msgstr ""
 
-#: src/features/settings/appearance.rs:10
+#: src/features/settings/appearance.rs:13
 msgid "Dark"
 msgstr ""
 
-#: src/features/settings/appearance.rs:10
+#: src/features/settings/appearance.rs:13
 msgid "Light"
 msgstr ""
 
-#: src/features/settings/appearance.rs:10 src/features/settings/mod.rs:149
+#: src/features/settings/appearance.rs:13
+#: src/features/settings/appearance.rs:161 src/features/settings/mod.rs:208
 msgid "System"
 msgstr ""
 
-#: src/features/settings/appearance.rs:15
+#: src/features/settings/appearance.rs:18
 msgid "Blue"
 msgstr ""
 
-#: src/features/settings/appearance.rs:16
+#: src/features/settings/appearance.rs:19
 msgid "Teal"
 msgstr ""
 
-#: src/features/settings/appearance.rs:17
+#: src/features/settings/appearance.rs:20
 msgid "Purple"
 msgstr ""
 
-#: src/features/settings/appearance.rs:18
+#: src/features/settings/appearance.rs:21
 msgid "Pink"
 msgstr ""
 
-#: src/features/settings/appearance.rs:19
+#: src/features/settings/appearance.rs:22
 msgid "Orange"
 msgstr ""
 
-#: src/features/settings/appearance.rs:41
-msgid "Theme"
-msgstr ""
-
-#: src/features/settings/appearance.rs:52
-msgid "Accent Color"
-msgstr ""
-
-#: src/features/settings/appearance.rs:63
-msgid "Chat Wallpaper"
-msgstr ""
-
-#: src/features/settings/appearance.rs:72
+#: src/features/settings/appearance.rs:45
 msgid "Appearance"
 msgstr ""
 
-#: src/features/settings/devices.rs:22
+#: src/features/settings/appearance.rs:141
+msgid "Theme"
+msgstr ""
+
+#: src/features/settings/appearance.rs:175
+msgid "Accent Color"
+msgstr ""
+
+#: src/features/settings/appearance.rs:203
+msgid "Pattern"
+msgstr ""
+
+#: src/features/settings/appearance.rs:204
+msgid "Mountains"
+msgstr ""
+
+#: src/features/settings/appearance.rs:204
+msgid "Sunset"
+msgstr ""
+
+#: src/features/settings/appearance.rs:210
+msgid "No Wallpaper"
+msgstr ""
+
+#: src/features/settings/appearance.rs:214
+msgid "Chat Wallpaper"
+msgstr ""
+
+#: src/features/settings/devices.rs:22 src/features/settings/mod.rs:105
 msgid "Devices"
 msgstr ""
 
@@ -697,7 +715,7 @@ msgstr ""
 msgid "All other devices will be signed out of this account"
 msgstr ""
 
-#: src/features/settings/folders.rs:25
+#: src/features/settings/folders.rs:25 src/features/settings/mod.rs:106
 msgid "Chat Folders"
 msgstr ""
 
@@ -721,19 +739,31 @@ msgstr ""
 msgid "_Rename"
 msgstr ""
 
-#: src/features/settings/mod.rs:56 src/features/sidebar/mod.rs:282
+#: src/features/settings/mod.rs:57 src/features/sidebar/mod.rs:282
 msgid "Settings"
 msgstr ""
 
-#: src/features/settings/mod.rs:144
-msgid "Follows the system language"
+#: src/features/settings/mod.rs:65 src/features/settings/mod.rs:66
+msgid "Edit Profile"
 msgstr ""
 
-#: src/features/settings/mod.rs:155
+#: src/features/settings/mod.rs:103 src/features/settings/notifications.rs:31
+msgid "Notifications and Sounds"
+msgstr ""
+
+#: src/features/settings/mod.rs:104 src/features/settings/privacy.rs:68
+msgid "Privacy"
+msgstr ""
+
+#: src/features/settings/mod.rs:107 src/features/settings/mod.rs:225
 msgid "Language"
 msgstr ""
 
-#: src/features/settings/mod.rs:170
+#: src/features/settings/mod.rs:218
+msgid "Follows the system language"
+msgstr ""
+
+#: src/features/settings/mod.rs:240
 msgid "Restart to apply"
 msgstr ""
 
@@ -747,10 +777,6 @@ msgstr ""
 
 #: src/features/settings/notifications.rs:19
 msgid "Channels"
-msgstr ""
-
-#: src/features/settings/notifications.rs:31
-msgid "Notifications and Sounds"
 msgstr ""
 
 #: src/features/settings/notifications.rs:33
@@ -783,10 +809,6 @@ msgstr ""
 
 #: src/features/settings/privacy.rs:37
 msgid "Custom"
-msgstr ""
-
-#: src/features/settings/privacy.rs:68
-msgid "Privacy"
 msgstr ""
 
 #: src/features/sidebar/chat_list/mod.rs:349
