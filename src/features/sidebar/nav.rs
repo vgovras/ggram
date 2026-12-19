@@ -18,7 +18,7 @@ impl Page {
             Page::Chats => "chats",
             Page::Contacts => "contacts",
             Page::Calls => "calls",
-            Page::Settings => "settings",
+            Page::Settings => "chats",
         }
     }
 

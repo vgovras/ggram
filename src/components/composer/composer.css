@@ -44,3 +44,31 @@ button.send-button {
   background-image: linear-gradient(135deg, var(--accent-bg), var(--accent-2));
   color: var(--accent-on);
 }
+
+/* The reply / edit bar is a card above the field; its text has an accent rule on the left. */
+.composer-target {
+  padding: 6px 12px;
+  border-radius: 12px;
+  background-color: var(--bubble-in);
+  box-shadow: var(--shadow-float);
+}
+
+.composer-target-text {
+  padding-left: 8px;
+  border-left: 3px solid var(--accent-bg);
+}
+
+.recording-dot {
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 999px;
+  background-color: var(--destructive-bg-color);
+}
+
+.recording-levels {
+  color: var(--accent-bg);
+}
+
+button.send-button.recording {
+  box-shadow: 0 0 0 6px var(--accent-tint);
+}

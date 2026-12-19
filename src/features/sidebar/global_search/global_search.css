@@ -1,0 +1,21 @@
+.search-filters {
+  padding: 4px 12px 8px;
+}
+
+.search-filters > button.toggle {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background-color: var(--hover);
+  color: var(--fg);
+}
+
+.search-filters > button.toggle:checked {
+  background-color: var(--accent-bg);
+  color: var(--accent-on);
+}
+
+.search-heading {
+  margin: 0 18px 4px;
+  color: var(--fg-dim);
+}

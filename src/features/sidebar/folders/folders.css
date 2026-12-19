@@ -1,9 +1,13 @@
 /* Folder tabs: one segmented control. A grey track holds the tabs; the checked one is a
  * raised white segment, as in the design's tablist. */
+overlay.folder-track {
+  --track-color: color-mix(in srgb, var(--fg) 6%, var(--sidebar-bg));
+  border-radius: 10px;
+  background-color: var(--track-color);
+}
+
 box.folder-tabs {
   padding: 3px;
-  border-radius: 10px;
-  background-color: var(--hover);
 }
 
 button.folder-tab {
@@ -43,18 +47,9 @@ button.folder-tab:checked .unread-badge {
   color: var(--accent-on);
 }
 
-/* Edge fades show where the tabs scroll: each is visible only while the strip can scroll
- * towards its edge (the Folders component sets the visibility). They start from the track's
- * colour, so the tabs fade into it. */
+/* The right edge fades out while more tabs remain (the Folders component sets the
+ * visibility). */
 .folder-fade {
   min-width: 24px;
-  --track-color: color-mix(in srgb, var(--sidebar-bg) 94%, var(--fg));
-}
-
-.folder-fade.start {
-  background-image: linear-gradient(to right, var(--track-color), transparent);
-}
-
-.folder-fade.end {
-  background-image: linear-gradient(to left, var(--track-color), transparent);
+  background-image: linear-gradient(to left, var(--track-color), alpha(var(--track-color), 0));
 }

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "name": "ggram: розробка",
+  "nodes": [
+    {
+      "id": "start",
+      "title": "Повідомлення",
+      "kind": "start",
+      "position": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "clarify",
+      "title": "Уточнення запиту",
+      "kind": "agent",
+      "position": [
+        280,
+        0
+      ],
+      "max_runs": 1,
+      "prompt": "Rewrite the user's latest chat message into a clear, self-contained request for the AI that handles it next. Do not answer it and do not change any files.\n\n<conversation>\n{{chat.history}}\n</conversation>\n\n<message>\n{{chat.message}}\n</message>\n\n- Keep the user's intent exactly; add no requirements of your own.\n- Resolve references from the conversation: \"it\", \"this plan\" or \"point 2\" become concrete names, files and paths. Check a plan's or file's exact path in the project instead of guessing.\n- Add the details the conversation gives: decisions already made, constraints, what is already done.\n- A short reply such as \"ok\" or \"go\" becomes what exactly the user agrees to.\n\nReply with only the rewritten request, in the user's language, in at most 10 lines.",
+      "auto_context": false,
+      "model": "sonnet",
+      "effort": "low"
+    },
+    {
+      "id": "talk",
+      "title": "Менеджер",
+      "kind": "agent",
+      "position": [
+        560.0,
+        0.0
+      ],
+      "max_runs": 1,
+      "prompt": "The user wrote this in the chat:\n\n<message>\n{{chat.message}}\n</message>\n\nThe same request, clarified with details from the conversation:\n\n<request>\n{{clarify.output}}\n</request>\n\nYou are the user's single point of contact for this project. Using this message and the conversation so far, pick the exit:\n\n- `відповідь`: everything except starting the implementation.\n  - A question or a discussion, such as what is left to do, how something works or which option to choose: answer it. Read AGENTS.md, `.claude/plans/`, the code, `git status` and `git log` as needed.\n  - A one-off action, such as running the app, a command or the tests, or showing logs: do it and report the result. Start the app with `make run` in the background, so you don't wait for its window to close.\n  - A change to the code: write or update a plan in `.claude/plans/<short-name>.md`, show its gist in the chat and ask the user to approve it or say what to change. Do not change any other file.\n- `в роботу`: the user approved the plan in this conversation, for example \"ок\", \"погоджую\" or \"запускай\", or asked to continue a plan whose `## Parts` are partly done (`- [x]`). Reply with one short line and put the plan's path on the last line: `Plan: .claude/plans/<name>.md`.\n\nA plan: read AGENTS.md and the code it touches first. Plan the smallest change that fully solves the task (ponytail skill: the best code is the code not written), following AGENTS.md and the clean-code skill. Write the decisions, the files that change and how, briefly; a small change gets a few lines. End it with `## Acceptance criteria`: one `- ` line per requirement, checkable in the code. No `## Parts` section: a later step adds it.\n\nReply in the user's language, briefly.",
+      "chat_session": true,
+      "auto_context": false,
+      "routes": [
+        "відповідь",
+        "в роботу"
+      ]
+    },
+    {
+      "id": "plan_file",
+      "title": "Файл плану",
+      "kind": "command",
+      "position": [
+        880.0,
+        0.0
+      ],
+      "max_runs": 1,
+      "command": "sh .zed/pipelines/feature-gates.sh plan-file {{talk.output}}",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "review",
+      "title": "Рев'ю плану",
+      "kind": "agent",
+      "position": [
+        1160.0,
+        0.0
+      ],
+      "max_runs": 1,
+      "prompt": "Briefly review the approved plan `{{plan_file.output}}` before any code is written. Do not write code.\n\nCheck only that the plan does not break the architecture of the existing code or the rules: AGENTS.md (conventions, GNOME HIG, translations, smoothness, container rules), the clean-code skill and the ponytail skill (nothing beyond the task, no needless abstractions). Fix what breaks them right in the plan file and keep everything else the user approved.\n\nReply with what you changed in at most 5 lines, or «Без змін».",
+      "model": "sonnet",
+      "effort": "medium",
+      "auto_context": false
+    },
+    {
+      "id": "split",
+      "title": "Етапи плану",
+      "kind": "agent",
+      "position": [
+        1440.0,
+        0.0
+      ],
+      "max_runs": 1,
+      "prompt": "If the plan `{{plan_file.output}}` already has a `## Parts` section, a stopped run is being continued: leave the section as it is and only run the check below.\n\nOtherwise split the plan into parts that coders implement one at a time, in order. Append a `## Parts` section at the end of the plan, after `## Acceptance criteria`.\n\nA script reads this section, so keep the format exact:\n- each part starts with the line `- [ ] [N] <title>`, N = 1, 2, 3 in order;\n- its details follow as lines indented by two spaces: the files to change, what to change in each and how to tell the part is done;\n- nothing else goes in the section.\n\n- As few parts as the work allows; one is fine for a small change. At most 12. The project compiles after every part.\n- New strings and their translations go in the part that adds the strings.\n\nThen run `sh .zed/pipelines/feature-gates.sh check-plan {{plan_file.output}}` and fix the section until it passes. Reply with the titles of the parts.",
+      "continue_session": "review",
+      "auto_context": false
+    },
+    {
+      "id": "parts",
+      "title": "Кодери",
+      "kind": "block",
+      "position": [
+        1720.0,
+        0.0
+      ],
+      "max_runs": 4,
+      "pipeline": "blocks/parts.json",
+      "input": "{{plan_file.output}}"
+    },
+    {
+      "id": "check",
+      "title": "Менеджер: перевірка",
+      "kind": "agent",
+      "position": [
+        2000,
+        0
+      ],
+      "max_runs": 4,
+      "prompt": "The coders finished the plan `{{plan_file.output}}`. Check their work the way a lead developer checks it before reporting to the user. Do not fix the code yourself.\n\n- Read the plan with its `## Acceptance criteria`, then the uncommitted changes (`git status`, `git diff HEAD` and new untracked files).\n- Run `make fmt && make fast-check`.\n- Check every acceptance criterion in the code, and that the code follows AGENTS.md, the clean-code skill and the ponytail skill: no code beyond the task, no dead code, no needless abstractions.\n\nPick the exit:\n- `доробити`: something is missing or wrong. Append a part per fix to the end of the `## Parts` section of the plan, continuing the numbering: `- [ ] [N] <title>`, with the files and exactly what to change on lines indented by two spaces. Run `sh .zed/pipelines/feature-gates.sh check-plan {{plan_file.output}}` and fix the section until it passes. Then tell the user in one or two lines what you sent back for fixing.\n- `готово`: everything is done and the checks pass. Tell the user briefly what was done, how you checked it, and what they can try themselves, for example `make run`. Also pick it if this conversation already sent fixes back three times for this plan: then say honestly what is still not done.\n\nReply in the user's language.",
+      "chat_session": true,
+      "auto_context": false,
+      "routes": [
+        "готово",
+        "доробити"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "clarify"
+    },
+    {
+      "from": "clarify",
+      "to": "talk"
+    },
+    {
+      "from": "talk",
+      "to": "plan_file",
+      "port": "в роботу"
+    },
+    {
+      "from": "plan_file",
+      "to": "review"
+    },
+    {
+      "from": "review",
+      "to": "split"
+    },
+    {
+      "from": "split",
+      "to": "parts"
+    },
+    {
+      "from": "parts",
+      "to": "check"
+    },
+    {
+      "from": "check",
+      "port": "доробити",
+      "to": "parts"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ use tdlib_rs::enums::{ConnectionState, Update};
 use super::App;
 use crate::features::chat::ChatPageMsg;
 use crate::features::media;
+use crate::features::settings::SettingsMsg;
 use crate::features::sidebar::SidebarMsg;
 
 impl App {
@@ -32,6 +33,7 @@ impl App {
             Update::ChatFolders(_) | Update::UnreadChatCount(_) => {
                 self.store.borrow_mut().apply(update);
                 self.sidebar.emit(SidebarMsg::FoldersChanged);
+                self.settings.emit(SettingsMsg::FoldersChanged);
             }
             Update::MessageSendSucceeded(_)
             | Update::MessageSendFailed(_)

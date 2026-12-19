@@ -26,6 +26,8 @@ window {
   --wp1: #d3e3f6;
   --wp2: #e6ddf6;
   --bubble-in: #ffffff;
+  --qr-bg: #ffffff;
+  --qr-fg: #1f1f21;
   --glass: #ffffffd6;
   --success: #1b7a4b;
   --online: #26a269;
@@ -153,26 +155,33 @@ avatar.color1, avatar.color5, avatar.color9, avatar.color13,
 avatar.color2, avatar.color6, avatar.color10, avatar.color14,
 avatar.color3, avatar.color7, avatar.color11,
 avatar.color4, avatar.color8, avatar.color12 {
-  background-image: none;
+  --avatar-lift: white;
+}
+
+window.dark avatar.color1, window.dark avatar.color5, window.dark avatar.color9, window.dark avatar.color13,
+window.dark avatar.color2, window.dark avatar.color6, window.dark avatar.color10, window.dark avatar.color14,
+window.dark avatar.color3, window.dark avatar.color7, window.dark avatar.color11,
+window.dark avatar.color4, window.dark avatar.color8, window.dark avatar.color12 {
+  --avatar-lift: black;
 }
 
 avatar.color1, avatar.color5, avatar.color9, avatar.color13 {
-  background-color: var(--avatar-green-bg);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--avatar-green-bg), var(--avatar-lift) 12%), var(--avatar-green-bg));
   color: var(--avatar-green-fg);
 }
 
 avatar.color2, avatar.color6, avatar.color10, avatar.color14 {
-  background-color: var(--avatar-purple-bg);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--avatar-purple-bg), var(--avatar-lift) 12%), var(--avatar-purple-bg));
   color: var(--avatar-purple-fg);
 }
 
 avatar.color3, avatar.color7, avatar.color11 {
-  background-color: var(--avatar-blue-bg);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--avatar-blue-bg), var(--avatar-lift) 12%), var(--avatar-blue-bg));
   color: var(--avatar-blue-fg);
 }
 
 avatar.color4, avatar.color8, avatar.color12 {
-  background-color: var(--avatar-orange-bg);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--avatar-orange-bg), var(--avatar-lift) 12%), var(--avatar-orange-bg));
   color: var(--avatar-orange-fg);
 }
 

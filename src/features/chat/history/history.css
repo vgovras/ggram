@@ -64,6 +64,15 @@ overlay.messages {
 .sticky-day {
   margin-top: 8px;
   background-color: var(--chat-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.jump-button {
+  min-width: 40px;
+  min-height: 40px;
+  background-color: var(--bubble-in);
+  color: var(--fg);
+  box-shadow: var(--shadow-float);
 }
 
 /* The pinned card (16 px margin, 48 px tall) floats over the top of the history: the first
@@ -75,4 +84,10 @@ overlay.messages {
 
 .pinned-shown .sticky-day {
   margin-top: 72px;
+}
+
+.history-scroller > undershoot.top,
+.history-scroller > undershoot.bottom {
+  box-shadow: none;
+  background: none;
 }

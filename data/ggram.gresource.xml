@@ -37,6 +37,7 @@
     <file alias="ggram-pause-symbolic.svg">icons/ggram-pause-symbolic.svg</file>
     <file alias="ggram-person-add-symbolic.svg">icons/ggram-person-add-symbolic.svg</file>
     <file alias="ggram-person-symbolic.svg">icons/ggram-person-symbolic.svg</file>
+    <file alias="ggram-phone-symbolic.svg">icons/ggram-phone-symbolic.svg</file>
     <file alias="ggram-pin-symbolic.svg">icons/ggram-pin-symbolic.svg</file>
     <file alias="ggram-play-symbolic.svg">icons/ggram-play-symbolic.svg</file>
     <file alias="ggram-reply-symbolic.svg">icons/ggram-reply-symbolic.svg</file>
@@ -50,6 +51,9 @@
     <file alias="ggram-users-symbolic.svg">icons/ggram-users-symbolic.svg</file>
     <file alias="ggram-verified-symbolic.svg">icons/ggram-verified-symbolic.svg</file>
     <file alias="ggram-video-symbolic.svg">icons/ggram-video-symbolic.svg</file>
+  </gresource>
+  <gresource prefix="/dev/ggram/Ggram/icons/scalable/apps">
+    <file alias="dev.ggram.Ggram.svg">dev.ggram.Ggram.svg</file>
   </gresource>
   <gresource prefix="/dev/ggram/Ggram/wallpaper">
     <file>pattern.svg</file>

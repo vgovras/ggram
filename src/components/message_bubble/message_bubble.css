@@ -67,11 +67,41 @@
 }
 
 .reply-quote {
-  padding: 2px 8px;
-  border-left: 3px solid currentColor;
-  border-radius: 4px;
-  background-color: alpha(currentColor, 0.1);
+  padding: 4px 8px;
+  border-left: 3px solid var(--accent-bg);
+  border-radius: 6px;
+  background-color: var(--accent-tint);
   font-size: 14px;
+}
+
+.reply-author {
+  font-weight: bold;
+}
+
+.bubble.incoming .reply-author {
+  color: var(--accent);
+}
+
+.bubble.outgoing .card-detail {
+  color: var(--accent-on);
+  opacity: 0.8;
+}
+
+/* Media with a caption runs edge to edge; the other children keep the bubble's padding. */
+.bubble.captioned {
+  padding: 0;
+}
+
+.bubble.captioned > label {
+  padding: 6px 12px 0;
+}
+
+.bubble.captioned > box {
+  padding: 0 12px 6px;
+}
+
+.bubble.captioned .media {
+  border-radius: 18px 18px 0 0;
 }
 
 /* Photos, videos and stickers; the corner radius is Unigram's overlay radius. */

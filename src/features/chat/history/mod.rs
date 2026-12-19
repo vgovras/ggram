@@ -205,6 +205,7 @@ impl Component for MessageHistory {
 
         #[name = "scroller"]
         gtk::ScrolledWindow {
+            add_css_class: "history-scroller",
             set_hscrollbar_policy: gtk::PolicyType::Never,
             set_vexpand: true,
             set_margin_bottom: 12,
@@ -298,7 +299,7 @@ impl Component for MessageHistory {
                 set_tooltip_text: Some(&gettext("Scroll to Bottom")),
                 update_property: &[gtk::accessible::Property::Label(&gettext("Scroll to Bottom"))],
                 add_css_class: "circular",
-                add_css_class: "osd",
+                add_css_class: "jump-button",
                 set_margin_top: 8,
                 connect_clicked => HistoryMsg::ScrollToBottom,
             },

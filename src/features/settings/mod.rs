@@ -24,6 +24,7 @@ use profile::Profile;
 pub use appearance::apply as apply_appearance;
 
 pub struct Settings {
+    is_collapsed: bool,
     profile: Profile,
     notifications: Notifications,
     privacy: Privacy,
@@ -35,11 +36,13 @@ pub struct Settings {
 pub enum SettingsMsg {
     Load,
     FoldersChanged,
+    SetCollapsed(bool),
     Toast(String),
 }
 
 #[derive(Debug)]
 pub enum SettingsOutput {
+    Back,
     Toast(String),
 }
 
@@ -59,12 +62,16 @@ impl SimpleComponent for Settings {
                 #[wrap(Some)]
                 set_child = &adw::ToolbarView {
                     add_top_bar = &adw::HeaderBar {
-                        pack_end = &gtk::Button {
-                            set_icon_name: "ggram-edit-symbolic",
+                        pack_start = &gtk::Button {
+                            set_icon_name: "ggram-back-symbolic",
                             add_css_class: "flat",
-                            set_tooltip_text: Some(&gettext("Edit Profile")),
-                            update_property: &[gtk::accessible::Property::Label(&gettext("Edit Profile"))],
-                            connect_clicked => SettingsMsg::Toast(gettext("Not implemented yet")),
+                            set_tooltip_text: Some(&gettext("Back")),
+                            update_property: &[gtk::accessible::Property::Label(&gettext("Back"))],
+                            #[watch]
+                            set_visible: model.is_collapsed,
+                            connect_clicked[sender] => move |_| {
+                                let _ = sender.output(SettingsOutput::Back);
+                            },
                         },
                     },
 
@@ -85,6 +92,7 @@ impl SimpleComponent for Settings {
     ) -> ComponentParts<Self> {
         let toast = sender.input_sender().clone();
         let model = Settings {
+            is_collapsed: false,
             profile: Profile::new(store.clone(), toast.clone()),
             notifications: Notifications::new(toast.clone()),
             privacy: Privacy::new(toast.clone()),
@@ -98,7 +106,7 @@ impl SimpleComponent for Settings {
 
         let navigation = widgets.navigation.clone();
         let sections = adw::PreferencesGroup::new();
-        let language_name = language_label(preferences::load().language);
+        let language_name = preferences::load().language.label();
         for (icon, title, subtitle, group) in [
             (
                 "ggram-bell-symbolic",
@@ -153,6 +161,7 @@ impl SimpleComponent for Settings {
                 self.folders.rebuild();
             }
             SettingsMsg::FoldersChanged => self.folders.rebuild(),
+            SettingsMsg::SetCollapsed(is_collapsed) => self.is_collapsed = is_collapsed,
             SettingsMsg::Toast(text) => {
                 let _ = sender.output(SettingsOutput::Toast(text));
             }
@@ -228,14 +237,6 @@ fn section_row(icon: &str, title: &str, subtitle: Option<&str>) -> adw::ActionRo
     row
 }
 
-fn language_label(language: Language) -> String {
-    match language {
-        Language::System => gettext("System"),
-        Language::English => "English".to_owned(),
-        Language::Ukrainian => "Українська".to_owned(),
-    }
-}
-
 /// The interface language. The catalog is loaded at startup, so a change takes effect on the
 /// next launch.
 fn language_group(toast: &Sender<SettingsMsg>) -> adw::PreferencesGroup {
@@ -244,7 +245,7 @@ fn language_group(toast: &Sender<SettingsMsg>) -> adw::PreferencesGroup {
         .build();
 
     let current = preferences::load().language;
-    let labels = Language::ALL.map(language_label);
+    let labels = Language::ALL.map(Language::label);
     let items: Vec<&str> = labels.iter().map(String::as_str).collect();
     let row = adw::ComboRow::builder()
         .title(gettext("Language"))

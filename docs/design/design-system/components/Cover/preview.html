@@ -1,0 +1,37 @@
+<!-- @dsCard height=300 -->
+<div class="cover">
+  <style>
+    .cover{position:relative;width:960px;height:300px;background:var(--window-bg);overflow:hidden;font-family:var(--font-sans)}
+    .cover svg{position:absolute;left:0;top:0}
+    .cover .a{fill:var(--accent-bg)}
+    .cover .o{fill:var(--bubble-out)}
+    .cover .i{fill:var(--fg)}
+    .cover .s{fill:var(--success)}
+    .cover .g{fill:var(--window-bg)}
+    .cover .rb{rx:var(--radius-bubble)}
+    .cover .rt{rx:var(--radius-sm)}
+    .cover .rl{rx:var(--radius-lg)}
+    .cover .txt{position:absolute;left:36px;bottom:36px;max-width:440px}
+    .cover h1{margin:0;font-weight:800;font-size:88px;line-height:.95;letter-spacing:-2px;color:var(--fg)}
+    .cover p{margin:12px 0 0;font-size:14px;line-height:20px;color:var(--fg-dim)}
+  </style>
+  <svg width="960" height="300" viewBox="0 0 960 300">
+    <!-- blocks: accent-bg 276×96, bubble-out 324×60 and 144×120 slab, fg 168×48, success pill 60×24 -->
+    <!-- arrangement: a staggered conversation — out/in bubbles alternating sides, a slab bleeding off the top-right -->
+    <!-- pattern: literal motif (speech bubble) built from radius-bubble with one radius-sm tail corner, plus typing dots; README: "бульбашка: три кути radius-bubble" -->
+    <!-- scales: space-5 24 / space-6 36 offsets, radius-bubble 18, radius-sm 6, radius-lg 12, radius-full -->
+    <rect class="o rl" x="828" y="-12" width="144" height="120"/>
+    <rect class="a rb" x="516" y="36" width="276" height="96"/>
+    <rect class="a rt" x="756" y="96" width="36" height="36"/>
+    <circle class="g" cx="618" cy="84" r="9"/><circle class="g" cx="654" cy="84" r="9"/><circle class="g" cx="690" cy="84" r="9"/>
+    <rect class="o rb" x="600" y="156" width="324" height="60"/>
+    <rect class="o rt" x="600" y="180" width="36" height="36"/>
+    <rect class="i rb" x="516" y="240" width="168" height="48"/>
+    <rect class="i rt" x="648" y="252" width="36" height="36"/>
+    <rect class="s rl" x="708" y="252" width="60" height="24"/>
+  </svg>
+  <div class="txt">
+    <h1>Telegram<br>GTK 4</h1>
+    <p>Telegram, ніби його з нуля написали для GNOME.</p>
+  </div>
+</div>

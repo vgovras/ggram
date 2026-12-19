@@ -18,12 +18,13 @@ use tdlib_rs::enums::ChatList as TdChatList;
 
 use crate::components::chat_tile::bind_avatar;
 use crate::features::contacts::{Contacts, ContactsMsg, ContactsOutput};
-use crate::features::settings::{Settings, SettingsMsg, SettingsOutput};
 use crate::modules::store::{SharedStore, user_name};
 use chat_list::{ChatList, ChatListMsg, ChatListOutput};
 use folders::{Folders, FoldersMsg, FoldersOutput};
 use global_search::{GlobalSearch, GlobalSearchMsg, GlobalSearchOutput};
-use nav::{Page, PageButtons};
+use nav::PageButtons;
+
+pub use nav::Page;
 
 /// The icon rail at the sidebar's start; the chat list keeps the rest of the sidebar's width.
 const RAIL_WIDTH: i32 = 80;
@@ -40,7 +41,6 @@ pub struct Sidebar {
     folders: Controller<Folders>,
     search: Controller<GlobalSearch>,
     contacts: Controller<Contacts>,
-    settings: Controller<Settings>,
     rail: PageButtons,
     bottom_bar: PageButtons,
     /// The rail's own avatar, below the pages; a click opens Settings.
@@ -82,9 +82,14 @@ pub enum SidebarMsg {
 #[derive(Debug)]
 pub enum SidebarOutput {
     Open(i64),
-    OpenMessage { chat_id: i64, message_id: i64 },
+    OpenMessage {
+        chat_id: i64,
+        message_id: i64,
+    },
     Restore(i64),
     NewGroup,
+    /// The rail or bottom bar picked a page.
+    Page(Page),
     Toast(String),
 }
 
@@ -166,6 +171,7 @@ impl SimpleComponent for Sidebar {
                             set_margin_start: 12,
                             set_margin_end: 12,
                             set_margin_bottom: 6,
+                            set_spacing: 6,
                         },
 
                         // No transition: opacity animations on large widgets drop frames.
@@ -198,12 +204,12 @@ impl SimpleComponent for Sidebar {
                         },
                         #[wrap(Some)]
                         set_content = &adw::StatusPage {
+                            add_css_class: "status-icon-circle",
                             set_icon_name: Some("ggram-calls-symbolic"),
                             set_title: &gettext("No Calls"),
+                            set_description: Some(&gettext("Calls aren't supported yet")),
                         },
                     },
-
-                    add_named: (model.settings.widget(), Some("settings")),
 
                     #[watch]
                     set_visible_child_name: model.page.stack_name(),
@@ -250,12 +256,6 @@ impl SimpleComponent for Sidebar {
                     ContactsOutput::NewGroup => SidebarMsg::NewGroup,
                     ContactsOutput::Toast(text) => SidebarMsg::Toast(text),
                 });
-        let settings =
-            Settings::builder()
-                .launch(store.clone())
-                .forward(sender.input_sender(), |output| match output {
-                    SettingsOutput::Toast(text) => SidebarMsg::Toast(text),
-                });
         let search = GlobalSearch::builder().launch(store.clone()).forward(
             sender.input_sender(),
             |output| match output {
@@ -295,8 +295,17 @@ impl SimpleComponent for Sidebar {
             .hexpand(true)
             .css_classes(["chat-search"])
             .build();
+        let cancel_button = gtk::Button::builder()
+            .label(gettext("Cancel"))
+            .css_classes(["flat", "heading"])
+            .visible(false)
+            .build();
+        let cleared = search_entry.clone();
+        cancel_button.connect_clicked(move |_| cleared.set_text(""));
         let changes = sender.input_sender().clone();
+        let cancel = cancel_button.clone();
         search_entry.connect_search_changed(move |entry| {
+            cancel.set_visible(!entry.text().is_empty());
             changes.emit(SidebarMsg::Search(entry.text().into()));
         });
         let activate = search.sender().clone();
@@ -318,7 +327,6 @@ impl SimpleComponent for Sidebar {
             folders,
             search,
             contacts,
-            settings,
             rail,
             bottom_bar,
             own_avatar,
@@ -336,6 +344,7 @@ impl SimpleComponent for Sidebar {
         widgets.rail.append(&own_button);
         widgets.bottom_bar.append(&model.bottom_bar.root);
         widgets.search_box.append(&model.search_entry);
+        widgets.search_box.append(&cancel_button);
         widgets.chats_page.append(model.folders.widget());
         widgets.chats_page.append(model.chat_list.widget());
         widgets.results_page.append(model.search.widget());
@@ -352,7 +361,6 @@ impl SimpleComponent for Sidebar {
             }
             SidebarMsg::FoldersChanged => {
                 self.folders.emit(FoldersMsg::Refresh);
-                self.settings.emit(SettingsMsg::FoldersChanged);
             }
             SidebarMsg::SelectList(list) => {
                 if self.list != list {
@@ -366,7 +374,7 @@ impl SimpleComponent for Sidebar {
                 self.refresh_rail();
             }
             SidebarMsg::Show(chat_id) => {
-                self.show_page(Page::Chats);
+                self.show_page(Page::Chats, &sender);
                 self.chat_list.emit(ChatListMsg::Show(chat_id));
             }
             SidebarMsg::Unselect => self.chat_list.emit(ChatListMsg::Unselect),
@@ -376,7 +384,7 @@ impl SimpleComponent for Sidebar {
                 self.folders.emit(FoldersMsg::ArchiveShown(is_shown));
                 self.show_list();
             }
-            SidebarMsg::ShowPage(page) => self.show_page(page),
+            SidebarMsg::ShowPage(page) => self.show_page(page, &sender),
             SidebarMsg::Collapsed(is_collapsed) => self.is_collapsed = is_collapsed,
             SidebarMsg::NewGroup => {
                 let _ = sender.output(SidebarOutput::NewGroup);
@@ -393,7 +401,7 @@ impl SimpleComponent for Sidebar {
                 self.search
                     .emit(GlobalSearchMsg::ShowList(TdChatList::Main));
                 self.contacts.emit(ContactsMsg::Clear);
-                self.show_page(Page::Chats);
+                self.show_page(Page::Chats, &sender);
             }
             SidebarMsg::Connection(text) => self.connection = text,
             SidebarMsg::FocusSearch => {
@@ -404,7 +412,7 @@ impl SimpleComponent for Sidebar {
                 self.search.emit(GlobalSearchMsg::Query(text));
             }
             SidebarMsg::OpenFound(chat_id) => {
-                self.show_page(Page::Chats);
+                self.show_page(Page::Chats, &sender);
                 self.chat_list.emit(ChatListMsg::OpenChat(chat_id));
             }
             SidebarMsg::OpenMessage {
@@ -459,7 +467,7 @@ impl Sidebar {
         self.search.emit(GlobalSearchMsg::ShowList(list));
     }
 
-    fn show_page(&mut self, page: Page) {
+    fn show_page(&mut self, page: Page, sender: &ComponentSender<Self>) {
         if self.page == page {
             return;
         }
@@ -467,11 +475,14 @@ impl Sidebar {
         self.page = page;
         self.rail.show(page);
         self.bottom_bar.show(page);
-        match page {
-            Page::Contacts => self.contacts.emit(ContactsMsg::Load),
-            Page::Settings => self.settings.emit(SettingsMsg::Load),
-            Page::Chats | Page::Calls => {}
+        if page == Page::Contacts {
+            self.contacts.emit(ContactsMsg::Load);
         }
+        // A click on any row, the open one included, then opens it again.
+        if matches!(page, Page::Contacts | Page::Settings) {
+            self.chat_list.emit(ChatListMsg::Unselect);
+        }
+        let _ = sender.output(SidebarOutput::Page(page));
     }
 }
 

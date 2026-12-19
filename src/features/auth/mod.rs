@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use gettextrs::gettext;
 use relm4::adw::prelude::*;
-use relm4::gtk::{gdk, glib};
-use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
+use relm4::gtk::{gio, glib};
+use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, adw, gtk};
 use tdlib_rs::enums::{self, AuthenticationCodeType, AuthorizationState, ResendCodeReason};
 use tdlib_rs::functions;
 use tdlib_rs::types::CountryInfo;
@@ -14,8 +14,8 @@ use tdlib_rs::types::CountryInfo;
 use crate::libs::tdlib;
 use crate::libs::tdlib::TdError;
 use crate::modules::phone;
+use crate::modules::preferences::{self, Language};
 use countries::{country_label, digits};
-use qr::render_qr;
 
 /// TDLib sends a new QR link about every 30 seconds.
 const QR_REFRESH_SECONDS: u32 = 30;
@@ -41,10 +41,59 @@ fn format_countdown(seconds: u32) -> String {
     format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
+/// Digits in the code, 0 when the code isn't digits only.
+fn code_length(code_type: &AuthenticationCodeType) -> usize {
+    let length = match code_type {
+        AuthenticationCodeType::TelegramMessage(t) => t.length,
+        AuthenticationCodeType::Sms(t) => t.length,
+        AuthenticationCodeType::Call(t) => t.length,
+        AuthenticationCodeType::MissedCall(t) => t.length,
+        AuthenticationCodeType::Fragment(t) => t.length,
+        AuthenticationCodeType::FirebaseAndroid(t) => t.length,
+        AuthenticationCodeType::FirebaseIos(t) => t.length,
+        AuthenticationCodeType::FlashCall(_)
+        | AuthenticationCodeType::SmsWord(_)
+        | AuthenticationCodeType::SmsPhrase(_) => 0,
+    };
+    usize::try_from(length).unwrap_or_default()
+}
+
+fn rebuild_cells(cells: &gtk::Box, length: usize) {
+    while let Some(cell) = cells.first_child() {
+        cells.remove(&cell);
+    }
+    for _ in 0..length {
+        let cell = gtk::Label::new(None);
+        cell.add_css_class("code-cell");
+        cells.append(&cell);
+    }
+}
+
+fn fill_cells(cells: &gtk::Box, code: &str) {
+    let typed = code.chars().count();
+    let mut cell = cells.first_child();
+    let mut index = 0;
+    while let Some(label) = cell.and_downcast::<gtk::Label>() {
+        label.set_label(
+            &code
+                .chars()
+                .nth(index)
+                .map(String::from)
+                .unwrap_or_default(),
+        );
+        label.set_css_classes(if index == typed {
+            &["code-cell", "active"]
+        } else {
+            &["code-cell"]
+        });
+        cell = label.next_sibling();
+        index += 1;
+    }
+}
+
 pub struct AuthPage {
     step: Step,
     is_busy: bool,
-    qr: Option<gdk::Texture>,
     countries: Vec<CountryInfo>,
     /// Bumped on every edit of the number; older lookups are dropped.
     phone_seq: u64,
@@ -56,6 +105,7 @@ pub struct AuthPage {
     code_phone: String,
     code_in_app: bool,
     code_next: bool,
+    code_length: usize,
 }
 
 #[derive(Debug)]
@@ -67,6 +117,8 @@ pub enum AuthMsg {
     Tick,
     Countries(Vec<CountryInfo>),
     CountryPicked(u32),
+    CodeChanged,
+    CodePhone(String),
     PhoneChanged,
     LookupPhone(u64),
     PhoneInfo {
@@ -78,7 +130,7 @@ pub enum AuthMsg {
 
 #[derive(Debug)]
 pub enum AuthOutput {
-    Error(String),
+    Toast(String),
 }
 
 #[derive(Debug)]
@@ -92,196 +144,334 @@ impl Component for AuthPage {
     type CommandOutput = RequestDone;
 
     view! {
-        adw::ToolbarView {
-            add_top_bar = &adw::HeaderBar {
-                set_show_title: false,
-            },
+        adw::BreakpointBin {
+            set_size_request: (360, 294),
 
             #[wrap(Some)]
-            set_content = &gtk::Stack {
-                set_transition_type: gtk::StackTransitionType::Crossfade,
+            set_child = &adw::ToolbarView {
+                add_top_bar = &adw::HeaderBar {
+                    add_css_class: "flat",
+                    set_show_title: false,
 
-                add_named[Some("loading")] = &adw::Spinner {},
-
-                add_named[Some("form")] = &adw::StatusPage {
-                    #[watch]
-                    set_icon_name: model.icon(),
-                    #[watch]
-                    set_title: &model.step_text().title,
-                    #[watch]
-                    set_description: model.step_text().description.as_deref(),
-
-                    adw::Clamp {
-                        set_maximum_size: 400,
-
-                        gtk::Box {
-                            set_orientation: gtk::Orientation::Vertical,
-                            set_spacing: 24,
-                            #[watch]
-                            set_visible: model.step != Step::Unsupported,
-
-                            gtk::Picture {
-                                add_css_class: "qr-code",
-                                set_overflow: gtk::Overflow::Hidden,
-                                set_halign: gtk::Align::Center,
-                                set_size_request: (240, 240),
-                                #[watch]
-                                set_paintable: model.qr.as_ref(),
-                                #[watch]
-                                set_visible: model.step == Step::Qr,
-                                update_property: &[gtk::accessible::Property::Label(&gettext("QR code for logging in"))],
-                            },
-
-                            gtk::Box {
-                                set_orientation: gtk::Orientation::Vertical,
-                                set_spacing: 12,
-                                #[watch]
-                                set_visible: model.step == Step::Qr,
-
-                                gtk::Box {
-                                    set_spacing: 12,
-
-                                    gtk::Label {
-                                        add_css_class: "qr-step-number",
-                                        set_label: "1",
-                                        set_valign: gtk::Align::Start,
-                                    },
-                                    gtk::Label {
-                                        set_label: &gettext("Open the official app on your phone"),
-                                        set_wrap: true,
-                                        set_xalign: 0.0,
-                                        set_hexpand: true,
-                                    },
-                                },
-
-                                gtk::Box {
-                                    set_spacing: 12,
-
-                                    gtk::Label {
-                                        add_css_class: "qr-step-number",
-                                        set_label: "2",
-                                        set_valign: gtk::Align::Start,
-                                    },
-                                    gtk::Label {
-                                        set_label: &gettext("Go to Settings → Devices → Link Desktop Device"),
-                                        set_wrap: true,
-                                        set_xalign: 0.0,
-                                        set_hexpand: true,
-                                    },
-                                },
-
-                                gtk::Box {
-                                    set_spacing: 12,
-
-                                    gtk::Label {
-                                        add_css_class: "qr-step-number",
-                                        set_label: "3",
-                                        set_valign: gtk::Align::Start,
-                                    },
-                                    gtk::Label {
-                                        set_label: &gettext("Point the camera at this code"),
-                                        set_wrap: true,
-                                        set_xalign: 0.0,
-                                        set_hexpand: true,
-                                    },
-                                },
-
-                                gtk::Label {
-                                    add_css_class: "dim-label",
-                                    #[watch]
-                                    set_label: &gettext("Code refreshes in {seconds} s").replace("{seconds}", &model.seconds_left.to_string()),
-                                },
-                            },
-
-                            gtk::ListBox {
-                                #[watch]
-                                set_visible: model.step != Step::Qr,
-                                add_css_class: "boxed-list",
-                                set_selection_mode: gtk::SelectionMode::None,
-
-                                #[name = "country"]
-                                adw::ComboRow {
-                                    set_title: &gettext("Country"),
-                                    set_model: Some(&gtk::StringList::new(&[])),
-                                    #[watch]
-                                    set_visible: model.step == Step::Phone && !model.countries.is_empty(),
-                                    connect_selected_notify[sender] => move |row| {
-                                        sender.input(AuthMsg::CountryPicked(row.selected()));
-                                    },
-                                },
-
-                                #[name = "entry"]
-                                adw::EntryRow {
-                                    connect_changed[sender] => move |_| sender.input(AuthMsg::PhoneChanged),
-                                    #[watch]
-                                    set_title: &model.step_text().field,
-                                    #[watch]
-                                    set_visible: model.step != Step::Password,
-                                    connect_entry_activated => AuthMsg::Submit,
-                                },
-
-                                #[name = "password"]
-                                adw::PasswordEntryRow {
-                                    set_title: &gettext("Password"),
-                                    #[watch]
-                                    set_visible: model.step == Step::Password,
-                                    connect_entry_activated => AuthMsg::Submit,
-                                },
-                            },
-
-                            gtk::Button {
-                                set_label: &gettext("Next"),
-                                set_halign: gtk::Align::Center,
-                                add_css_class: "pill",
-                                add_css_class: "suggested-action",
-                                #[watch]
-                                set_sensitive: !model.is_busy,
-                                #[watch]
-                                set_visible: model.step != Step::Qr,
-                                connect_clicked => AuthMsg::Submit,
-                            },
-
-                            gtk::Label {
-                                add_css_class: "dim-label",
-                                #[watch]
-                                set_label: &gettext("Send SMS in {time}").replace("{time}", &format_countdown(model.seconds_left)),
-                                #[watch]
-                                set_visible: model.step == Step::Code && model.code_next && model.seconds_left > 0,
-                            },
-
-                            gtk::Button {
-                                set_label: &gettext("Resend Code"),
-                                set_halign: gtk::Align::Center,
-                                add_css_class: "flat",
-                                #[watch]
-                                set_sensitive: !model.is_busy,
-                                #[watch]
-                                set_visible: model.step == Step::Code && model.code_next && model.seconds_left == 0,
-                                connect_clicked => AuthMsg::ResendCode,
-                            },
-
-                            gtk::Button {
-                                set_halign: gtk::Align::Center,
-                                add_css_class: "flat",
-                                #[watch]
-                                set_label: &match model.step {
-                                    Step::Qr => gettext("Log In by Phone Number"),
-                                    Step::Code => gettext("Change Number"),
-                                    _ => gettext("Log In by QR Code"),
-                                },
-                                #[watch]
-                                set_visible: matches!(model.step, Step::Phone | Step::Qr | Step::Code),
-                                #[watch]
-                                set_sensitive: !model.is_busy,
-                                connect_clicked => AuthMsg::SwitchMethod,
-                            },
-                        },
+                    pack_end = &gtk::MenuButton {
+                        set_icon_name: "ggram-globe-symbolic",
+                        set_tooltip_text: Some(&gettext("Language")),
+                        set_menu_model: Some(&language_menu()),
+                        update_property: &[gtk::accessible::Property::Label(&gettext("Language"))],
                     },
                 },
 
-                // After the pages, so the names exist when first applied.
-                #[watch]
-                set_visible_child_name: if model.step == Step::Loading { "loading" } else { "form" },
+                #[wrap(Some)]
+                set_content = &gtk::Stack {
+                    set_transition_type: gtk::StackTransitionType::Crossfade,
+
+                    add_named[Some("loading")] = &adw::Spinner {},
+
+                    add_named[Some("qr")] = &gtk::ScrolledWindow {
+                        set_hscrollbar_policy: gtk::PolicyType::Never,
+
+                        #[name = "qr_row"]
+                        gtk::Box {
+                            set_spacing: 56,
+                            set_halign: gtk::Align::Center,
+                            set_valign: gtk::Align::Center,
+                            set_margin_all: 20,
+                            set_margin_bottom: 47,
+
+                            gtk::Overlay {
+                                add_css_class: "qr-card",
+                                set_halign: gtk::Align::Center,
+                                set_valign: gtk::Align::Center,
+                                update_property: &[gtk::accessible::Property::Label(&gettext("QR code for logging in"))],
+
+                                #[name = "qr_area"]
+                                gtk::DrawingArea {
+                                    set_content_width: 208,
+                                    set_content_height: 208,
+                                },
+
+                                add_overlay = &gtk::Image {
+                                    add_css_class: "qr-logo",
+                                    set_icon_name: Some("dev.ggram.Ggram"),
+                                    set_pixel_size: 48,
+                                    set_size_request: (56, 56),
+                                    set_halign: gtk::Align::Center,
+                                    set_valign: gtk::Align::Center,
+                                },
+                            },
+
+                            adw::Clamp {
+                                set_maximum_size: 340,
+                                set_tightening_threshold: 340,
+                                set_valign: gtk::Align::Center,
+
+                                gtk::Box {
+                                    add_css_class: "qr-column",
+                                    set_orientation: gtk::Orientation::Vertical,
+                                    set_spacing: 18,
+
+                                    gtk::Label {
+                                        add_css_class: "title-1",
+                                        set_label: &gettext("Log In by QR Code"),
+                                        set_wrap: true,
+                                        set_xalign: 0.0,
+                                    },
+
+                                    gtk::Box {
+                                        set_orientation: gtk::Orientation::Vertical,
+                                        set_spacing: 14,
+
+                                        gtk::Box {
+                                            set_spacing: 12,
+
+                                            gtk::Label {
+                                                add_css_class: "qr-step-number",
+                                                set_label: "1",
+                                                set_valign: gtk::Align::Start,
+                                            },
+                                            gtk::Label {
+                                                set_label: &gettext("Open Telegram on your phone"),
+                                                set_wrap: true,
+                                                set_xalign: 0.0,
+                                                set_hexpand: true,
+                                            },
+                                        },
+
+                                        gtk::Box {
+                                            set_spacing: 12,
+
+                                            gtk::Label {
+                                                add_css_class: "qr-step-number",
+                                                set_label: "2",
+                                                set_valign: gtk::Align::Start,
+                                            },
+                                            gtk::Label {
+                                                set_use_markup: true,
+                                                set_label: &gettext("Go to <b>Settings → Devices → Link Desktop Device</b>"),
+                                                set_wrap: true,
+                                                set_xalign: 0.0,
+                                                set_hexpand: true,
+                                            },
+                                        },
+
+                                        gtk::Box {
+                                            set_spacing: 12,
+
+                                            gtk::Label {
+                                                add_css_class: "qr-step-number",
+                                                set_label: "3",
+                                                set_valign: gtk::Align::Start,
+                                            },
+                                            gtk::Label {
+                                                set_label: &gettext("Point the camera at this code"),
+                                                set_wrap: true,
+                                                set_xalign: 0.0,
+                                                set_hexpand: true,
+                                            },
+                                        },
+                                    },
+
+                                    gtk::Box {
+                                        set_spacing: 8,
+
+                                        adw::Spinner {
+                                            add_css_class: "qr-spinner",
+                                        },
+                                        gtk::Label {
+                                            add_css_class: "qr-countdown",
+                                            add_css_class: "dim-label",
+                                            #[watch]
+                                            set_label: &gettext("Code refreshes in {seconds} s").replace("{seconds}", &model.seconds_left.to_string()),
+                                        },
+                                    },
+
+                                    gtk::Button {
+                                        set_label: &gettext("Log In by Phone Number"),
+                                        set_halign: gtk::Align::Start,
+                                        add_css_class: "flat",
+                                        add_css_class: "auth-link",
+                                        #[watch]
+                                        set_sensitive: !model.is_busy,
+                                        connect_clicked => AuthMsg::SwitchMethod,
+                                    },
+                                },
+                            },
+                        },
+                    },
+
+                    add_named[Some("form")] = &gtk::ScrolledWindow {
+                        set_hscrollbar_policy: gtk::PolicyType::Never,
+
+                        #[name = "form"]
+                        adw::Clamp {
+                            set_maximum_size: 360,
+                            set_tightening_threshold: 360,
+                            set_margin_start: 20,
+                            set_margin_end: 20,
+                            set_margin_bottom: 47,
+                            set_valign: gtk::Align::Center,
+
+                            gtk::Box {
+                                set_orientation: gtk::Orientation::Vertical,
+                                set_spacing: 18,
+
+                                #[name = "logo"]
+                                gtk::Image {
+                                    set_icon_name: Some("dev.ggram.Ggram"),
+                                    set_pixel_size: 112,
+                                    set_halign: gtk::Align::Center,
+                                    #[watch]
+                                    set_visible: matches!(model.step, Step::Phone | Step::Unsupported),
+                                },
+
+                                gtk::Image {
+                                    add_css_class: "auth-badge",
+                                    set_halign: gtk::Align::Center,
+                                    #[watch]
+                                    set_icon_name: Some(model.badge_icon()),
+                                    #[watch]
+                                    set_visible: matches!(model.step, Step::Code | Step::Password),
+                                },
+
+                                gtk::Box {
+                                    set_orientation: gtk::Orientation::Vertical,
+                                    set_spacing: 6,
+
+                                    gtk::Label {
+                                        add_css_class: "title-1",
+                                        set_wrap: true,
+                                        set_justify: gtk::Justification::Center,
+                                        #[watch]
+                                        set_label: &model.step_text().title,
+                                    },
+                                    gtk::Label {
+                                        add_css_class: "dim-label",
+                                        set_wrap: true,
+                                        set_justify: gtk::Justification::Center,
+                                        #[watch]
+                                        set_label: model.step_text().description.as_deref().unwrap_or_default(),
+                                    },
+                                },
+
+                                gtk::Overlay {
+                                    set_halign: gtk::Align::Center,
+                                    #[watch]
+                                    set_visible: model.shows_cells(),
+
+                                    #[wrap(Some)]
+                                    #[name = "cells"]
+                                    set_child = &gtk::Box {
+                                        set_spacing: 10,
+                                    },
+
+                                    #[name = "code_text"]
+                                    add_overlay = &gtk::Text {
+                                        set_opacity: 0.0,
+                                        set_width_chars: 1,
+                                        set_input_purpose: gtk::InputPurpose::Digits,
+                                        update_property: &[gtk::accessible::Property::Label(&gettext("Code"))],
+                                        connect_changed => AuthMsg::CodeChanged,
+                                    },
+                                },
+
+                                gtk::ListBox {
+                                    #[watch]
+                                    set_visible: model.step != Step::Unsupported && !model.shows_cells(),
+                                    add_css_class: "boxed-list",
+                                    add_css_class: "auth-fields",
+                                    set_selection_mode: gtk::SelectionMode::None,
+
+                                    #[name = "country"]
+                                    adw::ComboRow {
+                                        add_css_class: "property",
+                                        set_title: &gettext("Country"),
+                                        set_use_subtitle: true,
+                                        set_model: Some(&gtk::StringList::new(&[])),
+                                        #[watch]
+                                        set_visible: model.step == Step::Phone && !model.countries.is_empty(),
+                                        connect_selected_notify[sender] => move |row| {
+                                            sender.input(AuthMsg::CountryPicked(row.selected()));
+                                        },
+                                    },
+
+                                    #[name = "entry"]
+                                    adw::EntryRow {
+                                        connect_changed[sender] => move |_| sender.input(AuthMsg::PhoneChanged),
+                                        #[watch]
+                                        set_title: &model.step_text().field,
+                                        #[watch]
+                                        set_visible: model.step != Step::Password,
+                                        connect_entry_activated => AuthMsg::Submit,
+                                    },
+
+                                    #[name = "password"]
+                                    adw::PasswordEntryRow {
+                                        set_title: &gettext("Password"),
+                                        #[watch]
+                                        set_visible: model.step == Step::Password,
+                                        connect_entry_activated => AuthMsg::Submit,
+                                    },
+                                },
+
+                                gtk::Button {
+                                    set_label: &gettext("Next"),
+                                    set_halign: gtk::Align::Center,
+                                    add_css_class: "auth-next",
+                                    #[watch]
+                                    set_sensitive: !model.is_busy,
+                                    #[watch]
+                                    set_visible: model.step != Step::Unsupported && !model.shows_cells(),
+                                    connect_clicked => AuthMsg::Submit,
+                                },
+
+                                gtk::Label {
+                                    add_css_class: "auth-hint",
+                                    add_css_class: "dim-label",
+                                    #[watch]
+                                    set_label: &gettext("Send SMS in {time}").replace("{time}", &format_countdown(model.seconds_left)),
+                                    #[watch]
+                                    set_visible: model.step == Step::Code && model.code_next && model.seconds_left > 0,
+                                },
+
+                                gtk::Button {
+                                    set_label: &gettext("Resend Code"),
+                                    set_halign: gtk::Align::Center,
+                                    add_css_class: "flat",
+                                    add_css_class: "auth-link",
+                                    #[watch]
+                                    set_sensitive: !model.is_busy,
+                                    #[watch]
+                                    set_visible: model.step == Step::Code && model.code_next && model.seconds_left == 0,
+                                    connect_clicked => AuthMsg::ResendCode,
+                                },
+
+                                gtk::Button {
+                                    set_halign: gtk::Align::Center,
+                                    add_css_class: "flat",
+                                    add_css_class: "auth-link",
+                                    #[watch]
+                                    set_label: &match model.step {
+                                        Step::Code => gettext("Change Number"),
+                                        _ => gettext("Log In by QR Code"),
+                                    },
+                                    #[watch]
+                                    set_visible: matches!(model.step, Step::Phone | Step::Code),
+                                    #[watch]
+                                    set_sensitive: !model.is_busy,
+                                    connect_clicked => AuthMsg::SwitchMethod,
+                                },
+                            },
+                        },
+                    },
+
+                    // After the pages, so the names exist when first applied.
+                    #[watch]
+                    set_visible_child_name: match model.step {
+                        Step::Loading => "loading",
+                        Step::Qr => "qr",
+                        _ => "form",
+                    },
+                },
             },
         }
     }
@@ -290,7 +480,6 @@ impl Component for AuthPage {
         let model = AuthPage {
             step: Step::Loading,
             is_busy: false,
-            qr: None,
             countries: Vec::new(),
             phone_seq: 0,
             last_digits: String::new(),
@@ -299,8 +488,29 @@ impl Component for AuthPage {
             code_phone: String::new(),
             code_in_app: false,
             code_next: false,
+            code_length: 0,
         };
         let widgets = view_output!();
+
+        let breakpoint = adw::Breakpoint::new(
+            adw::BreakpointCondition::parse("max-width: 680sp").expect("valid breakpoint"),
+        );
+        breakpoint.add_setter(
+            &widgets.qr_row,
+            "orientation",
+            Some(&gtk::Orientation::Vertical.to_value()),
+        );
+        breakpoint.add_setter(&widgets.qr_row, "spacing", Some(&24.to_value()));
+        for narrow in [
+            widgets.qr_row.upcast_ref::<gtk::Widget>(),
+            widgets.form.upcast_ref(),
+        ] {
+            breakpoint.add_setter(narrow, "valign", Some(&gtk::Align::Start.to_value()));
+            breakpoint.add_setter(narrow, "margin-top", Some(&24.to_value()));
+        }
+        breakpoint.add_setter(&widgets.logo, "pixel-size", Some(&96.to_value()));
+        root.add_breakpoint(breakpoint);
+        root.insert_action_group("auth", Some(&language_actions(&sender)));
 
         let countries_sender = sender.clone();
         relm4::spawn(async move {
@@ -323,13 +533,40 @@ impl Component for AuthPage {
     ) {
         match msg {
             AuthMsg::State(state) => {
+                if let AuthorizationState::WaitOtherDeviceConfirmation(qr_state) = &state {
+                    qr::show(&widgets.qr_area, &qr_state.link);
+                }
                 self.show_state(state, &sender);
                 widgets.entry.set_text("");
                 widgets.password.set_text("");
+                if self.shows_cells() {
+                    rebuild_cells(&widgets.cells, self.code_length);
+                    fill_cells(&widgets.cells, "");
+                    widgets.code_text.set_max_length(self.code_length as i32);
+                    widgets.code_text.set_text("");
+                    let code_text = widgets.code_text.clone();
+                    glib::idle_add_local_once(move || {
+                        code_text.grab_focus();
+                    });
+                }
+            }
+            AuthMsg::CodePhone(number) => self.code_phone = number,
+            AuthMsg::CodeChanged => {
+                let typed = widgets.code_text.text();
+                let code: String = typed.chars().filter(char::is_ascii_digit).collect();
+                if code != typed {
+                    widgets.code_text.set_text(&code);
+                    return;
+                }
+                fill_cells(&widgets.cells, &code);
+                if self.shows_cells() && code.len() == self.code_length {
+                    sender.input(AuthMsg::Submit);
+                }
             }
             AuthMsg::Submit => {
                 let text = match self.step {
                     Step::Password => widgets.password.text(),
+                    Step::Code if self.shows_cells() => widgets.code_text.text(),
                     _ => widgets.entry.text(),
                 };
                 let text = text.trim().to_owned();
@@ -422,22 +659,34 @@ impl Component for AuthPage {
         self.update_view(widgets, sender);
     }
 
-    fn update_cmd(&mut self, done: RequestDone, sender: ComponentSender<Self>, _root: &Self::Root) {
+    fn update_cmd_with_view(
+        &mut self,
+        widgets: &mut Self::Widgets,
+        done: RequestDone,
+        sender: ComponentSender<Self>,
+        _root: &Self::Root,
+    ) {
         self.is_busy = false;
 
-        let RequestDone(Some(error)) = done else {
-            return;
-        };
-        let _ = sender.output(AuthOutput::Error(error));
+        if let RequestDone(Some(error)) = done {
+            if self.shows_cells() {
+                widgets.code_text.set_text("");
+            }
+            let _ = sender.output(AuthOutput::Toast(error));
+        }
+        self.update_view(widgets, sender);
     }
 }
 
 impl AuthPage {
-    fn icon(&self) -> Option<&'static str> {
+    fn shows_cells(&self) -> bool {
+        self.step == Step::Code && self.code_length > 0
+    }
+
+    fn badge_icon(&self) -> &'static str {
         match self.step {
-            Step::Qr => None,
-            Step::Code => Some("phone-symbolic"),
-            _ => Some("ggram-chats-symbolic"),
+            Step::Password => "ggram-lock-symbolic",
+            _ => "ggram-phone-symbolic",
         }
     }
 
@@ -466,7 +715,6 @@ impl AuthPage {
                 )),
                 gettext("Password"),
             ),
-            Step::Qr => (gettext("Log In by QR Code"), None, String::new()),
             Step::Unsupported => (
                 gettext("Can't Log In Here Yet"),
                 Some(gettext(
@@ -474,7 +722,7 @@ impl AuthPage {
                 )),
                 String::new(),
             ),
-            Step::Loading => (String::new(), None, String::new()),
+            Step::Loading | Step::Qr => (String::new(), None, String::new()),
         };
         StepText {
             title,
@@ -494,15 +742,20 @@ impl AuthPage {
             AuthorizationState::WaitCode(state) => {
                 let info = state.code_info;
                 self.code_phone = format!("+{}", info.phone_number.trim_start_matches('+'));
+                self.code_length = code_length(&info.r#type);
                 self.code_in_app =
                     matches!(info.r#type, AuthenticationCodeType::TelegramMessage(_));
                 self.code_next = info.next_type.is_some();
+                let number = self.code_phone.clone();
+                let phone_sender = sender.clone();
+                relm4::spawn(async move {
+                    phone_sender.input(AuthMsg::CodePhone(phone::format(&number).await));
+                });
                 self.start_countdown(u32::try_from(info.timeout).unwrap_or_default(), sender);
                 Step::Code
             }
             AuthorizationState::WaitPassword(_) => Step::Password,
-            AuthorizationState::WaitOtherDeviceConfirmation(state) => {
-                self.qr = render_qr(&state.link);
+            AuthorizationState::WaitOtherDeviceConfirmation(_) => {
                 self.start_countdown(QR_REFRESH_SECONDS, sender);
                 Step::Qr
             }
@@ -521,11 +774,15 @@ impl AuthPage {
     fn start_countdown(&mut self, seconds: u32, sender: &ComponentSender<Self>) {
         self.seconds_left = seconds;
         if self.countdown.is_none() {
-            let sender = sender.clone();
-            self.countdown = Some(glib::timeout_add_local(Duration::from_secs(1), move || {
-                sender.input(AuthMsg::Tick);
-                glib::ControlFlow::Continue
-            }));
+            let sender = sender.input_sender().clone();
+            self.countdown =
+                Some(glib::timeout_add_local(
+                    Duration::from_secs(1),
+                    move || match sender.send(AuthMsg::Tick) {
+                        Ok(()) => glib::ControlFlow::Continue,
+                        Err(_) => glib::ControlFlow::Break,
+                    },
+                ));
         }
     }
 
@@ -583,6 +840,35 @@ impl AuthPage {
             RequestDone(result.err().map(|e| TdError::from(e).to_string()))
         });
     }
+}
+
+fn language_menu() -> gio::Menu {
+    let menu = gio::Menu::new();
+    for language in Language::ALL {
+        let item = gio::MenuItem::new(Some(&language.label()), None);
+        item.set_action_and_target_value(Some("auth.language"), Some(&language.key().to_variant()));
+        menu.append_item(&item);
+    }
+    menu
+}
+
+fn language_actions(sender: &ComponentSender<AuthPage>) -> gio::SimpleActionGroup {
+    let action = gio::SimpleAction::new_stateful(
+        "language",
+        Some(glib::VariantTy::STRING),
+        &preferences::load().language.key().to_variant(),
+    );
+    let sender = sender.clone();
+    action.connect_activate(move |action, target| {
+        let Some(target) = target else { return };
+        let Some(key) = target.str() else { return };
+        action.set_state(target);
+        preferences::update(|preferences| preferences.language = Language::from_key(key));
+        let _ = sender.output(AuthOutput::Toast(gettext("Restart to apply")));
+    });
+    let group = gio::SimpleActionGroup::new();
+    group.add_action(&action);
+    group
 }
 
 fn send_tdlib_parameters(sender: &ComponentSender<AuthPage>) {

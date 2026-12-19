@@ -25,6 +25,7 @@ use crate::modules::store::{self, Store};
 const CHAT_COUNT: i64 = 100;
 pub(super) const MESSAGE_COUNT: i64 = 200;
 const GROUP_MEMBER_IDS: std::ops::Range<i64> = 201..207;
+const OWN_USER_ID: i64 = 1_000;
 const WINDOW_HEIGHT: i32 = 1000;
 /// Pixels per frame of a simulated drag.
 const RESIZE_STEP: usize = 12;
@@ -137,6 +138,13 @@ pub fn fill_store(store: &mut Store) -> Vec<i64> {
     store
         .users
         .extend(user_ids.map(|id| (id, synthetic_user(id))));
+    store.users.insert(OWN_USER_ID, own_user());
+    store.apply(Update::Option(tdlib_rs::types::UpdateOption {
+        name: "my_id".into(),
+        value: tdlib_rs::enums::OptionValue::Integer(tdlib_rs::types::OptionValueInteger {
+            value: OWN_USER_ID,
+        }),
+    }));
 
     let chats: Vec<Chat> = (1..=CHAT_COUNT).map(synthetic_chat).collect();
     let ids = chats.iter().map(|chat| chat.id).collect();
@@ -227,6 +235,16 @@ fn synthetic_user(id: i64) -> User {
         status,
         accent_color_id: (id % 7) as i32,
         ..fixtures::user(id)
+    }
+}
+
+fn own_user() -> User {
+    User {
+        first_name: "Viktor".into(),
+        last_name: "Bench".into(),
+        phone_number: "380501234567".into(),
+        status: UserStatus::Online(Default::default()),
+        ..fixtures::user(OWN_USER_ID)
     }
 }
 
@@ -541,9 +559,13 @@ fn media_content(chat_id: i64, id: i64, dice: &mut Dice) -> MessageContent {
         _ => MessageContent::MessageVoiceNote(MessageVoiceNote {
             voice_note: VoiceNote {
                 duration: 12,
-                waveform:
-                    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-                        .into(),
+                waveform: {
+                    let samples: Vec<u8> = (0..100u32)
+                        .map(|i| (4 + (i * 7 + i / 3) % 26) as u8)
+                        .collect();
+                    gtk::glib::base64_encode(&crate::features::media::encode_waveform(&samples))
+                        .into()
+                },
                 mime_type: "audio/ogg".into(),
                 voice: remote_file(file_id, 40_000),
                 ..Default::default()

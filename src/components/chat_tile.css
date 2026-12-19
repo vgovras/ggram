@@ -31,3 +31,20 @@
   font-size: 10px;
   font-weight: bold;
 }
+
+.skeleton-row {
+  padding: 8px 18px;
+}
+
+.skeleton-circle,
+.skeleton-bar {
+  background-color: var(--hover);
+}
+
+.skeleton-circle {
+  border-radius: 999px;
+}
+
+.skeleton-bar {
+  border-radius: 6px;
+}

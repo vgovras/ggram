@@ -12,6 +12,7 @@ use crate::modules::store;
 impl App {
     pub(super) fn reset_session(&mut self, window: &adw::ApplicationWindow) {
         self.is_ready = false;
+        self.open_chat = None;
         *self.store.borrow_mut() = store::Store::default();
         avatar::clear();
         media::clear();

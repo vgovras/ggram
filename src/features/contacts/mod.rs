@@ -11,7 +11,7 @@ use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 use tdlib_rs::enums;
 use tdlib_rs::functions;
 
-use crate::components::chat_tile::{ChatTile, ChatTileData, TileLayout};
+use crate::components::chat_tile::{ChatTile, ChatTileData, TileLayout, skeleton_rows};
 use crate::libs::tdlib::{self, TdError, call};
 use crate::modules::store::SharedStore;
 use load::Fetched;
@@ -110,13 +110,11 @@ impl Component for Contacts {
             },
 
             #[wrap(Some)]
-            set_content = &gtk::Overlay {
-                #[wrap(Some)]
-                set_child = &gtk::Stack {
-                    add_named[Some("list")] = &gtk::ScrolledWindow {
-                        set_hscrollbar_policy: gtk::PolicyType::Never,
+            set_content = &gtk::Stack {
+                add_named[Some("list")] = &gtk::ScrolledWindow {
+                    set_hscrollbar_policy: gtk::PolicyType::Never,
 
-                        gtk::Box {
+                    gtk::Box {
                         set_orientation: gtk::Orientation::Vertical,
 
                         gtk::ListBox {
@@ -137,11 +135,16 @@ impl Component for Contacts {
                         },
 
                         gtk::Label {
-                            set_label: &gettext("Sorted by name"),
+                            set_label: &gettext("Sorted by Name"),
                             set_xalign: 0.0,
                             add_css_class: "contacts-section",
                             #[watch]
                             set_visible: model.has_contacts,
+                        },
+
+                        skeleton_rows() -> gtk::Box {
+                            #[watch]
+                            set_visible: !model.is_loaded,
                         },
 
                         #[local_ref]
@@ -149,30 +152,26 @@ impl Component for Contacts {
                             add_css_class: "navigation-sidebar",
                             set_single_click_activate: true,
                             set_vexpand: true,
+                            #[watch]
+                            set_visible: model.is_loaded,
                             connect_activate[sender] => move |_, position| {
                                 sender.input(ContactsMsg::Activate(position));
                             },
                         },
-                        },
-                    },
-
-                    add_named[Some("empty")] = &adw::StatusPage {
-                        set_icon_name: Some("ggram-users-symbolic"),
-                        set_title: &gettext("No Contacts"),
-                        set_description: Some(&gettext("Contacts you add in Telegram appear here")),
-                    },
-
-                    #[watch]
-                    set_visible_child_name: if model.is_loaded && !model.has_contacts {
-                        "empty"
-                    } else {
-                        "list"
                     },
                 },
 
-                add_overlay = &adw::Spinner {
-                    #[watch]
-                    set_visible: !model.is_loaded,
+                add_named[Some("empty")] = &adw::StatusPage {
+                    set_icon_name: Some("ggram-users-symbolic"),
+                    set_title: &gettext("No Contacts"),
+                    set_description: Some(&gettext("Contacts you add in Telegram appear here")),
+                },
+
+                #[watch]
+                set_visible_child_name: if model.is_loaded && !model.has_contacts {
+                    "empty"
+                } else {
+                    "list"
                 },
             },
         }
@@ -276,7 +275,7 @@ impl Component for Contacts {
             }
         }
         // `update_with_view` replaces the generated view update: without this the
-        // `#[watch]` setters (the spinner, the empty page) never run.
+        // `#[watch]` setters (the skeleton rows, the empty page) never run.
         self.update_view(widgets, view_sender);
     }
 }

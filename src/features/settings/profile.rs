@@ -129,6 +129,7 @@ impl Profile {
         self.separator.set_visible(has_phone && username.is_some());
         self.phone.set_visible(has_phone);
         if has_phone {
+            self.phone.set_label(&format!("+{}", user.phone_number));
             let (label, number) = (self.phone.clone(), user.phone_number.clone());
             relm4::spawn_local(async move { label.set_label(&phone::format(&number).await) });
         }

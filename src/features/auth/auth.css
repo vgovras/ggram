@@ -1,5 +1,14 @@
-.qr-code {
-  border-radius: 12px;
+.qr-card {
+  padding: 16px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-popover);
+  background: var(--qr-bg);
+  color: var(--qr-fg);
+}
+
+.qr-logo {
+  border-radius: 14px;
+  background: var(--qr-bg);
 }
 
 .qr-step-number {
@@ -10,4 +19,67 @@
   color: var(--accent-on);
   font-size: 13px;
   font-weight: 700;
+}
+
+.auth-next {
+  min-height: 48px;
+  min-width: 220px;
+  padding: 0 32px;
+  border-radius: 24px;
+  background-image: linear-gradient(135deg, var(--accent-bg), var(--accent-2));
+  color: var(--accent-on);
+  font-weight: 700;
+  box-shadow: var(--shadow-popover);
+}
+
+.auth-link {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.qr-column .auth-link {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.auth-badge {
+  -gtk-icon-size: 44px;
+  padding: 26px;
+  border-radius: 999px;
+  background-color: var(--accent-tint);
+  color: var(--accent);
+}
+
+.auth-hint {
+  font-size: 14px;
+}
+
+.qr-spinner {
+  color: var(--accent);
+}
+
+.qr-countdown {
+  font-size: 13px;
+}
+
+.code-cell {
+  min-width: 48px;
+  min-height: 58px;
+  border-radius: 12px;
+  background-color: var(--card-bg);
+  box-shadow: var(--shadow-card);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.code-cell.active {
+  box-shadow: 0 0 0 2px var(--accent-bg);
+}
+
+.auth-fields row.entry > box.header > .editable-area > .edit-icon {
+  opacity: 0;
 }

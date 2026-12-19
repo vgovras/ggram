@@ -169,6 +169,41 @@ impl ChatTile {
     }
 }
 
+/// Static placeholders for a list that is still loading.
+pub fn skeleton_rows() -> gtk::Box {
+    const ROWS: usize = 6;
+    let column = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .valign(gtk::Align::Start)
+        .can_target(false)
+        .build();
+    for _ in 0..ROWS {
+        let row = gtk::Box::builder()
+            .css_classes(["skeleton-row"])
+            .spacing(12)
+            .build();
+        let lines = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .valign(gtk::Align::Center)
+            .spacing(8)
+            .build();
+        for width in [150, 210] {
+            let bar = gtk::Box::builder()
+                .css_classes(["skeleton-bar"])
+                .halign(gtk::Align::Start)
+                .build();
+            bar.set_size_request(width, 12);
+            lines.append(&bar);
+        }
+        let circle = gtk::Box::builder().css_classes(["skeleton-circle"]).build();
+        circle.set_size_request(48, 48);
+        row.append(&circle);
+        row.append(&lines);
+        column.append(&row);
+    }
+    column
+}
+
 pub fn bind_avatar(
     avatar: &adw::Avatar,
     bound_file: &Rc<Cell<i32>>,

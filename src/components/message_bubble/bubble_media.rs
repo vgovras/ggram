@@ -119,6 +119,7 @@ impl MediaContent {
                     #[name = "card_detail"]
                     gtk::Label {
                         add_css_class: "caption",
+                        add_css_class: "card-detail",
                         add_css_class: "dim-label",
                         set_xalign: 0.0,
                         set_ellipsize: gtk::pango::EllipsizeMode::End,
@@ -271,6 +272,9 @@ impl MediaContent {
 /// Narrow enough for a voice card to fit the chat pane at its smallest width.
 const WAVEFORM_WIDTH: i32 = 96;
 const WAVEFORM_HEIGHT: i32 = 24;
+const BAR_WIDTH: f64 = 3.0;
+pub(crate) const BAR_STEP: i32 = 5;
+const MIN_BAR_HEIGHT: f64 = 4.0;
 
 /// The button, chip, progress bar and card text for the file's state.
 fn refresh_media(widgets: &MediaContent, media: &Media, file: &File) {
@@ -347,8 +351,8 @@ fn connect_media(widgets: &MediaContent) {
     });
 }
 
-/// One bar per sample, 2 px wide with 1 px gaps, in the label's colour.
-fn draw_waveform(
+/// One round-capped bar per sample, 3 px wide with 2 px gaps, in the label's colour.
+pub(crate) fn draw_waveform(
     area: &gtk::DrawingArea,
     cr: &relm4::gtk::cairo::Context,
     width: i32,
@@ -366,12 +370,16 @@ fn draw_waveform(
         f64::from(color.blue()),
         f64::from(color.alpha()),
     );
-    let bars = usize::try_from(width / 3).unwrap_or_default().max(1);
+    cr.set_line_width(BAR_WIDTH);
+    cr.set_line_cap(relm4::gtk::cairo::LineCap::Round);
+    let bars = usize::try_from(width / BAR_STEP).unwrap_or_default().max(1);
     for bar in 0..bars {
         let sample = samples[bar * samples.len() / bars];
-        let bar_height = (f64::from(sample) / 31.0 * f64::from(height)).max(2.0);
-        let x = bar as f64 * 3.0;
-        cr.rectangle(x, (f64::from(height) - bar_height) / 2.0, 2.0, bar_height);
+        let bar_height = (f64::from(sample) / 31.0 * f64::from(height)).max(MIN_BAR_HEIGHT);
+        let x = bar as f64 * f64::from(BAR_STEP) + BAR_WIDTH / 2.0;
+        let top = (f64::from(height) - bar_height) / 2.0 + BAR_WIDTH / 2.0;
+        cr.move_to(x, top);
+        cr.line_to(x, top + bar_height - BAR_WIDTH);
     }
-    let _ = cr.fill();
+    let _ = cr.stroke();
 }

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Telegram GTK 4 — іконка застосунку</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1100px; height: 780px; box-sizing: border-box; padding: 40px; display: flex; gap: 40px; background: #fafafb; color: #1f1f21; font-family: 'Adwaita Sans', Inter, Cantarell, system-ui, sans-serif; font-size: 15px; line-height: 21px; -webkit-font-smoothing: antialiased">
+
+<div style="width: 400px; flex: none; display: flex; flex-direction: column; gap: 20px">
+<div style="height: 400px; border-radius: 24px; background: #ffffff; box-shadow: 0 1px 3px #00000014, 0 0 0 1px #00000008; display: grid; place-items: center; background-image: linear-gradient(#0000000a 1px, transparent 1px), linear-gradient(90deg, #0000000a 1px, transparent 1px); background-size: 25px 25px; background-position: 0 0">
+<img src="/_blob/b9fca8464d92488059ba4681d2c6c184" alt="Іконка застосунку (тимчасова)" style="width: 256px; height: 256px; display: block">
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 20px; line-height: 26px; font-weight: 800">Telegram GTK</span>
+<span style="color: #646466">Тимчасова заглушка</span>
+</div>
+</div>
+
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="flex: 1; padding: 20px; border-radius: 16px; background: #ffffff; box-shadow: 0 1px 3px #00000014, 0 0 0 1px #00000008; display: flex; align-items: flex-end; justify-content: space-around">
+<sc-for list="{{sizes}}" as="s" hint-placeholder-count="4"><span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><img src="/_blob/b9fca8464d92488059ba4681d2c6c184" alt="" style="width: {{s.px}}; height: {{s.px}}; display: block"><span style="font-size: 12px; color: #646466">{{s.label}}</span></span></sc-for>
+</div>
+<div style="flex: 1; padding: 20px; border-radius: 16px; background: #222226; display: flex; align-items: flex-end; justify-content: space-around">
+<sc-for list="{{sizes}}" as="s" hint-placeholder-count="4"><span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><img src="/_blob/b9fca8464d92488059ba4681d2c6c184" alt="" style="width: {{s.px}}; height: {{s.px}}; display: block"><span style="font-size: 12px; color: #9a9a9e">{{s.label}}</span></span></sc-for>
+</div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { sizes: [{ px: '128px', label: '128' }, { px: '64px', label: '64' }, { px: '48px', label: '48' }, { px: '32px', label: '32' }] };
+  }
+}
+</script>
+</body>
+</html>

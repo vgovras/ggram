@@ -1,6 +1,6 @@
-# Design handoff (telegram-gtk-design.zip)
+# Design handoff (docs/design)
 
-Source: `telegram-gtk-design.zip` in the repo root, unpacked to `/tmp/ggram-design` (`HANDOFF.md`, `design-system/`, `mockups/*.dc.html` — HTML references, not code). Unpack again with `unzip -o telegram-gtk-design.zip -d /tmp/ggram-design` if missing.
+Source: `docs/design/` (`HANDOFF.md`, `design-system/`, `mockups/*.dc.html` — HTML references, not code).
 
 ## Decisions
 

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use gettextrs::gettext;
 use relm4::gtk::glib::{KeyFile, KeyFileFlags};
 
 use crate::libs::paths::data_file;
@@ -81,7 +82,7 @@ pub enum Language {
 impl Language {
     pub const ALL: [Language; 3] = [Language::System, Language::English, Language::Ukrainian];
 
-    fn key(self) -> &'static str {
+    pub(crate) fn key(self) -> &'static str {
         match self {
             Language::System => "system",
             Language::English => "en",
@@ -89,11 +90,19 @@ impl Language {
         }
     }
 
-    fn from_key(key: &str) -> Self {
+    pub(crate) fn from_key(key: &str) -> Self {
         Self::ALL
             .into_iter()
             .find(|language| language.key() == key)
             .unwrap_or(Language::System)
+    }
+
+    pub fn label(self) -> String {
+        match self {
+            Language::System => gettext("System"),
+            Language::English => "English".to_owned(),
+            Language::Ukrainian => "Українська".to_owned(),
+        }
     }
 
     /// The `LANGUAGE` value gettext reads before the locale; `None` keeps the environment's.

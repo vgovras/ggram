@@ -13,6 +13,7 @@ use tdlib_rs::enums::{self, ChatList, FoundMessages, SearchMessagesFilter};
 use tdlib_rs::functions;
 use tdlib_rs::types::Message;
 
+use crate::components::chat_tile::skeleton_rows;
 use crate::libs::tdlib;
 use crate::libs::tdlib::call;
 use crate::modules::store::SharedStore;
@@ -147,21 +148,24 @@ impl SimpleComponent for GlobalSearch {
             set_hexpand: true,
             set_vexpand: true,
 
-            #[local_ref]
-            tabs -> adw::ToggleGroup {
-                set_can_shrink: true,
-                set_margin_start: 12,
-                set_margin_end: 12,
-                set_margin_top: 4,
-                set_margin_bottom: 8,
-                connect_active_notify[sender] => move |group| {
-                    let tab = usize::try_from(group.active())
-                        .ok()
-                        .and_then(|index| SearchTab::ALL.get(index));
-                    if let Some(&tab) = tab {
-                        sender.input(GlobalSearchMsg::SetTab(tab));
-                    }
+            gtk::ScrolledWindow {
+                set_vscrollbar_policy: gtk::PolicyType::Never,
+                set_hscrollbar_policy: gtk::PolicyType::External,
+
+                #[local_ref]
+                tabs -> gtk::Box {
+                    add_css_class: "search-filters",
                 },
+            },
+
+            gtk::Label {
+                add_css_class: "caption-heading",
+                add_css_class: "search-heading",
+                set_xalign: 0.0,
+                #[watch]
+                set_label: &model.heading(),
+                #[watch]
+                set_visible: model.has_rows(),
             },
 
             gtk::Overlay {
@@ -196,7 +200,7 @@ impl SimpleComponent for GlobalSearch {
                     set_visible: model.is_empty(),
                 },
 
-                add_overlay = &adw::Spinner {
+                add_overlay = &skeleton_rows() -> gtk::Box {
                     #[watch]
                     set_visible: model.is_loading(),
                 },
@@ -209,9 +213,22 @@ impl SimpleComponent for GlobalSearch {
         root: Self::Root,
         sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
-        let tabs = adw::ToggleGroup::new();
+        let tabs = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let mut first: Option<gtk::ToggleButton> = None;
         for tab in SearchTab::ALL {
-            tabs.add(adw::Toggle::builder().label(tab.label()).build());
+            let pill = gtk::ToggleButton::builder().label(tab.label()).build();
+            pill.set_group(first.as_ref());
+            let sender = sender.clone();
+            pill.connect_toggled(move |pill| {
+                if pill.is_active() {
+                    sender.input(GlobalSearchMsg::SetTab(tab));
+                }
+            });
+            tabs.append(&pill);
+            first.get_or_insert(pill);
+        }
+        if let Some(first) = first {
+            first.set_active(true);
         }
 
         let results = gtk::ListBox::new();
@@ -302,6 +319,15 @@ impl GlobalSearch {
 
     fn is_empty(&self) -> bool {
         !self.query.is_empty() && self.pending == 0 && !self.has_rows()
+    }
+
+    fn heading(&self) -> String {
+        let (title, count) = if self.tab == SearchTab::Chats {
+            (gettext("Chats · {count}"), self.entries.borrow().len())
+        } else {
+            (gettext("Messages · {count}"), self.hits.len())
+        };
+        title.replace("{count}", &count.to_string())
     }
 
     fn is_loading(&self) -> bool {

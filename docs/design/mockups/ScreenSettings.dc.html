@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Налаштування</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.tg{--wbg:#fafafb;--hbg:#ffffff;--sbg:#ebebed;--fg:#1f1f21;--dim:#646466;--bd:#00000024;--hov:#0000000f;--sel:#0000001a;--bin:#ffffff;--on:#26a269;--mute:#d9d9db;--err:#c01c28;--glass:#ffffffd6;--patop:.55;--ab1:#d2f2d9;--af1:#26734d;--ab2:#e6d8f2;--af2:#613583;--ab3:#cce0f6;--af3:#1a5fb4;--ab4:#ffe0c4;--af4:#a34d00;--sh:0 1px 2px #00000014,0 0 0 1px #00000008;--shp:0 4px 18px #0000001f,0 1px 3px #00000014}
+.tg[data-theme="dark"]{--wbg:#222226;--hbg:#2e2e32;--sbg:#2e2e32;--fg:#ffffff;--dim:#9a9a9e;--bd:#ffffff1f;--hov:#ffffff12;--sel:#ffffff1f;--bin:#2e2e32;--on:#2ec27e;--mute:#4a4a50;--err:#ff938c;--glass:#2e2e32d9;--patop:.045;--ab1:#1f5236;--af1:#b8ecc8;--ab2:#4a2763;--af2:#dcc5f0;--ab3:#1a4a7c;--af3:#b5d4f7;--ab4:#6e3a0a;--af4:#ffd1a8;--sh:0 1px 2px #00000052;--shp:0 4px 18px #00000066,0 1px 3px #00000052}
+.tg button{font:inherit;color:inherit;border:0;cursor:pointer}
+.tg .ib{width:34px;height:34px;border-radius:6px;background:transparent;display:grid;place-items:center;flex:none}
+.tg .ib:hover,.tg .row:hover{background:var(--hov)}
+.tg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tg input{border:0;background:transparent;outline:none;font:inherit;color:var(--fg);flex:1;min-width:0;width:0}
+.tg input::placeholder{color:var(--dim)}
+.tg .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg .b{max-width:78%;padding:6px 12px;border-radius:18px;background:var(--bin);box-shadow:var(--sh);align-self:flex-start}
+.tg .b.o{align-self:flex-end;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#ffffff;box-shadow:none}
+.tg .m{float:right;margin:6px 0 -4px 12px;display:inline-flex;align-items:center;gap:3px;font-size:12px;line-height:16px;color:var(--dim)}
+.tg .o .m{color:#ffffff}
+.tg a.row{display:flex;color:inherit;text-decoration:none}
+.tg a.ib{color:inherit}
+.tg .rx{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;background:var(--glass);box-shadow:var(--sh);font-size:13px;font-weight:700}
+.tg .rx.me{background:var(--acc);color:#ffffff}
+.tg .wp{background:linear-gradient(160deg,var(--wp1),var(--wp2))}
+.tg .pat{background-image:url(/_blob/d4029204898e904de698c9979eecff9b);background-size:240px;opacity:var(--patop)}
+.tg .av{background-image:linear-gradient(#ffffff3d,#00000012)}
+.tg .gl{background:var(--glass);box-shadow:var(--shp)}
+@keyframes shim{0%{background-position:-200px 0}100%{background-position:400px 0}}
+@keyframes ripple{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.9);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tg .sk{border-radius:8px;background:linear-gradient(90deg,var(--hov) 0,var(--sel) 120px,var(--hov) 240px);background-size:600px 100%;animation:shim 1.4s infinite linear}
+.tg mark{background:var(--acct);color:var(--accfg);border-radius:3px;padding:0 1px}
+@media (prefers-reduced-motion: reduce){.tg *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="tg" data-theme="{{theme}}" style="position: relative; width: 100%; height: 800px; box-sizing: border-box; padding: 32px; background: var(--wp1); font-family: 'Adwaita Sans', Inter, Cantarell, system-ui, sans-serif; font-size: 15px; line-height: 21px; color: var(--fg); -webkit-font-smoothing: antialiased; {{accCss}}">
+<div style="position: relative; display: flex; height: 100%; max-width: 1280px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: var(--wbg); box-shadow: 0 2px 6px #0000001f, 0 8px 30px #00000029">
+<nav aria-label="Розділи" style="order: {{railOrder}}; width: 80px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; background: var(--sbg); box-shadow: {{railEdge}}">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button aria-current="{{t.cur}}" onClick="{{t.pick}}" style="width: 72px; height: 62px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; line-height: 16px; color: {{t.lc}}; font-weight: {{t.fw}}">
+<span style="position: relative; width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; background: {{t.pb}}; color: {{t.ic}}; transition: background .2s ease"><svg viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px; stroke-width: 1.8"><path d="{{t.d}}" fill="{{t.fill}}"/></svg><sc-if value="{{t.badge}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: -4px; left: 31px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--acc); color: #ffffff; font-size: 11px; line-height: 18px; font-weight: 700; box-shadow: 0 0 0 2px var(--sbg)">{{t.badge}}</span></sc-if><sc-if value="{{t.dot}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 3px; left: 35px; width: 8px; height: 8px; border-radius: 50%; background: var(--err); box-shadow: 0 0 0 2px var(--sbg)"></span></sc-if></span>
+<span class="ell" style="max-width: 100%">{{t.label}}</span>
+</button>
+</sc-for>
+<span style="flex: 1"></span>
+<button aria-label="Мій профіль" class="av" style="width: 40px; height: 40px; border-radius: 50%; background-color: var(--ab2); color: var(--af2); font-size: 14px; font-weight: 700; box-shadow: 0 0 0 2px var(--sbg), 0 0 0 4px var(--acc)">ВГ</button>
+</nav>
+<aside style="order: 1; width: 340px; flex: none; display: flex; flex-direction: column; background: var(--sbg); box-shadow: inset -1px 0 var(--bd)"><div style="height: 47px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px">
+<button class="ib" aria-label="Головне меню"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+<div style="flex: 1; text-align: center; font-weight: 700">Telegram</div>
+<button class="ib" aria-label="Новий чат"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/></svg></button>
+</div>
+<div style="padding: 0 12px 6px">
+<label style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; background: var(--hov); color: var(--dim)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Пошук" aria-label="Пошук"></label>
+</div>
+<div style="display: flex; gap: 8px; padding: 4px 12px 10px; overflow: hidden">
+<sc-for list="{{stories}}" as="s" hint-placeholder-count="6">
+<button aria-label="Історія: {{s.name}}" style="flex: none; width: 58px; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0">
+<span style="position: relative; display: block; flex: none; width: 48px; height: 48px; padding: 3px; box-sizing: border-box; border-radius: 50%; background: {{s.ring}}"><span class="av" style="width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; border: 2px solid var(--sbg); background-clip: padding-box; background-color: {{s.ab}}; color: {{s.af}}">{{s.ini}}</span><sc-if value="{{s.me}}" hint-placeholder-val="{{false}}"><span style="position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: #ffffff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--sbg)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 12px; height: 12px; stroke-width: 2.2"><path d="M8 3.5v9M3.5 8h9"/></svg></span></sc-if></span>
+<span class="ell" style="max-width: 100%; font-size: 12px; line-height: 16px; color: {{s.nc}}">{{s.name}}</span>
+</button>
+</sc-for>
+</div>
+<div style="padding: 0 12px 6px"><div role="tablist" aria-label="Папки" style="display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: var(--hov)">
+<button role="tab" aria-selected="true" style="flex: 1; height: 30px; border-radius: 7px; background: var(--hbg); box-shadow: var(--sh); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px">Усі <span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--acc); color: #ffffff; font-size: 11px; line-height: 18px">16</span></button>
+<button role="tab" aria-selected="false" style="flex: 1; height: 30px; border-radius: 7px; background: transparent; font-size: 13px; color: var(--dim)">Особисті</button>
+<button role="tab" aria-selected="false" style="flex: 1; height: 30px; border-radius: 7px; background: transparent; font-size: 13px; color: var(--dim); display: flex; align-items: center; justify-content: center; gap: 5px">Робота <span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--mute); color: var(--fg); font-size: 11px; line-height: 18px; font-weight: 700">4</span></button>
+<button role="tab" aria-selected="false" style="flex: 1; height: 30px; border-radius: 7px; background: transparent; font-size: 13px; color: var(--dim)">Канали</button>
+</div></div>
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px; overflow: hidden">
+<sc-for list="{{chats}}" as="c" hint-placeholder-count="8">
+<button class="row" style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 8px; text-align: left; background: {{c.bg}}">
+<span class="av" style="position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 17px; background-color: {{c.ab}}; color: {{c.af}}">{{c.ini}}<sc-if value="{{c.online}}" hint-placeholder-val="{{false}}"><span style="position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; border-radius: 50%; background: var(--on); box-shadow: 0 0 0 2px var(--sbg)"></span></sc-if></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; gap: 4px; align-items: center"><span class="ell" style="font-weight: 700">{{c.name}}</span><sc-if value="{{c.star}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 16 16" role="img" aria-label="Емодзі-статус" style="width: 16px; height: 16px; flex: none; color: var(--acc)"><path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.2l-3.9 2.2.9-4.4-3.3-3 4.4-.5z" fill="currentColor"/></svg></sc-if><sc-if value="{{c.muted}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 16 16" aria-label="Без звуку" role="img" style="width: 13px; height: 13px; flex: none; color: var(--dim)"><path d="M4 11V7a4 4 0 0 1 7.2-2.4M12 7v4l1 1.5H5.5M6.5 14h3M2.5 2.5l11 11"/></svg></sc-if><span style="flex: 1"></span><sc-if value="{{c.read}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 16 16" aria-label="Прочитано" role="img" style="width: 15px; height: 15px; color: var(--accfg)"><path d="M1.5 8.5l3 3 6-6.5M7.5 11.5l.5.5 6-6.5"/></svg></sc-if><span style="font-size: 12px; line-height: 16px; color: var(--dim)">{{c.time}}</span></span>
+<span style="display: flex; gap: 6px; align-items: center"><span class="ell" style="flex: 1; font-size: 14px; line-height: 20px; color: var(--dim)"><span style="color: {{c.ac}}">{{c.who}}</span>{{c.prev}}</span><sc-if value="{{c.n}}" hint-placeholder-val="{{false}}"><span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; font-size: 12px; line-height: 20px; font-weight: 700; text-align: center; background: {{c.nb}}; color: {{c.nf}}">{{c.n}}</span></sc-if><sc-if value="{{c.pinned}}" hint-placeholder-val="{{false}}"><svg viewBox="0 0 16 16" aria-label="Закріплено" role="img" style="width: 14px; height: 14px; color: var(--dim)"><path d="M9.5 2.5l4 4-2 1-2.5 2.5.5 3-1 1-6-6 1-1 3 .5L9 5zM5 11l-2.5 2.5"/></svg></sc-if></span>
+</span>
+</button>
+</sc-for>
+</div></aside>
+<main style="order: 1; position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div style="position: relative; height: 47px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; background: var(--hbg); box-shadow: inset 0 -1px var(--bd)"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center"><span style="font-weight: 700; line-height: 20px">Налаштування</span></div><button aria-label="Закрити вікно" style="width: 24px; height: 24px; margin: 0 6px; border-radius: 50%; background: var(--hov); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 12px; height: 12px; stroke-width: 2"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div><div style="flex: 1; overflow: hidden; padding: 24px 0"><div style="width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span class="av" style="position: relative; flex: none; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 32px; background-color: var(--ab2); color: var(--af2); box-shadow: 0 0 0 3px var(--wbg), 0 0 0 6px var(--acc)">ВГ</span><span style="display: flex; align-items: center; gap: 6px; font-size: 22px; line-height: 28px; font-weight: 800">Вячеслав <svg viewBox="0 0 16 16" role="img" aria-label="Емодзі-статус" style="width: 16px; height: 16px; flex: none; color: var(--acc)"><path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.2l-3.9 2.2.9-4.4-3.3-3 4.4-.5z" fill="currentColor"/></svg></span><span style="color: var(--dim)">+380 67 000 00 00 · @slava</span></div>
+<div><div style="font-weight: 700; margin: 0 0 8px 4px">Вигляд</div><div style="border-radius: 12px; background: var(--hbg); box-shadow: var(--sh); overflow: hidden"><div style="box-shadow: inset 0 -1px var(--bd)"><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 14px"><span style="flex: 1; display: flex; flex-direction: column">Тема</span></div><div style="padding: 0 14px 14px"><div style="display: flex; gap: 12px"><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 100%; height: 64px; border-radius: 10px; background: linear-gradient(90deg,#fafafb 50%,#222226 50%); box-shadow: 0 0 0 2px var(--acc); display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 10px; box-sizing: border-box"><span style="width: 55%; height: 10px; border-radius: 5px; background: #ffffff"></span><span style="width: 45%; height: 10px; border-radius: 5px; background: linear-gradient(135deg,var(--acc),var(--acc2)); align-self: flex-end"></span></span><span style="font-size: 13px; font-weight: 700">Системна</span></span><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 100%; height: 64px; border-radius: 10px; background: #fafafb; box-shadow: var(--sh); display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 10px; box-sizing: border-box"><span style="width: 55%; height: 10px; border-radius: 5px; background: #ffffff"></span><span style="width: 45%; height: 10px; border-radius: 5px; background: linear-gradient(135deg,var(--acc),var(--acc2)); align-self: flex-end"></span></span><span style="font-size: 13px; ">Світла</span></span><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 100%; height: 64px; border-radius: 10px; background: #222226; box-shadow: var(--sh); display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 10px; box-sizing: border-box"><span style="width: 55%; height: 10px; border-radius: 5px; background: #3a3a3f"></span><span style="width: 45%; height: 10px; border-radius: 5px; background: linear-gradient(135deg,var(--acc),var(--acc2)); align-self: flex-end"></span></span><span style="font-size: 13px; ">Темна</span></span></div></div></div><div style="box-shadow: inset 0 -1px var(--bd)"><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 14px"><span style="flex: 1; display: flex; flex-direction: column">Акцентний колір<span style="font-size: 13px; line-height: 18px; color: var(--dim)">Системний — з налаштувань GNOME</span></span><span style="display: flex; gap: 8px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #1c71d8; box-shadow: 0 0 0 2px var(--hbg), 0 0 0 4px #1c71d8"></span><span style="width: 32px; height: 32px; border-radius: 50%; background: #0e7a86; box-shadow: none"></span><span style="width: 32px; height: 32px; border-radius: 50%; background: #813d9c; box-shadow: none"></span><span style="width: 32px; height: 32px; border-radius: 50%; background: #b02f6c; box-shadow: none"></span><span style="width: 32px; height: 32px; border-radius: 50%; background: #c04a00; box-shadow: none"></span><span style="width: 32px; height: 32px; border-radius: 50%; background: #6f8396; box-shadow: none"></span></span></div></div><div style="box-shadow: none"><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 14px"><span style="flex: 1; display: flex; flex-direction: column">Шпалери чату</span></div><div style="padding: 0 14px 14px"><div style="display: flex; gap: 10px"><span style="flex: 1; height: 72px; border-radius: 10px; background: linear-gradient(160deg,var(--wp1),var(--wp2)); box-shadow: 0 0 0 2px var(--acc)"></span><span style="flex: 1; height: 72px; border-radius: 10px; background: url(/_blob/e7ccbb27b946e6f6524d0c1212ec4414) center/cover; box-shadow: var(--sh)"></span><span style="flex: 1; height: 72px; border-radius: 10px; background: url(/_blob/41f510a70ca75b43eaaed0a389252487) center/cover; box-shadow: var(--sh)"></span><span style="flex: 1; height: 72px; border-radius: 10px; background: var(--sbg); box-shadow: var(--sh)"></span></div></div></div></div></div>
+<div><div style="border-radius: 12px; background: var(--hbg); box-shadow: var(--sh); overflow: hidden"><div style="box-shadow: inset 0 -1px var(--bd)"><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 14px"><span style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--acct); color: var(--accfg); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 14h3"/></svg></span><span style="flex: 1; display: flex; flex-direction: column">Сповіщення і звуки</span><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px; color: var(--dim)"><path d="M6 3l5 5-5 5"/></svg></div></div><div style="box-shadow: inset 0 -1px var(--bd)"><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 14px"><span style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--acct); color: var(--accfg); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span><span style="flex: 1; display: flex; flex-direction: column">Конфіденційність</span><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px; color: var(--dim)"><path d="M6 3l5 5-5 5"/></svg></div></div><div style="box-shadow: inset 0 -1px var(--bd)"><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 14px"><span style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--acct); color: var(--accfg); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5.5 14h5"/></svg></span><span style="flex: 1; display: flex; flex-direction: column">Пристрої<span style="font-size: 13px; line-height: 18px; color: var(--dim)">3 активні сеанси</span></span><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px; color: var(--dim)"><path d="M6 3l5 5-5 5"/></svg></div></div><div style="box-shadow: inset 0 -1px var(--bd)"><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 14px"><span style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--acct); color: var(--accfg); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M2 5a1.5 1.5 0 0 1 1.5-1.5h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/></svg></span><span style="flex: 1; display: flex; flex-direction: column">Папки чатів</span><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px; color: var(--dim)"><path d="M6 3l5 5-5 5"/></svg></div></div><div style="box-shadow: none"><div style="min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 14px"><span style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--acct); color: var(--accfg); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg></span><span style="flex: 1; display: flex; flex-direction: column">Мова<span style="font-size: 13px; line-height: 18px; color: var(--dim)">Українська</span></span><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px; color: var(--dim)"><path d="M6 3l5 5-5 5"/></svg></div></div></div></div>
+</div></div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Тема"},"accent":{"editor":"enum","options":["blue","teal","purple","pink","orange"],"default":"blue","section":"Тема"},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = (this.props.theme ?? 'light') === 'dark';
+    const A = {
+      blue:   { a: '#1c71d8', b: '#4a3fc4', fl: '#1560b0', fd: '#78baf7', w: ['#d3e3f6', '#e6ddf6'], wd: ['#18212e', '#1a1a23'] },
+      teal:   { a: '#0e7a86', b: '#1a6e9e', fl: '#0b6670', fd: '#6fd4de', w: ['#d0ebe8', '#d9e6f3'], wd: ['#172226', '#181c22'] },
+      purple: { a: '#813d9c', b: '#b02f6c', fl: '#6f2f8a', fd: '#d7a6ec', w: ['#e9dbf2', '#f6dbe6'], wd: ['#221c28', '#20191f'] },
+      pink:   { a: '#b02f6c', b: '#b8341e', fl: '#9a2a5e', fd: '#f5a3c7', w: ['#f6dbe6', '#fbe3d4'], wd: ['#271a23', '#20191b'] },
+      orange: { a: '#c04a00', b: '#b8341e', fl: '#a33c00', fd: '#ffb380', w: ['#fbe4cf', '#f7dbd4'], wd: ['#291d18', '#20191b'] }
+    };
+    const k = A[this.props.accent ?? 'blue'] || A.blue;
+    const fg = dark ? k.fd : k.fl;
+    const accCss = '--acc:' + k.a + ';--acc2:' + k.b + ';--accfg:' + fg + ';--acct:' + (dark ? k.fd + '33' : k.a + '24') + ';--wp1:' + (dark ? k.wd[0] : k.w[0]) + ';--wp2:' + (dark ? k.wd[1] : k.w[1]);
+    const av = (n) => ({ ab: 'var(--ab' + n + ')', af: 'var(--af' + n + ')' });
+    const raw = [
+      { ini: 'ОК', name: 'Оля Коваль', time: '21:48', who: 'друкує…', prev: '', typing: true, online: true, sel: false, star: true, c: 1 },
+      { ini: '★', name: 'Збережене', time: '21:12', prev: 'flatpak run org.telegram.Gtk', saved: true, pinned: true },
+      { ini: 'GN', name: 'GNOME Ukraine', time: '21:30', who: 'Андрій: ', prev: 'libadwaita 1.7 вже у Flathub', n: '12', c: 2 },
+      { ini: 'МШ', name: 'Максим Шевченко', time: '21:02', prev: 'Скинь, будь ласка, макет', c: 3, online: true, read: true },
+      { ini: 'ДР', name: 'Дизайн-рев’ю', time: 'Пт', who: 'Ти: ', prev: 'оновив токени кольорів', n: '3', muted: true, c: 4 },
+      { ini: 'ІП', name: 'Ірина Петренко', time: 'Пт', who: 'Фото, ', prev: 'море в Одесі', c: 1, star: true },
+      { ini: 'FH', name: 'Flathub Ukraine', time: 'Чт', prev: 'Новий реліз: Telegram GTK 0.3', n: '1', muted: true, c: 3 },
+      { ini: 'ТБ', name: 'Тарас Бондар', time: 'Ср', who: 'Голосове, ', prev: '0:42', c: 2 }
+    ];
+    const chats = raw.map((x) => ({
+      ...x,
+      ...(x.saved ? { ab: 'var(--acc)', af: '#ffffff' } : av(x.c)),
+      bg: x.sel ? 'var(--sel)' : 'transparent',
+      who: x.who || '', ac: x.typing ? 'var(--accfg)' : 'var(--fg)',
+      nb: x.muted ? 'var(--mute)' : 'var(--acc)', nf: x.muted ? 'var(--fg)' : '#ffffff',
+      online: !!x.online, muted: !!x.muted, read: !!x.read, pinned: !!x.pinned, star: !!x.star, n: x.n || false
+    }));
+    const live = 'linear-gradient(135deg, var(--acc), var(--acc2))';
+    const stories = [
+      { ini: 'ВГ', name: 'Моя історія', c: 2, me: true, seen: true },
+      { ini: 'ОК', name: 'Оля', c: 1 }, { ini: 'GN', name: 'GNOME UA', c: 2 }, { ini: 'МШ', name: 'Максим', c: 3 },
+      { ini: 'ІП', name: 'Ірина', c: 1, seen: true }, { ini: 'ТБ', name: 'Тарас', c: 2, seen: true }, { ini: 'ЛМ', name: 'Леся', c: 4, seen: true }
+    ].map((s) => ({ ...s, ...av(s.c), me: !!s.me, ring: s.me ? 'transparent' : (s.seen ? 'var(--mute)' : live), nc: s.seen ? 'var(--dim)' : 'var(--fg)' }));
+    const cur = (this.state && this.state.tab) || (this.props.tab ?? 'settings');
+    const tabs = [
+      { id: 'chats', label: 'Чати', badge: '16', d: 'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.4 3.5a.4.4 0 0 1-.6-.3V17A2.5 2.5 0 0 1 4 14.5v-8A2.5 2.5 0 0 1 6.5 4z' },
+      { id: 'contacts', label: 'Контакти', d: 'M12 4a3.75 3.75 0 1 1 0 7.5A3.75 3.75 0 0 1 12 4zM4.5 20c.3-3.7 3.4-6 7.5-6s7.2 2.3 7.5 6z' },
+      { id: 'calls', label: 'Дзвінки', dot: true, d: 'M7 3.5h2.6a1 1 0 0 1 .9.6l1.3 3.2a1 1 0 0 1-.3 1.1l-1.6 1.2a11 11 0 0 0 4.5 4.5l1.2-1.6a1 1 0 0 1 1.1-.3l3.2 1.3a1 1 0 0 1 .6.9V17a3.5 3.5 0 0 1-3.5 3.5A14.5 14.5 0 0 1 3.5 7 3.5 3.5 0 0 1 7 3.5z' },
+      { id: 'settings', label: 'Налашт.', d: 'M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20M15 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9 13.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z' }
+    ].map((t) => {
+      const on = t.id === cur;
+      return { ...t, badge: t.badge || false, dot: !!t.dot, cur: on ? 'page' : 'false',
+        pb: on ? 'var(--acct)' : 'transparent', ic: on ? 'var(--accfg)' : 'var(--dim)',
+        lc: on ? 'var(--fg)' : 'var(--dim)', fw: on ? '700' : '400', fill: on ? 'currentColor' : 'none',
+        pick: () => this.setState({ tab: t.id }) };
+    });
+    const right = (this.props.railSide ?? 'left') === 'right';
+    return { theme: dark ? 'dark' : 'light', accCss, chats, stories, tabs, railOrder: right ? 2 : 0, railEdge: right ? 'inset 1px 0 var(--bd)' : 'inset -1px 0 var(--bd)' };
+  }
+}
+</script>
+</body>
+</html>

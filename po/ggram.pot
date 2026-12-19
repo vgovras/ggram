@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 17:33+0000\n"
+"POT-Creation-Date: 2026-12-19 18:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,16 +22,16 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: src/app/mod.rs:49 src/features/sidebar/mod.rs:482
+#: src/app/mod.rs:49 src/features/sidebar/mod.rs:493
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: src/app/mod.rs:55 src/features/sidebar/mod.rs:483
+#: src/app/mod.rs:55 src/features/sidebar/mod.rs:494
 msgid "About ggram"
 msgstr ""
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:274
-#: src/features/sidebar/mod.rs:486
+#: src/app/mod.rs:61 src/features/settings/mod.rs:275
+#: src/features/sidebar/mod.rs:497
 msgid "Log Out"
 msgstr ""
 
@@ -47,10 +47,10 @@ msgstr ""
 msgid "Previous Chat"
 msgstr ""
 
-#: src/app/mod.rs:85 src/features/contacts/mod.rs:135
+#: src/app/mod.rs:85 src/features/contacts/mod.rs:133
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
-#: src/features/sidebar/mod.rs:145 src/features/sidebar/mod.rs:146
-#: src/features/sidebar/mod.rs:480
+#: src/features/sidebar/mod.rs:150 src/features/sidebar/mod.rs:151
+#: src/features/sidebar/mod.rs:491
 msgid "New Group"
 msgstr ""
 
@@ -58,57 +58,66 @@ msgstr ""
 msgid "Close Chat"
 msgstr ""
 
-#: src/app/mod.rs:390
+#: src/app/mod.rs:195
+msgid "Choose a Contact"
+msgstr ""
+
+#: src/app/mod.rs:196
+msgid "Pick a contact to start a chat"
+msgstr ""
+
+#: src/app/mod.rs:466
 msgid "Message deleted"
 msgstr ""
 
-#: src/app/mod.rs:391
+#: src/app/mod.rs:467
 msgid "Undo"
 msgstr ""
 
-#: src/app/mod.rs:533
+#: src/app/mod.rs:609
 msgid "General"
 msgstr ""
 
-#: src/app/mod.rs:534 src/features/sidebar/global_search/mod.rs:68
+#: src/app/mod.rs:610 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162 src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr ""
 
-#: src/app/mod.rs:535
+#: src/app/mod.rs:611
 msgid "Composer"
 msgstr ""
 
-#: src/app/mod.rs:548 src/components/chat_header.rs:70
-#: src/components/chat_header.rs:71
+#: src/app/mod.rs:624 src/components/chat_header.rs:70
+#: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
+#: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr ""
 
-#: src/app/mod.rs:549 src/components/composer/record.rs:40
+#: src/app/mod.rs:625 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr ""
 
-#: src/app/mod.rs:551
+#: src/app/mod.rs:627
 msgid "New Line"
 msgstr ""
 
-#: src/app/mod.rs:568
+#: src/app/mod.rs:644
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr ""
 
-#: src/app/router.rs:58
+#: src/app/router.rs:60
 msgid "Waiting for network…"
 msgstr ""
 
-#: src/app/router.rs:59
+#: src/app/router.rs:61
 msgid "Connecting to proxy…"
 msgstr ""
 
-#: src/app/router.rs:60
+#: src/app/router.rs:62
 msgid "Connecting…"
 msgstr ""
 
-#: src/app/router.rs:61
+#: src/app/router.rs:63
 msgid "Updating…"
 msgstr ""
 
@@ -124,11 +133,11 @@ msgstr ""
 msgid "Search in Chat"
 msgstr ""
 
-#: src/components/chat_tile.rs:225
+#: src/components/chat_tile.rs:260
 msgid "SCAM"
 msgstr ""
 
-#: src/components/chat_tile.rs:226
+#: src/components/chat_tile.rs:261
 msgid "FAKE"
 msgstr ""
 
@@ -146,9 +155,10 @@ msgid "Caption"
 msgstr ""
 
 #: src/components/composer/attach_preview.rs:62
-#: src/components/composer/mod.rs:186 src/components/composer/mod.rs:187
-#: src/components/composer/mod.rs:341 src/features/chat/selection/mod.rs:93
+#: src/components/composer/mod.rs:192 src/components/composer/mod.rs:193
+#: src/components/composer/mod.rs:349 src/features/chat/selection/mod.rs:93
 #: src/features/chat/selection/mod.rs:94 src/features/new_group/mod.rs:83
+#: src/features/sidebar/mod.rs:299
 msgid "Cancel"
 msgstr ""
 
@@ -156,41 +166,41 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
-#: src/components/composer/mod.rs:196
+#: src/components/composer/mod.rs:202
 msgid "Join Channel"
 msgstr ""
 
-#: src/components/composer/mod.rs:196
+#: src/components/composer/mod.rs:202
 msgid "Join Group"
 msgstr ""
 
-#: src/components/composer/mod.rs:228 src/components/composer/mod.rs:229
+#: src/components/composer/mod.rs:234 src/components/composer/mod.rs:235
 msgid "Attach File"
 msgstr ""
 
-#: src/components/composer/mod.rs:270 src/components/composer/mod.rs:300
-#: src/features/profile/mod.rs:136
+#: src/components/composer/mod.rs:276 src/components/composer/mod.rs:306
+#: src/features/chat/history/live.rs:276 src/features/profile/mod.rs:136
 msgid "Message"
 msgstr ""
 
-#: src/components/composer/mod.rs:280 src/components/composer/mod.rs:281
+#: src/components/composer/mod.rs:286 src/components/composer/mod.rs:287
 msgid "Insert Emoji"
 msgstr ""
 
-#: src/components/composer/mod.rs:436 src/components/composer/mod.rs:650
+#: src/components/composer/mod.rs:454 src/components/composer/mod.rs:669
 #, rust-format
 msgid "Reply to {author}"
 msgstr ""
 
-#: src/components/composer/mod.rs:623 src/features/chat/history/menu.rs:35
+#: src/components/composer/mod.rs:642 src/features/chat/history/menu.rs:35
 msgid "Reply"
 msgstr ""
 
-#: src/components/composer/mod.rs:676
+#: src/components/composer/mod.rs:695
 msgid "Edit Message"
 msgstr ""
 
-#: src/components/composer/mod.rs:785
+#: src/components/composer/mod.rs:804
 msgid "Could not stop recording"
 msgstr ""
 
@@ -202,110 +212,119 @@ msgstr ""
 msgid "edited"
 msgstr ""
 
-#: src/components/message_bubble/mod.rs:477
+#: src/components/message_bubble/mod.rs:501
 #, rust-format
 msgid "Forwarded from <b>{name}</b>"
 msgstr ""
 
-#: src/components/widgets.rs:247 src/features/settings/folders.rs:81
+#: src/components/widgets.rs:246 src/features/settings/folders.rs:81
 msgid "_Cancel"
 msgstr ""
 
-#: src/features/auth/mod.rs:132
+#: src/features/auth/mod.rs:158 src/features/auth/mod.rs:160
+#: src/features/settings/mod.rs:137 src/features/settings/mod.rs:251
+msgid "Language"
+msgstr ""
+
+#: src/features/auth/mod.rs:185
 msgid "QR code for logging in"
 msgstr ""
 
-#: src/features/auth/mod.rs:150
-msgid "Open the official app on your phone"
+#: src/features/auth/mod.rs:215 src/features/auth/mod.rs:455
+msgid "Log In by QR Code"
 msgstr ""
 
-#: src/features/auth/mod.rs:166
-msgid "Go to Settings → Devices → Link Desktop Device"
+#: src/features/auth/mod.rs:233
+msgid "Open Telegram on your phone"
 msgstr ""
 
-#: src/features/auth/mod.rs:182
+#: src/features/auth/mod.rs:250
+msgid "Go to <b>Settings → Devices → Link Desktop Device</b>"
+msgstr ""
+
+#: src/features/auth/mod.rs:266
 msgid "Point the camera at this code"
 msgstr ""
 
-#: src/features/auth/mod.rs:192
+#: src/features/auth/mod.rs:284
 #, rust-format
 msgid "Code refreshes in {seconds} s"
 msgstr ""
 
-#: src/features/auth/mod.rs:204
+#: src/features/auth/mod.rs:289
+msgid "Log In by Phone Number"
+msgstr ""
+
+#: src/features/auth/mod.rs:372 src/features/auth/mod.rs:709
+msgid "Code"
+msgstr ""
+
+#: src/features/auth/mod.rs:387
 msgid "Country"
 msgstr ""
 
-#: src/features/auth/mod.rs:225 src/features/auth/mod.rs:467
+#: src/features/auth/mod.rs:409 src/features/auth/mod.rs:716
 msgid "Password"
 msgstr ""
 
-#: src/features/auth/mod.rs:233 src/features/media/viewer.rs:61
+#: src/features/auth/mod.rs:417 src/features/media/viewer.rs:61
 #: src/features/new_group/mod.rs:87
 msgid "Next"
 msgstr ""
 
-#: src/features/auth/mod.rs:247
+#: src/features/auth/mod.rs:431
 #, rust-format
 msgid "Send SMS in {time}"
 msgstr ""
 
-#: src/features/auth/mod.rs:253
+#: src/features/auth/mod.rs:437
 msgid "Resend Code"
 msgstr ""
 
-#: src/features/auth/mod.rs:268
-msgid "Log In by Phone Number"
-msgstr ""
-
-#: src/features/auth/mod.rs:269
+#: src/features/auth/mod.rs:454
 msgid "Change Number"
 msgstr ""
 
-#: src/features/auth/mod.rs:270 src/features/auth/mod.rs:469
-msgid "Log In by QR Code"
-msgstr ""
-
-#: src/features/auth/mod.rs:447
+#: src/features/auth/mod.rs:696
 msgid "Your Phone Number"
 msgstr ""
 
-#: src/features/auth/mod.rs:449
+#: src/features/auth/mod.rs:698
 msgid ""
 "Check the country code and enter the number your Telegram account is "
 "registered to"
 msgstr ""
 
-#: src/features/auth/mod.rs:451
+#: src/features/auth/mod.rs:700
 msgid "Phone number"
 msgstr ""
 
-#: src/features/auth/mod.rs:456
+#: src/features/auth/mod.rs:705
 msgid "We sent the code to the Telegram app on your other device"
 msgstr ""
 
-#: src/features/auth/mod.rs:458
+#: src/features/auth/mod.rs:707
 msgid "We sent a code to your phone"
 msgstr ""
 
-#: src/features/auth/mod.rs:460
-msgid "Code"
-msgstr ""
-
-#: src/features/auth/mod.rs:463
+#: src/features/auth/mod.rs:712
 msgid "Enter Your Password"
 msgstr ""
 
-#: src/features/auth/mod.rs:465
+#: src/features/auth/mod.rs:714
 msgid "Your account is protected with an additional password"
 msgstr ""
 
-#: src/features/auth/mod.rs:471
+#: src/features/auth/mod.rs:719
 msgid "Can't Log In Here Yet"
 msgstr ""
 
-#: src/features/auth/mod.rs:473
+#: src/features/auth/mod.rs:721
 msgid "Finish signing up in the official Telegram app, then try again"
+msgstr ""
+
+#: src/features/auth/mod.rs:867 src/features/settings/mod.rs:266
+msgid "Restart to apply"
 msgstr ""
 
 #: src/features/chat/history/menu.rs:43
@@ -321,59 +340,59 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:275
+#: src/features/chat/history/mod.rs:276
 msgid "No Messages Yet"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:276
+#: src/features/chat/history/mod.rs:277
 msgid "Say hello to start the conversation"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:282 src/features/chat/history/mod.rs:283
+#: src/features/chat/history/mod.rs:283 src/features/chat/history/mod.rs:284
 msgid "Say Hello"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:298 src/features/chat/history/mod.rs:299
+#: src/features/chat/history/mod.rs:299 src/features/chat/history/mod.rs:300
 msgid "Scroll to Bottom"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:425
+#: src/features/chat/history/mod.rs:426
 msgid "Delete Message?"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:426
+#: src/features/chat/history/mod.rs:427
 msgid "The message will be deleted for everyone in this chat"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:427 src/features/chat/history/mod.rs:461
+#: src/features/chat/history/mod.rs:428 src/features/chat/history/mod.rs:462
 #: src/features/settings/folders.rs:64
 msgid "_Delete"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:451
+#: src/features/chat/history/mod.rs:452
 #, rust-format
 msgid "Delete {count} message?"
 msgid_plural "Delete {count} messages?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/features/chat/history/mod.rs:460
+#: src/features/chat/history/mod.rs:461
 msgid "The messages will be deleted for everyone in this chat"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:665
+#: src/features/chat/history/mod.rs:666
 msgid "Message copied"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:727
+#: src/features/chat/history/mod.rs:728
 msgid "Messages copied"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:828
+#: src/features/chat/history/mod.rs:829
 msgid "Message forwarded"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:830
+#: src/features/chat/history/mod.rs:831
 msgid "Messages forwarded"
 msgstr ""
 
@@ -382,12 +401,12 @@ msgid "Search messages"
 msgstr ""
 
 #: src/features/chat/message_search/mod.rs:102
-#: src/features/sidebar/global_search/mod.rs:192
+#: src/features/sidebar/global_search/mod.rs:196
 msgid "No Results Found"
 msgstr ""
 
 #: src/features/chat/message_search/mod.rs:103
-#: src/features/sidebar/global_search/mod.rs:193
+#: src/features/sidebar/global_search/mod.rs:197
 msgid "Try a different search"
 msgstr ""
 
@@ -515,24 +534,24 @@ msgstr ""
 msgid "Search contacts"
 msgstr ""
 
-#: src/features/contacts/mod.rs:136
+#: src/features/contacts/mod.rs:134
 msgid "Invite Friends"
 msgstr ""
 
-#: src/features/contacts/mod.rs:140
-msgid "Sorted by name"
+#: src/features/contacts/mod.rs:138
+msgid "Sorted by Name"
 msgstr ""
 
-#: src/features/contacts/mod.rs:161
+#: src/features/contacts/mod.rs:166
 msgid "No Contacts"
 msgstr ""
 
-#: src/features/contacts/mod.rs:162
+#: src/features/contacts/mod.rs:167
 msgid "Contacts you add in Telegram appear here"
 msgstr ""
 
-#: src/features/contacts/mod.rs:285 src/features/settings/appearance.rs:183
-#: src/features/settings/appearance.rs:234 src/features/settings/mod.rs:67
+#: src/features/contacts/mod.rs:284 src/features/settings/appearance.rs:183
+#: src/features/settings/appearance.rs:234
 msgid "Not implemented yet"
 msgstr ""
 
@@ -548,7 +567,7 @@ msgstr ""
 msgid "This message can't be forwarded"
 msgstr ""
 
-#: src/features/media/mod.rs:191 src/modules/message_body.rs:45
+#: src/features/media/mod.rs:191 src/modules/message_body.rs:54
 msgid "Voice message"
 msgstr ""
 
@@ -557,7 +576,7 @@ msgid "Previous"
 msgstr ""
 
 #: src/features/media/viewer.rs:85 src/features/profile/shared_media.rs:51
-#: src/features/sidebar/global_search/mod.rs:70
+#: src/features/sidebar/global_search/mod.rs:71
 msgid "Media"
 msgstr ""
 
@@ -595,17 +614,17 @@ msgid "Mute"
 msgstr ""
 
 #: src/features/profile/shared_media.rs:52
-#: src/features/sidebar/global_search/mod.rs:72
+#: src/features/sidebar/global_search/mod.rs:73
 msgid "Files"
 msgstr ""
 
 #: src/features/profile/shared_media.rs:53
-#: src/features/sidebar/global_search/mod.rs:71
+#: src/features/sidebar/global_search/mod.rs:72
 msgid "Links"
 msgstr ""
 
 #: src/features/profile/shared_media.rs:54
-#: src/features/sidebar/global_search/mod.rs:73
+#: src/features/sidebar/global_search/mod.rs:74
 msgid "Voice"
 msgstr ""
 
@@ -618,7 +637,7 @@ msgid "Light"
 msgstr ""
 
 #: src/features/settings/appearance.rs:13
-#: src/features/settings/appearance.rs:181 src/features/settings/mod.rs:233
+#: src/features/settings/appearance.rs:181 src/modules/preferences.rs:102
 msgid "System"
 msgstr ""
 
@@ -674,7 +693,7 @@ msgstr ""
 msgid "Chat Wallpaper"
 msgstr ""
 
-#: src/features/settings/devices.rs:22 src/features/settings/mod.rs:117
+#: src/features/settings/devices.rs:22 src/features/settings/mod.rs:125
 msgid "Devices"
 msgstr ""
 
@@ -715,7 +734,7 @@ msgstr ""
 msgid "All other devices will be signed out of this account"
 msgstr ""
 
-#: src/features/settings/folders.rs:25 src/features/settings/mod.rs:123
+#: src/features/settings/folders.rs:25 src/features/settings/mod.rs:131
 msgid "Chat Folders"
 msgstr ""
 
@@ -739,32 +758,20 @@ msgstr ""
 msgid "_Rename"
 msgstr ""
 
-#: src/features/settings/mod.rs:57 src/features/sidebar/mod.rs:282
+#: src/features/settings/mod.rs:60 src/features/sidebar/mod.rs:282
 msgid "Settings"
 msgstr ""
 
-#: src/features/settings/mod.rs:65 src/features/settings/mod.rs:66
-msgid "Edit Profile"
-msgstr ""
-
-#: src/features/settings/mod.rs:105 src/features/settings/notifications.rs:31
+#: src/features/settings/mod.rs:113 src/features/settings/notifications.rs:31
 msgid "Notifications and Sounds"
 msgstr ""
 
-#: src/features/settings/mod.rs:111 src/features/settings/privacy.rs:68
+#: src/features/settings/mod.rs:119 src/features/settings/privacy.rs:68
 msgid "Privacy"
 msgstr ""
 
-#: src/features/settings/mod.rs:129 src/features/settings/mod.rs:250
-msgid "Language"
-msgstr ""
-
-#: src/features/settings/mod.rs:243
+#: src/features/settings/mod.rs:244
 msgid "Follows the system language"
-msgstr ""
-
-#: src/features/settings/mod.rs:265
-msgid "Restart to apply"
 msgstr ""
 
 #: src/features/settings/notifications.rs:16
@@ -819,11 +826,21 @@ msgstr ""
 msgid "All Chats"
 msgstr ""
 
-#: src/features/sidebar/global_search/mod.rs:69
+#: src/features/sidebar/global_search/mod.rs:70
 msgid "Messages"
 msgstr ""
 
-#: src/features/sidebar/global_search/row.rs:24 src/modules/message_body.rs:79
+#: src/features/sidebar/global_search/mod.rs:326
+#, rust-format
+msgid "Chats · {count}"
+msgstr ""
+
+#: src/features/sidebar/global_search/mod.rs:328
+#, rust-format
+msgid "Messages · {count}"
+msgstr ""
+
+#: src/features/sidebar/global_search/row.rs:24 src/modules/message_body.rs:88
 msgid "Contact"
 msgstr ""
 
@@ -831,24 +848,28 @@ msgstr ""
 msgid "Global Search"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:128 src/features/sidebar/mod.rs:130
+#: src/features/sidebar/mod.rs:133 src/features/sidebar/mod.rs:135
 msgid "ggram"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:130 src/features/sidebar/mod.rs:481
+#: src/features/sidebar/mod.rs:135 src/features/sidebar/mod.rs:492
 msgid "Archived Chats"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:136 src/features/sidebar/mod.rs:137
+#: src/features/sidebar/mod.rs:141 src/features/sidebar/mod.rs:142
 msgid "Main Menu"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:197 src/features/sidebar/nav.rs:29
+#: src/features/sidebar/mod.rs:203 src/features/sidebar/nav.rs:29
 msgid "Calls"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:202
+#: src/features/sidebar/mod.rs:209
 msgid "No Calls"
+msgstr ""
+
+#: src/features/sidebar/mod.rs:210
+msgid "Calls aren't supported yet"
 msgstr ""
 
 #: src/features/sidebar/nav.rs:30
@@ -1011,117 +1032,117 @@ msgstr ""
 msgid "Deleted Account"
 msgstr ""
 
-#: src/modules/message_body.rs:40
+#: src/modules/message_body.rs:49
 msgid "Photo"
 msgstr ""
 
-#: src/modules/message_body.rs:41
+#: src/modules/message_body.rs:50
 msgid "Video"
 msgstr ""
 
-#: src/modules/message_body.rs:42
+#: src/modules/message_body.rs:51
 msgid "File"
 msgstr ""
 
-#: src/modules/message_body.rs:43
+#: src/modules/message_body.rs:52
 msgid "GIF"
 msgstr ""
 
-#: src/modules/message_body.rs:44
+#: src/modules/message_body.rs:53
 msgid "Audio"
 msgstr ""
 
-#: src/modules/message_body.rs:74
+#: src/modules/message_body.rs:83
 msgid "Video message"
 msgstr ""
 
-#: src/modules/message_body.rs:76
+#: src/modules/message_body.rs:85
 #, rust-format
 msgid "{emoji} Sticker"
 msgstr ""
 
-#: src/modules/message_body.rs:78 src/modules/message_body.rs:85
+#: src/modules/message_body.rs:87 src/modules/message_body.rs:94
 msgid "Location"
 msgstr ""
 
-#: src/modules/message_body.rs:80
+#: src/modules/message_body.rs:89
 msgid "Poll"
 msgstr ""
 
-#: src/modules/message_body.rs:83
+#: src/modules/message_body.rs:92
 msgid "Video call"
 msgstr ""
 
-#: src/modules/message_body.rs:84
+#: src/modules/message_body.rs:93
 msgid "Call"
 msgstr ""
 
-#: src/modules/message_body.rs:86
+#: src/modules/message_body.rs:95
 msgid "Story"
 msgstr ""
 
-#: src/modules/message_body.rs:87
+#: src/modules/message_body.rs:96
 msgid "Game"
 msgstr ""
 
-#: src/modules/message_body.rs:88
+#: src/modules/message_body.rs:97
 msgid "Invoice"
 msgstr ""
 
-#: src/modules/message_body.rs:89
+#: src/modules/message_body.rs:98
 msgid "Checklist"
 msgstr ""
 
-#: src/modules/message_body.rs:90
+#: src/modules/message_body.rs:99
 msgid "Paid media"
 msgstr ""
 
-#: src/modules/message_body.rs:92
+#: src/modules/message_body.rs:101
 msgid "Expired media"
 msgstr ""
 
-#: src/modules/message_body.rs:94
+#: src/modules/message_body.rs:103
 msgid "Pinned a message"
 msgstr ""
 
-#: src/modules/message_body.rs:97
+#: src/modules/message_body.rs:106
 msgid "Joined the group"
 msgstr ""
 
-#: src/modules/message_body.rs:98
+#: src/modules/message_body.rs:107
 msgid "Left the group"
 msgstr ""
 
-#: src/modules/message_body.rs:100
+#: src/modules/message_body.rs:109
 #, rust-format
 msgid "Renamed the group to {title}"
 msgstr ""
 
-#: src/modules/message_body.rs:102
+#: src/modules/message_body.rs:111
 msgid "Changed the group photo"
 msgstr ""
 
-#: src/modules/message_body.rs:103
+#: src/modules/message_body.rs:112
 msgid "Joined Telegram"
 msgstr ""
 
-#: src/modules/message_body.rs:104
+#: src/modules/message_body.rs:113
 msgid "Took a screenshot"
 msgstr ""
 
-#: src/modules/message_body.rs:105
+#: src/modules/message_body.rs:114
 msgid "Gift"
 msgstr ""
 
-#: src/modules/message_body.rs:106
+#: src/modules/message_body.rs:115
 msgid "Video chat started"
 msgstr ""
 
-#: src/modules/message_body.rs:107
+#: src/modules/message_body.rs:116
 msgid "Video chat ended"
 msgstr ""
 
-#: src/modules/message_body.rs:108
+#: src/modules/message_body.rs:117
 msgid "Unsupported message"
 msgstr ""
 

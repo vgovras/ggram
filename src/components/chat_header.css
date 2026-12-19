@@ -80,3 +80,7 @@ toolbarview.chat-pane > .top-bar headerbar windowcontrols {
   margin-top: 0;
   margin-bottom: 0;
 }
+
+toolbarview.chat-pane > .top-bar headerbar > windowhandle > box > box {
+  border-spacing: 0;
+}

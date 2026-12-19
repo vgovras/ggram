@@ -16,6 +16,7 @@ fn compile_resources() {
     {
         println!("cargo:rerun-if-changed={}", entry.path().display());
     }
+    println!("cargo:rerun-if-changed=data/dev.ggram.Ggram.svg");
     println!("cargo:rerun-if-changed=data/pattern.svg");
     println!("cargo:rerun-if-changed=data/pattern-dark.svg");
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");

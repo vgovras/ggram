@@ -1,13 +1,21 @@
 //! `make shots`: the bench window with synthetic chats rendered to PNGs in `build/shots`.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, glib, graphene};
-use relm4::{adw, gtk};
+use relm4::{Component, ComponentController, Controller, adw, gtk};
+use tdlib_rs::enums::{AuthenticationCodeType, AuthorizationState};
+use tdlib_rs::types::{
+    AuthenticationCodeInfo, AuthenticationCodeTypeSms, AuthenticationCodeTypeTelegramMessage,
+    AuthorizationStateWaitCode, AuthorizationStateWaitOtherDeviceConfirmation, CountryInfo,
+};
 
 use crate::app::AppMsg;
 use crate::bench::NUMERIC_TITLE_INDEX;
+use crate::features::auth::{AuthMsg, AuthPage};
 
 const SETTLE: Duration = Duration::from_millis(700);
 const OUT_DIR: &str = "build/shots";
@@ -16,7 +24,7 @@ enum Step {
     Size(i32, i32),
     Open(i64),
     Page(&'static str),
-    Shot(&'static str),
+    Shot(String),
     Click(&'static str),
     Type(&'static str),
     Search(&'static str),
@@ -25,6 +33,81 @@ enum Step {
     Top,
     List,
     Menu,
+    LoginWindow,
+    MainWindow,
+    Auth(AuthorizationState),
+    Code(&'static str),
+    Phone(&'static str),
+}
+
+const PHONE: &str = "+380 67 123 45 67";
+const WIDE: (i32, i32) = (1000, 680);
+const NARROW: (i32, i32) = (390, 844);
+
+/// The login page in its own window; its steps act on it while it is open.
+struct Login {
+    window: adw::Window,
+    page: Controller<AuthPage>,
+}
+
+fn login_steps(suffix: &'static str) -> Vec<Step> {
+    let shot = |name: &str| Step::Shot(format!("{name}{suffix}"));
+    let size = |(width, height)| Step::Size(width, height);
+    vec![
+        Step::LoginWindow,
+        size(WIDE),
+        Step::Auth(qr_state()),
+        shot("login-qr"),
+        Step::Auth(AuthorizationState::WaitPhoneNumber),
+        Step::Phone(PHONE),
+        shot("login-phone"),
+        Step::Auth(code_state()),
+        Step::Code("427"),
+        shot("login-code"),
+        Step::Auth(AuthorizationState::WaitPassword(Default::default())),
+        shot("login-password"),
+        size(NARROW),
+        Step::Auth(AuthorizationState::WaitPhoneNumber),
+        Step::Phone(PHONE),
+        shot("login-phone-narrow"),
+        Step::Auth(code_state()),
+        Step::Code("427"),
+        shot("login-code-narrow"),
+        Step::Auth(qr_state()),
+        shot("login-qr-narrow"),
+        Step::MainWindow,
+    ]
+}
+
+fn qr_state() -> AuthorizationState {
+    AuthorizationState::WaitOtherDeviceConfirmation(AuthorizationStateWaitOtherDeviceConfirmation {
+        link: "tg://login?token=AbCdEf0123456789GgramBenchToken".into(),
+    })
+}
+
+fn code_state() -> AuthorizationState {
+    AuthorizationState::WaitCode(AuthorizationStateWaitCode {
+        code_info: AuthenticationCodeInfo {
+            phone_number: "380671234567".into(),
+            r#type: AuthenticationCodeType::TelegramMessage(
+                AuthenticationCodeTypeTelegramMessage { length: 5 },
+            ),
+            next_type: Some(AuthenticationCodeType::Sms(AuthenticationCodeTypeSms {
+                length: 5,
+            })),
+            timeout: 42,
+        },
+    })
+}
+
+fn ukraine() -> CountryInfo {
+    CountryInfo {
+        country_code: "UA".into(),
+        name: "Ukraine".into(),
+        english_name: "Ukraine".into(),
+        is_hidden: false,
+        calling_codes: vec!["380".into()],
+    }
 }
 
 pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, chat_ids: &[i64]) {
@@ -35,59 +118,71 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         .get(NUMERIC_TITLE_INDEX as usize - 1)
         .copied()
         .unwrap_or(first);
-    let steps = vec![
+    let mut steps = vec![
         Step::Size(1280, 736),
         Step::Open(first),
-        Step::Shot("design-size"),
+        Step::Shot("design-size".into()),
         Step::Size(728, 736),
-        Step::Shot("just-wide"),
+        Step::Shot("just-wide".into()),
         Step::Size(1400, 900),
-        Step::Shot("chat"),
+        Step::Shot("chat".into()),
         Step::Top,
-        Step::Shot("chat-top"),
+        Step::Shot("chat-top".into()),
         Step::Menu,
-        Step::Shot("menu"),
+        Step::Shot("menu".into()),
         Step::Open(group),
-        Step::Shot("group"),
+        Step::Shot("group".into()),
         Step::Open(numeric),
-        Step::Shot("numeric"),
+        Step::Shot("numeric".into()),
         Step::Click("Chat Info"),
-        Step::Shot("profile"),
+        Step::Shot("profile".into()),
         Step::Click("Close Profile"),
         Step::Type("Привіт! Глянь, що вийшло з GTK 4"),
-        Step::Shot("composer"),
+        Step::Shot("composer".into()),
         Step::Search("Оля"),
-        Step::Shot("search"),
+        Step::Shot("search".into()),
         Step::Search(""),
         Step::Icons,
-        Step::Dark,
-        Step::Shot("chat-dark"),
+    ];
+    steps.extend(login_steps(""));
+    steps.extend([Step::Dark, Step::Shot("chat-dark".into())]);
+    steps.extend(login_steps("-dark"));
+    steps.extend([
         Step::Page("Контакти"),
-        Step::Shot("contacts"),
+        Step::Shot("contacts".into()),
         Step::Page("Дзвінки"),
-        Step::Shot("calls"),
+        Step::Shot("calls".into()),
         Step::Page("Налашт."),
-        Step::Shot("settings"),
+        Step::Shot("settings".into()),
         Step::Page("Чати"),
         Step::Size(1000, 800),
-        Step::Shot("medium"),
+        Step::Shot("medium".into()),
         Step::Size(420, 800),
-        Step::Shot("narrow"),
+        Step::Shot("narrow".into()),
         Step::List,
-        Step::Shot("narrow-list"),
-    ];
+        Step::Shot("narrow-list".into()),
+        Step::Page("Налашт."),
+        Step::Shot("settings-narrow".into()),
+    ]);
     let mut steps = steps.into_iter();
     let (window, input) = (window.clone(), input.clone());
+    let login: Rc<RefCell<Option<Login>>> = Rc::default();
     glib::timeout_add_local(SETTLE, move || {
         let Some(step) = steps.next() else {
             relm4::main_application().quit();
             return glib::ControlFlow::Break;
         };
         match step {
-            Step::Size(width, height) => window.set_default_size(width, height),
+            Step::Size(width, height) => match login.borrow().as_ref() {
+                Some(login) => login.window.set_default_size(width, height),
+                None => window.set_default_size(width, height),
+            },
             Step::Open(chat_id) => input.emit(AppMsg::ShowChat(chat_id)),
             Step::Page(tooltip) => click_tooltip(window.upcast_ref(), tooltip),
-            Step::Shot(name) => save(&window, name),
+            Step::Shot(name) => match login.borrow().as_ref() {
+                Some(login) => save(login.window.upcast_ref(), &name),
+                None => save(window.upcast_ref(), &name),
+            },
             Step::Click(tooltip) => click_tooltip(window.upcast_ref(), tooltip),
             Step::Type(text) => {
                 if let Some(view) = find_widget::<gtk::TextView>(window.upcast_ref()) {
@@ -97,6 +192,32 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
             Step::Search(query) => {
                 if let Some(entry) = find_widget::<gtk::SearchEntry>(window.upcast_ref()) {
                     entry.set_text(query);
+                }
+            }
+            Step::LoginWindow => *login.borrow_mut() = Some(open_login(&window)),
+            Step::MainWindow => {
+                if let Some(login) = login.borrow_mut().take() {
+                    login.window.close();
+                }
+            }
+            Step::Auth(state) => {
+                if let Some(login) = login.borrow().as_ref() {
+                    show_auth(&login.page, state);
+                }
+            }
+            Step::Phone(number) => {
+                if let Some(login) = login.borrow().as_ref()
+                    && let Some(row) = find_widget::<adw::EntryRow>(login.window.upcast_ref())
+                {
+                    row.set_text(number);
+                }
+            }
+            Step::Code(digits) => {
+                if let Some(login) = login.borrow().as_ref()
+                    && let Some(text) = find_widget::<gtk::Text>(login.window.upcast_ref())
+                {
+                    login.page.emit(AuthMsg::CodePhone(PHONE.into()));
+                    text.set_text(digits);
                 }
             }
             Step::Icons => save_icon_sheet(),
@@ -113,6 +234,27 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         }
         glib::ControlFlow::Continue
     });
+}
+
+fn open_login(main: &adw::ApplicationWindow) -> Login {
+    let page = AuthPage::builder().launch(()).detach();
+    let window = adw::Window::builder()
+        .transient_for(main)
+        .content(page.widget())
+        .build();
+    if adw::StyleManager::default().is_dark() {
+        window.add_css_class("dark");
+    }
+    window.present();
+    Login { window, page }
+}
+
+fn show_auth(page: &Controller<AuthPage>, state: AuthorizationState) {
+    let is_phone = matches!(state, AuthorizationState::WaitPhoneNumber);
+    page.emit(AuthMsg::State(state));
+    if is_phone {
+        page.emit(AuthMsg::Countries(vec![ukraine()]));
+    }
 }
 
 fn scroll_to_top(window: &gtk::Widget) {
@@ -160,7 +302,7 @@ fn click_tooltip(widget: &gtk::Widget, tooltip: &str) {
     }
 }
 
-fn save(window: &adw::ApplicationWindow, name: &str) {
+fn save(window: &gtk::Window, name: &str) {
     let (width, height) = (window.width(), window.height());
     let paintable = gtk::WidgetPaintable::new(Some(window));
     let snapshot = gtk::Snapshot::new();

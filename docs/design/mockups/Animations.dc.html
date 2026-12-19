@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Telegram GTK 4 — анімації</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.tg{--bg:#fafafb;--card:#ffffff;--fg:#1f1f21;--dim:#646466;--bd:#00000024;--hov:#0000000f;--bin:#ffffff;--side:#ebebed;--acc:#1c71d8;--acc2:#4a3fc4;--accfg:#1560b0;--acct:#1c71d824;--wp1:#d3e3f6;--wp2:#e6ddf6;--sh:0 1px 2px #00000014,0 0 0 1px #00000008}
+.tg[data-theme="dark"]{--bg:#222226;--card:#2e2e32;--fg:#ffffff;--dim:#9a9a9e;--bd:#ffffff1f;--hov:#ffffff12;--bin:#3a3a3f;--side:#2e2e32;--accfg:#78baf7;--acct:#78baf733;--wp1:#18212e;--wp2:#1a1a23;--sh:0 1px 2px #00000052}
+.tg svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tg .st{position:relative;height:190px;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,var(--wp1),var(--wp2))}
+.tg .bi{position:absolute;padding:7px 12px;border-radius:18px;background:var(--bin);box-shadow:var(--sh);font-size:14px;line-height:20px;color:var(--fg)}
+.tg .bo{position:absolute;padding:7px 12px;border-radius:18px 18px 6px 18px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#ffffff;font-size:14px;line-height:20px}
+.tg .sp{animation-timing-function:cubic-bezier(.34,1.56,.64,1)}
+@keyframes send{0%,12%{transform:translateY(70px) scale(.6);opacity:0}32%{transform:translateY(-4px) scale(1.03);opacity:1}40%,86%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:1}}
+@keyframes pop{0%,15%{transform:scale(0)}30%{transform:scale(1.35)}40%,85%{transform:scale(1)}100%{transform:scale(0)}}
+@keyframes burst{0%,22%{transform:translate(0,0) scale(.2);opacity:0}30%{opacity:1}55%,100%{transform:translate(var(--x),var(--y)) scale(1);opacity:0}}
+@keyframes tab{0%,18%{transform:translateX(0)}25%,43%{transform:translateX(64px)}50%,68%{transform:translateX(128px)}75%,93%{transform:translateX(192px)}100%{transform:translateX(0)}}
+@keyframes swipe{0%,15%{transform:translateX(0)}40%,52%{transform:translateX(-64px)}72%,100%{transform:translateX(0)}}
+@keyframes arrow{0%,22%{opacity:0;transform:scale(.3)}40%,52%{opacity:1;transform:scale(1)}68%,100%{opacity:0;transform:scale(.3)}}
+@keyframes play{0%{width:0}90%,100%{width:100%}}
+@keyframes navA{0%,25%{transform:translateX(0)}40%,75%{transform:translateX(-30%);filter:brightness(.92)}90%,100%{transform:translateX(0)}}
+@keyframes navB{0%,25%{transform:translateX(102%)}40%,75%{transform:translateX(0)}90%,100%{transform:translateX(102%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ring{0%,55%{opacity:1}70%,100%{opacity:0}}
+@keyframes reveal{0%,55%{transform:scale(.85);opacity:0}70%,92%{transform:scale(1);opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.tg *{animation:none!important}}
+</style>
+</helmet>
+<div class="tg" data-theme="{{theme}}" style="width: 1400px; height: 820px; box-sizing: border-box; padding: 40px; background: var(--bg); color: var(--fg); font-family: 'Adwaita Sans', Inter, Cantarell, system-ui, sans-serif; font-size: 15px; line-height: 21px; -webkit-font-smoothing: antialiased">
+<div style="display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px">
+<h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 800">Анімації</h1>
+<p style="margin: 0; color: var(--dim)">Пружини — AdwSpringAnimation, лінійні переходи — AdwTimedAnimation. Усе вимикається системним «Зменшити рух» (GNOME 51).</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--sh)">
+<div class="st">
+<div class="bi" style="left: 14px; top: 22px">Скинь скрін 🙏</div>
+<div class="bo sp" style="right: 14px; top: 76px; transform-origin: 100% 100%; animation: send 3s infinite cubic-bezier(.34,1.56,.64,1)">Ось, тримай</div>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 10px; height: 34px; border-radius: 17px; background: var(--card); box-shadow: var(--sh); display: flex; align-items: center; padding-left: 14px; color: var(--dim); font-size: 13px">Повідомлення</div>
+</div>
+<div style="font-weight: 700">Надсилання</div>
+<div style="font-size: 13px; line-height: 18px; color: var(--dim)">Бульбашка виростає з поля вводу з легким перельотом. AdwSpringAnimation · damping 0.75 · stiffness 380.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--sh)">
+<div class="st" style="display: grid; place-items: center">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<div style="display: flex; gap: 6px; padding: 14px 16px; border-radius: 18px 18px 18px 6px; background: var(--bin); box-shadow: var(--sh)"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--dim); animation: dot 1.2s infinite ease-in-out"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--dim); animation: dot 1.2s .15s infinite ease-in-out"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--dim); animation: dot 1.2s .3s infinite ease-in-out"></span></div>
+<span style="font-size: 13px; color: var(--accfg); font-weight: 700">Оля друкує…</span>
+</div>
+</div>
+<div style="font-weight: 700">«Друкує…»</div>
+<div style="font-size: 13px; line-height: 18px; color: var(--dim)">Три крапки хвилею, зсув фази 150 мс. AdwTimedAnimation · 1200 мс · ease-in-out, по колу.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--sh)">
+<div class="st">
+<div class="bi" style="left: 20px; top: 50px">Реліз у пʼятницю!</div>
+<div style="position: absolute; left: 30px; top: 98px; width: 40px; height: 32px">
+<span style="position: absolute; inset: 0; display: grid; place-items: center; border-radius: 16px; background: linear-gradient(135deg, var(--acc), var(--acc2)); color: #ffffff; font-size: 16px; animation: pop 2.6s infinite cubic-bezier(.34,1.56,.64,1)">🔥</span>
+<span style="--x: -26px; --y: -22px; position: absolute; left: 17px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); animation: burst 2.6s infinite ease-out"></span>
+<span style="--x: 30px; --y: -26px; position: absolute; left: 17px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: #f5a623; animation: burst 2.6s infinite ease-out"></span>
+<span style="--x: 36px; --y: 14px; position: absolute; left: 17px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: var(--acc2); animation: burst 2.6s infinite ease-out"></span>
+<span style="--x: -30px; --y: 18px; position: absolute; left: 17px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: #e01b24; animation: burst 2.6s infinite ease-out"></span>
+<span style="--x: 2px; --y: -36px; position: absolute; left: 17px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: #2ec27e; animation: burst 2.6s infinite ease-out"></span>
+</div>
+</div>
+<div style="font-weight: 700">Реакція</div>
+<div style="font-size: 13px; line-height: 18px; color: var(--dim)">Пігулка вистрибує з масштабу 0, конфеті розлітаються й гаснуть. Пружина · damping 0.6 · 450 мс.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--sh)">
+<div class="st" style="display: grid; place-items: center">
+<div style="position: relative; display: flex; padding: 6px; border-radius: 30px; background: var(--card); box-shadow: 0 4px 18px #0000001f">
+<span style="position: absolute; left: 10px; top: 10px; width: 56px; height: 30px; border-radius: 15px; background: var(--acct); animation: tab 4.8s infinite cubic-bezier(.34,1.4,.64,1)"></span>
+<span style="position: relative; width: 64px; height: 38px; display: grid; place-items: center; color: var(--accfg)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px"><path d="M6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.4 3.5a.4.4 0 0 1-.6-.3V17A2.5 2.5 0 0 1 4 14.5v-8A2.5 2.5 0 0 1 6.5 4z"/></svg></span>
+<span style="position: relative; width: 64px; height: 38px; display: grid; place-items: center; color: var(--accfg)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px"><path d="M12 4a3.75 3.75 0 1 1 0 7.5A3.75 3.75 0 0 1 12 4zM4.5 20c.3-3.7 3.4-6 7.5-6s7.2 2.3 7.5 6z"/></svg></span>
+<span style="position: relative; width: 64px; height: 38px; display: grid; place-items: center; color: var(--accfg)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px"><path d="M7 3.5h2.6a1 1 0 0 1 .9.6l1.3 3.2a1 1 0 0 1-.3 1.1l-1.6 1.2a11 11 0 0 0 4.5 4.5l1.2-1.6a1 1 0 0 1 1.1-.3l3.2 1.3a1 1 0 0 1 .6.9V17a3.5 3.5 0 0 1-3.5 3.5A14.5 14.5 0 0 1 3.5 7 3.5 3.5 0 0 1 7 3.5z"/></svg></span>
+<span style="position: relative; width: 64px; height: 38px; display: grid; place-items: center; color: var(--accfg)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20M15 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9 13.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg></span>
+</div>
+</div>
+<div style="font-weight: 700">Перемикання вкладок</div>
+<div style="font-size: 13px; line-height: 18px; color: var(--dim)">Індикатор перетікає між вкладками, іконка міняє стан «контур → заливка» через GtkSvg. Пружина · 300 мс.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--sh)">
+<div class="st">
+<span style="position: absolute; right: 22px; top: 80px; width: 32px; height: 32px; border-radius: 50%; background: var(--card); color: var(--accfg); display: grid; place-items: center; box-shadow: var(--sh); animation: arrow 3s infinite ease-out"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 4 2.5 7.5 6 11M2.5 7.5h6a5 5 0 0 1 5 5"/></svg></span>
+<div class="bi" style="left: 18px; right: 70px; top: 76px; border-radius: 18px 18px 18px 6px; animation: swipe 3s infinite cubic-bezier(.34,1.3,.64,1)">Збирається через meson</div>
+</div>
+<div style="font-weight: 700">Свайп для відповіді</div>
+<div style="font-size: 13px; line-height: 18px; color: var(--dim)">Тягнеш бульбашку вліво — проявляється стрілка, після порогу пружина повертає на місце. AdwSwipeTracker.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--sh)">
+<div class="st" style="display: grid; place-items: center">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 22px; background: var(--bin); box-shadow: var(--sh)">
+<span style="width: 40px; height: 40px; border-radius: 50%; background: var(--acc); color: #ffffff; display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 3.5v9M11 3.5v9" stroke-width="2.4"/></svg></span>
+<span style="position: relative; display: block; width: 150px; height: 26px">
+<span style="position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; color: var(--dim)"><sc-for list="{{wave}}" as="w" hint-placeholder-count="30"><span style="flex: none; width: 3px; height: {{w}}; border-radius: 2px; background: currentColor"></span></sc-for></span>
+<span style="position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; animation: play 4s infinite linear"><span style="width: 150px; height: 26px; display: flex; align-items: center; gap: 2px; color: var(--accfg)"><sc-for list="{{wave}}" as="w" hint-placeholder-count="30"><span style="flex: none; width: 3px; height: {{w}}; border-radius: 2px; background: currentColor"></span></sc-for></span></span>
+</span>
+</div>
+</div>
+<div style="font-weight: 700">Голосове</div>
+<div style="font-size: 13px; line-height: 18px; color: var(--dim)">Прогрес зафарбовує хвилю зліва направо, лінійно — у темпі відтворення GStreamer.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--sh)">
+<div class="st" style="display: grid; place-items: center">
+<div style="position: relative; width: 104px; height: 170px; border-radius: 14px; overflow: hidden; background: var(--side); box-shadow: 0 0 0 3px var(--fg)">
+<div style="position: absolute; inset: 0; padding: 10px 8px; display: flex; flex-direction: column; gap: 7px; background: var(--side); animation: navA 3.6s infinite cubic-bezier(.2,.8,.2,1)">
+<span style="height: 8px; width: 50%; border-radius: 4px; background: var(--dim); opacity: .5; align-self: center"></span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 18px; height: 18px; border-radius: 50%; background: var(--acc)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--dim); opacity: .4"></span></span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 18px; height: 18px; border-radius: 50%; background: var(--acc2)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--dim); opacity: .4"></span></span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 18px; height: 18px; border-radius: 50%; background: var(--accfg)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--dim); opacity: .4"></span></span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 18px; height: 18px; border-radius: 50%; background: var(--dim)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--dim); opacity: .4"></span></span>
+</div>
+<div style="position: absolute; inset: 0; padding: 10px 8px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; background: linear-gradient(160deg, var(--wp1), var(--wp2)); box-shadow: -6px 0 12px #00000026; animation: navB 3.6s infinite cubic-bezier(.2,.8,.2,1)">
+<span style="width: 60%; height: 14px; border-radius: 7px; background: var(--bin)"></span>
+<span style="width: 55%; height: 14px; border-radius: 7px; background: var(--acc); align-self: flex-end"></span>
+<span style="width: 70%; height: 14px; border-radius: 7px; background: var(--bin)"></span>
+</div>
+</div>
+</div>
+<div style="font-weight: 700">Відкриття чату</div>
+<div style="font-size: 13px; line-height: 18px; color: var(--dim)">Розмова наїжджає справа, список відʼїжджає на третину й темнішає. AdwNavigationView, рідний перехід.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--sh)">
+<div class="st" style="display: grid; place-items: center">
+<div style="position: relative; width: 84px; height: 84px">
+<svg viewBox="0 0 84 84" aria-hidden="true" style="position: absolute; inset: 0; width: 84px; height: 84px; animation: spin 1.1s infinite linear, ring 3.4s infinite"><circle cx="42" cy="42" r="39" stroke="var(--acc)" stroke-width="4" stroke-dasharray="20 10"/></svg>
+<span style="position: absolute; inset: 0; border-radius: 50%; padding: 3px; background: linear-gradient(135deg, var(--acc), var(--acc2)); animation: reveal 3.4s infinite cubic-bezier(.34,1.56,.64,1)"><span style="display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--card)"></span></span>
+<span style="position: absolute; inset: 9px; border-radius: 50%; display: grid; place-items: center; background: var(--acct); color: var(--accfg); font-size: 20px; font-weight: 700">ОК</span>
+</div>
+</div>
+<div style="font-weight: 700">Завантаження історії</div>
+<div style="font-size: 13px; line-height: 18px; color: var(--dim)">Сегменти кільця крутяться, поки історія вантажиться, потім кільце пружно стає суцільним. AdwSpinnerPaintable.</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Тема"},"$preview":{"width":1400,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const wave = [6,10,16,12,20,24,18,10,14,22,26,20,12,8,14,20,16,10,6,12,18,14,8,6,10,16,10,6,12,8].map((h) => h + 'px');
+    return { theme: this.props.theme ?? 'light', wave };
+  }
+}
+</script>
+</body>
+</html>

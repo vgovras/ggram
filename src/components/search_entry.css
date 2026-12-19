@@ -5,3 +5,7 @@ searchentry.chat-search {
   background-color: var(--hover);
   box-shadow: none;
 }
+
+searchentry.chat-search:focus-within {
+  box-shadow: 0 0 0 2px var(--accent-bg);
+}

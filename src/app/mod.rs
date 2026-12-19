@@ -16,8 +16,8 @@ use crate::features::auth::{AuthMsg, AuthOutput, AuthPage};
 use crate::features::chat::{ChatPage, ChatPageMsg, ChatPageOutput};
 use crate::features::new_group::{NewGroup, NewGroupMsg, NewGroupOutput};
 use crate::features::profile;
-use crate::features::settings;
-use crate::features::sidebar::{SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
+use crate::features::settings::{self, Settings, SettingsMsg, SettingsOutput};
+use crate::features::sidebar::{Page, SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
 use crate::libs::tdlib;
 use crate::libs::tdlib::{fire, run};
 use crate::modules::preferences;
@@ -99,12 +99,19 @@ pub struct App {
     auth: Controller<AuthPage>,
     sidebar: Controller<Sidebar>,
     chat_page: Controller<ChatPage>,
+    settings: Controller<Settings>,
     new_group: Controller<NewGroup>,
     is_ready: bool,
     /// Quit requested: the next `Closed` ends the app instead of starting a new client.
     is_quitting: bool,
     /// A chat was opened by the user: the narrow layout shows it instead of the list.
     shows_chat: bool,
+    /// Settings fill the content pane; a collapsed window then hides the list.
+    shows_settings: bool,
+    /// The sidebar's page; the content pane shows Settings or the Contacts empty state for theirs.
+    page: Page,
+    /// The chat behind Settings and Contacts; picking Chats brings it back.
+    open_chat: Option<i64>,
     /// The Undo toast of a deleted message, while it is shown.
     delete_toast: Option<adw::Toast>,
 }
@@ -124,6 +131,8 @@ pub enum AppMsg {
     ShowChat(i64),
     CloseChat,
     Collapsed(bool),
+    Page(Page),
+    SettingsBack,
     SelectChat(SelectDirection),
     Search,
     Toast(String),
@@ -172,11 +181,28 @@ impl Component for App {
                         // Swiping the list away would only reveal an empty chat pane.
                         set_enable_hide_gesture: false,
                         set_sidebar: Some(model.sidebar.widget()),
-                        set_content: Some(model.chat_page.widget()),
+                        #[wrap(Some)]
+                        set_content = &gtk::Stack {
+                            set_hhomogeneous: false,
+                            set_vhomogeneous: false,
+                            set_transition_type: gtk::StackTransitionType::None,
+
+                            add_named: (model.chat_page.widget(), Some("chat")),
+                            add_named: (model.settings.widget(), Some("settings")),
+                            add_named[Some("contacts")] = &adw::StatusPage {
+                                add_css_class: "status-icon-circle",
+                                set_icon_name: Some("ggram-contacts-symbolic"),
+                                set_title: &gettext("Choose a Contact"),
+                                set_description: Some(&gettext("Pick a contact to start a chat")),
+                            },
+
+                            #[watch]
+                            set_visible_child_name: model.content_name(),
+                        },
                         // Pinned, the list stays up when the window collapses; unpinned,
                         // collapsing shows the open chat. Neither case animates.
                         #[watch]
-                        set_pin_sidebar: !model.shows_chat,
+                        set_pin_sidebar: !(model.shows_chat || model.shows_settings),
 
                         connect_collapsed_notify[sender] => move |split| {
                             sender.input(AppMsg::Collapsed(split.is_collapsed()));
@@ -201,7 +227,7 @@ impl Component for App {
         let auth = AuthPage::builder()
             .launch(())
             .forward(sender.input_sender(), |out| match out {
-                AuthOutput::Error(error) => AppMsg::Toast(error),
+                AuthOutput::Toast(error) => AppMsg::Toast(error),
             });
         let sidebar = Sidebar::builder().launch(store.clone()).forward(
             sender.input_sender(),
@@ -216,6 +242,7 @@ impl Component for App {
                 },
                 SidebarOutput::Restore(chat_id) => AppMsg::RestoreChat(chat_id),
                 SidebarOutput::NewGroup => AppMsg::NewGroup,
+                SidebarOutput::Page(page) => AppMsg::Page(page),
                 SidebarOutput::Toast(text) => AppMsg::Toast(text),
             },
         );
@@ -236,16 +263,28 @@ impl Component for App {
             },
         );
 
+        let settings = Settings::builder().launch(store.clone()).forward(
+            sender.input_sender(),
+            |out| match out {
+                SettingsOutput::Back => AppMsg::SettingsBack,
+                SettingsOutput::Toast(text) => AppMsg::Toast(text),
+            },
+        );
+
         let model = App {
             store,
             auth,
             sidebar,
             chat_page,
+            settings,
             new_group,
             // The benchmark has no login: its synthetic chats show at once.
             is_ready: bench::is_enabled(),
             is_quitting: false,
             shows_chat: false,
+            shows_settings: false,
+            page: Page::Chats,
+            open_chat: None,
             delete_toast: None,
         };
         let widgets = view_output!();
@@ -296,8 +335,6 @@ impl Component for App {
             } => {
                 self.show_chat(chat_id, &widgets.split_view);
                 self.chat_page.emit(ChatPageMsg::JumpTo(message_id));
-                // Selects the row. The list's `Open` that follows finds the chat open already.
-                self.sidebar.emit(SidebarMsg::Show(chat_id));
             }
             AppMsg::RestoreChat(chat_id) => self.open_chat(chat_id),
             AppMsg::ChatsLoaded => self.sidebar.emit(SidebarMsg::Loaded),
@@ -310,10 +347,37 @@ impl Component for App {
                 self.chat_page.emit(ChatPageMsg::Close);
                 self.sidebar.emit(SidebarMsg::Unselect);
                 self.shows_chat = false;
+                self.open_chat = None;
                 widgets.split_view.set_show_sidebar(true);
+            }
+            AppMsg::Page(page) => {
+                self.page = page;
+                self.shows_settings = page == Page::Settings;
+                match page {
+                    Page::Settings => {
+                        self.settings.emit(SettingsMsg::Load);
+                        if widgets.split_view.is_collapsed() {
+                            widgets.split_view.set_show_sidebar(false);
+                        }
+                    }
+                    Page::Chats => {
+                        if let Some(chat_id) = self.open_chat
+                            && !widgets.split_view.is_collapsed()
+                        {
+                            self.sidebar.emit(SidebarMsg::Show(chat_id));
+                        }
+                    }
+                    Page::Contacts | Page::Calls => {}
+                }
+            }
+            AppMsg::SettingsBack => {
+                self.shows_settings = false;
+                widgets.split_view.set_show_sidebar(true);
+                self.sidebar.emit(SidebarMsg::ShowPage(Page::Chats));
             }
             AppMsg::Collapsed(is_collapsed) => {
                 self.chat_page.emit(ChatPageMsg::SetCollapsed(is_collapsed));
+                self.settings.emit(SettingsMsg::SetCollapsed(is_collapsed));
                 self.sidebar.emit(SidebarMsg::Collapsed(is_collapsed));
             }
             AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
@@ -372,6 +436,9 @@ impl App {
     fn show_chat(&mut self, chat_id: i64, split_view: &adw::OverlaySplitView) {
         self.open_chat(chat_id);
         self.shows_chat = true;
+        self.shows_settings = false;
+        self.page = Page::Chats;
+        self.sidebar.emit(SidebarMsg::Show(chat_id));
         if split_view.is_collapsed() {
             split_view.set_show_sidebar(false);
         }
@@ -379,10 +446,19 @@ impl App {
 
     /// A chat switch deletes a pending message (`ChatPage::close`), so its Undo toast goes too.
     fn open_chat(&mut self, chat_id: i64) {
+        self.open_chat = Some(chat_id);
         self.dismiss_delete_toast();
         self.chat_page.emit(ChatPageMsg::Open(chat_id));
         last_chat::save(chat_id);
         relm4::main_application().withdraw_notification(&chat_id.to_string());
+    }
+
+    fn content_name(&self) -> &'static str {
+        match self.page {
+            Page::Settings => "settings",
+            Page::Contacts => "contacts",
+            Page::Chats | Page::Calls => "chat",
+        }
     }
 
     fn show_delete_toast(&mut self, message_id: i64, toasts: &adw::ToastOverlay) {

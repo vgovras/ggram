@@ -273,7 +273,7 @@ impl MessageHistory {
         });
         Reply {
             author: String::new(),
-            text: "…".into(),
+            text: gettext("Message"),
         }
     }
 

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Telegram GTK 4 — мобільний вхід</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.tg{--wbg:#fafafb;--hbg:#ffffff;--sbg:#ebebed;--fg:#1f1f21;--dim:#646466;--bd:#00000024;--hov:#0000000f;--sel:#0000001a;--bin:#ffffff;--on:#26a269;--mute:#d9d9db;--err:#c01c28;--glass:#ffffffd6;--patop:.55;--ab1:#d2f2d9;--af1:#26734d;--ab2:#e6d8f2;--af2:#613583;--ab3:#cce0f6;--af3:#1a5fb4;--ab4:#ffe0c4;--af4:#a34d00;--sh:0 1px 2px #00000014,0 0 0 1px #00000008;--shp:0 4px 18px #0000001f,0 1px 3px #00000014}
+.tg[data-theme="dark"]{--wbg:#222226;--hbg:#2e2e32;--sbg:#2e2e32;--fg:#ffffff;--dim:#9a9a9e;--bd:#ffffff1f;--hov:#ffffff12;--sel:#ffffff1f;--bin:#2e2e32;--on:#2ec27e;--mute:#4a4a50;--err:#ff938c;--glass:#2e2e32d9;--patop:.045;--ab1:#1f5236;--af1:#b8ecc8;--ab2:#4a2763;--af2:#dcc5f0;--ab3:#1a4a7c;--af3:#b5d4f7;--ab4:#6e3a0a;--af4:#ffd1a8;--sh:0 1px 2px #00000052;--shp:0 4px 18px #00000066,0 1px 3px #00000052}
+.tg button{font:inherit;color:inherit;border:0;cursor:pointer}
+.tg .ib{width:34px;height:34px;border-radius:6px;background:transparent;display:grid;place-items:center;flex:none}
+.tg .ib:hover,.tg .row:hover{background:var(--hov)}
+.tg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tg input{border:0;background:transparent;outline:none;font:inherit;color:var(--fg);flex:1;min-width:0;width:0}
+.tg input::placeholder{color:var(--dim)}
+.tg .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg .b{max-width:78%;padding:6px 12px;border-radius:18px;background:var(--bin);box-shadow:var(--sh);align-self:flex-start}
+.tg .b.o{align-self:flex-end;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#ffffff;box-shadow:none}
+.tg .m{float:right;margin:6px 0 -4px 12px;display:inline-flex;align-items:center;gap:3px;font-size:12px;line-height:16px;color:var(--dim)}
+.tg .o .m{color:#ffffff}
+.tg a.row{display:flex;color:inherit;text-decoration:none}
+.tg a.ib{color:inherit}
+.tg .rx{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;background:var(--glass);box-shadow:var(--sh);font-size:13px;font-weight:700}
+.tg .rx.me{background:var(--acc);color:#ffffff}
+.tg .wp{background:linear-gradient(160deg,var(--wp1),var(--wp2))}
+.tg .pat{background-image:url(/_blob/d4029204898e904de698c9979eecff9b);background-size:240px;opacity:var(--patop)}
+.tg .av{background-image:linear-gradient(#ffffff3d,#00000012)}
+.tg .gl{background:var(--glass);box-shadow:var(--shp)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.tg *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="tg" data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--wbg); font-family: 'Adwaita Sans', Inter, Cantarell, system-ui, sans-serif; font-size: 15px; line-height: 21px; color: var(--fg); -webkit-font-smoothing: antialiased; {{accCss}}">
+<div style="height: 47px; flex: none; display: flex; align-items: center; padding: 0 6px">
+<sc-if value="{{isCode}}" hint-placeholder-val="{{false}}"><button class="ib" onClick="{{toPhone}}" aria-label="Назад" style="width: 44px; height: 44px"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 18px; height: 18px"><path d="M10 3 5 8l5 5"/></svg></button></sc-if>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 24px 20px 0">
+<sc-if value="{{isPhone}}" hint-placeholder-val="{{true}}">
+<div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+<img src="/_blob/b9fca8464d92488059ba4681d2c6c184" alt="" style="width: 96px; height: 96px; display: block">
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 800">Ваш номер телефону</h1><p style="margin: 0; color: var(--dim)">Перевірте код країни та введіть номер, на який зареєстровано Telegram</p></div>
+<div style="align-self: stretch; border-radius: 12px; background: var(--hbg); box-shadow: var(--sh); text-align: left; overflow: hidden">
+<button style="width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: transparent; box-shadow: inset 0 -1px var(--bd)"><span style="display: flex; flex-direction: column; flex: 1; align-items: flex-start"><span style="font-size: 12px; line-height: 16px; color: var(--dim)">Країна</span><span>🇺🇦 Україна</span></span><span style="color: var(--dim)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 3l5 5-5 5"/></svg></span></button>
+<label style="min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 14px; box-shadow: inset 0 0 0 2px var(--acc); border-radius: 0 0 12px 12px"><span style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 12px; line-height: 16px; color: var(--accfg)">Номер телефону</span><span style="display: flex; gap: 8px"><span style="color: var(--dim)">+380</span><input value="67 123 45 67" aria-label="Номер телефону"></span></span></label>
+</div>
+<label style="align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 0 4px; text-align: left; font-size: 14px; color: var(--dim)"><span style="width: 20px; height: 20px; border-radius: 6px; background: var(--acc); color: #ffffff; display: grid; place-items: center; flex: none"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 14px; height: 14px; stroke-width: 2.2"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>Залишатися в системі на цьому пристрої</label>
+<button onClick="{{toCode}}" style="height: 48px; min-width: 220px; padding: 0 32px; border-radius: 24px; background: linear-gradient(135deg, var(--acc), var(--acc2)); color: #ffffff; font-weight: 700; box-shadow: var(--shp)">Далі</button>
+<button onClick="{{toPhone}}" style="height: 44px; padding: 0 18px; border-radius: 22px; background: transparent; color: var(--accfg); font-weight: 700">Увійти через інший пристрій</button>
+</div>
+</sc-if>
+<sc-if value="{{isCode}}" hint-placeholder-val="{{false}}">
+<div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+<span style="width: 96px; height: 96px; border-radius: 50%; background: var(--acct); color: var(--accfg); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 44px; height: 44px; stroke-width: 1.2"><rect x="4" y="2" width="8" height="12" rx="1.5"/><path d="M7 11.5h2"/></svg></span>
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 800">+380 67 123 45 67</h1><p style="margin: 0; color: var(--dim)">Ми надіслали код у застосунок Telegram на вашому іншому пристрої</p></div>
+<div style="display: flex; gap: 10px">
+<sc-for list="{{digits}}" as="g" hint-placeholder-count="5"><span style="width: 48px; height: 58px; border-radius: 12px; background: var(--hbg); box-shadow: {{g.ring}}; display: grid; place-items: center; font-size: 26px; font-weight: 700">{{g.v}}</span></sc-for>
+</div>
+<span style="font-size: 14px; color: var(--dim)">Надіслати код через SMS можна через 0:42</span>
+<button onClick="{{toPhone}}" style="height: 44px; padding: 0 18px; border-radius: 22px; background: transparent; color: var(--accfg); font-weight: 700">Змінити номер</button>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Тема"},"mode":{"editor":"enum","options":["qr","phone","code"],"default":"phone","section":"Екран"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = (this.props.theme ?? 'light') === 'dark';
+    const k = { a: '#1c71d8', b: '#4a3fc4', fl: '#1560b0', fd: '#78baf7', w: ['#d3e3f6', '#e6ddf6'], wd: ['#18212e', '#1a1a23'] };
+    const accCss = '--acc:' + k.a + ';--acc2:' + k.b + ';--accfg:' + (dark ? k.fd : k.fl) + ';--acct:' + (dark ? k.fd + '33' : k.a + '24') + ';--wp1:' + (dark ? k.wd[0] : k.w[0]) + ';--wp2:' + (dark ? k.wd[1] : k.w[1]);
+    const mode = (this.state && this.state.mode) || this.props.mode || 'phone';
+    const digits = ['4', '2', '7', '', ''].map((v, i) => ({ v, ring: i === 3 ? '0 0 0 2px var(--acc)' : 'var(--sh)' }));
+    const go = (m) => () => this.setState({ mode: m });
+    return { theme: dark ? 'dark' : 'light', accCss, digits, isQr: mode === 'qr', isPhone: mode === 'phone', isCode: mode === 'code', toQr: go('qr'), toPhone: go('phone'), toCode: go('code') };
+  }
+}
+</script>
+</body>
+</html>

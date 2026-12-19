@@ -7,7 +7,8 @@ mod state;
 mod typing;
 
 use gettextrs::gettext;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::future::Future;
 use std::rc::Rc;
 use std::time::Duration;
@@ -19,7 +20,8 @@ use tdlib_rs::enums::InputMessageContent;
 use tdlib_rs::functions;
 use tdlib_rs::types::{Error, FormattedText, InputMessageText, Message};
 
-use crate::libs::recorder::{self, Clip, MAX_SAMPLE, Recorder};
+use crate::components::message_bubble::bubble_media::{BAR_STEP, draw_waveform};
+use crate::libs::recorder::{self, Clip, Recorder};
 use crate::libs::tdlib;
 use crate::modules::message_body;
 use crate::modules::store::SharedStore;
@@ -28,6 +30,8 @@ use drafts::{DraftChange, DraftState, draft_change, markdown_source, parse_markd
 use record::{elapsed_label, send_icon, send_label, voice_content};
 use state::{ComposeTarget, ComposerState, Event};
 use typing::Typing;
+
+const LEVEL_BARS: usize = 40;
 
 /// The composer's text; changes made by code are not reported as typing.
 struct ComposerText {
@@ -66,7 +70,7 @@ pub struct Composer {
     recorder: Option<Recorder>,
     /// Mirrors `recorder.is_some()` for the Escape handler on the composer box.
     is_recording: Rc<Cell<bool>>,
-    level: u8,
+    levels: Rc<RefCell<VecDeque<u8>>>,
     elapsed: Duration,
 }
 
@@ -144,9 +148,10 @@ impl Component for Composer {
                 set_orientation: gtk::Orientation::Vertical,
 
                 gtk::Box {
+                    add_css_class: "composer-target",
                     set_spacing: 12,
                     set_margin_start: 16,
-                    set_margin_end: 8,
+                    set_margin_end: 16,
                     set_margin_top: 8,
                     #[watch]
                     set_visible: model.state.target().is_some(),
@@ -158,6 +163,7 @@ impl Component for Composer {
                     },
 
                     gtk::Box {
+                        add_css_class: "composer-target-text",
                         set_orientation: gtk::Orientation::Vertical,
                         set_hexpand: true,
 
@@ -317,24 +323,26 @@ impl Component for Composer {
                         #[watch]
                         set_visible: model.recorder.is_some(),
 
-                        gtk::Image {
-                            set_icon_name: Some("ggram-mic-symbolic"),
-                            add_css_class: "error",
+                        gtk::Box {
+                            add_css_class: "recording-dot",
+                            set_valign: gtk::Align::Center,
                         },
 
                         gtk::Label {
                             add_css_class: "numeric",
+                            add_css_class: "heading",
                             set_width_chars: 5,
                             #[watch]
                             set_label: &elapsed_label(model.elapsed),
                         },
 
-                        gtk::LevelBar {
+                        #[name = "levels_area"]
+                        gtk::DrawingArea {
+                            add_css_class: "recording-levels",
                             set_hexpand: true,
-                            set_min_value: 0.0,
-                            set_max_value: 1.0,
-                            #[watch]
-                            set_value: f64::from(model.level) / f64::from(MAX_SAMPLE),
+                            set_halign: gtk::Align::Start,
+                            set_content_width: LEVEL_BARS as i32 * BAR_STEP,
+                            set_content_height: 24,
                         },
 
                         gtk::Button {
@@ -353,6 +361,8 @@ impl Component for Composer {
                         add_css_class: "flat",
                         add_css_class: "composer-button",
                         add_css_class: "send-button",
+                        #[watch]
+                        set_class_active: ("recording", model.recorder.is_some()),
                         connect_clicked => ComposerMsg::SendButton,
 
                         gtk::Image {
@@ -385,10 +395,18 @@ impl Component for Composer {
             mic: true,
             recorder: None,
             is_recording: Rc::new(Cell::new(false)),
-            level: 0,
+            levels: Rc::default(),
             elapsed: Duration::ZERO,
         };
         let widgets = view_output!();
+
+        let levels = model.levels.clone();
+        widgets
+            .levels_area
+            .set_draw_func(move |area, cr, width, height| {
+                let levels: Vec<u8> = levels.borrow().iter().copied().collect();
+                draw_waveform(area, cr, width, height, &levels);
+            });
 
         let placeholder = widgets.placeholder.clone();
         let is_programmatic = model.text.is_programmatic.clone();
@@ -479,6 +497,7 @@ impl Component for Composer {
         self.mic = self.is_mic();
         self.is_recording.set(self.recorder.is_some());
         self.update_view(widgets, sender);
+        widgets.levels_area.queue_draw();
         widgets
             .send_button
             .update_property(&[gtk::accessible::Property::Label(&send_label(self.mic))]);
@@ -768,7 +787,7 @@ impl Composer {
         match Recorder::start(move |event| input.emit(ComposerMsg::Voice(event))) {
             Ok(recorder) => {
                 self.recorder = Some(recorder);
-                self.level = 0;
+                *self.levels.borrow_mut() = VecDeque::from([0; LEVEL_BARS]);
                 self.elapsed = Duration::ZERO;
             }
             Err(error) => {
@@ -799,7 +818,11 @@ impl Composer {
 
         match event {
             recorder::Event::Level { level, elapsed } => {
-                self.level = level;
+                let mut levels = self.levels.borrow_mut();
+                if levels.len() == LEVEL_BARS {
+                    levels.pop_front();
+                }
+                levels.push_back(level);
                 self.elapsed = elapsed;
             }
             recorder::Event::Done(clip) => {

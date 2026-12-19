@@ -1,0 +1,25 @@
+{
+  "v": 3,
+  "assetGroups": {},
+  "blobs": {},
+  "createdOnFiles": {
+    "at": "2026-11-28T19:56:27Z",
+    "v": 1
+  },
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "groups": [],
+  "layout": "files",
+  "libraries": [],
+  "namespace": "TgAdw",
+  "sections": {},
+  "title": "Telegram GTK 4",
+  "lastChange": {
+    "at": "2026-11-28T20:16:49Z",
+    "by": "Viacheslav",
+    "note": "Цільова платформа GNOME 51 / libadwaita 1.10; шпалери й градієнтні бульбашки",
+    "via": "Claude chat"
+  }
+}

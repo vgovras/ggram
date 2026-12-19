@@ -1,0 +1,36 @@
+<!-- @dsCard group="Каркас" height=620 width=1040 subtitle="Головне вікно: AdwNavigationSplitView" -->
+<div class="adw" style="padding:20px;background:var(--chat-bg)">
+<div style="display:flex;height:580px;border-radius:12px;overflow:hidden;box-shadow:var(--shadow-window);background:var(--window-bg)">
+  <aside style="width:var(--size-sidebar);flex:none;background:var(--sidebar-bg);display:flex;flex-direction:column;box-shadow:inset -1px 0 var(--border)">
+    <div class="adw-headerbar sidebar">
+      <button class="adw-btn flat icon-only" aria-label="Головне меню"><svg class="icon" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+      <div class="title"><span class="t">Telegram</span></div>
+      <button class="adw-btn flat icon-only" aria-label="Новий чат"><svg class="icon" viewBox="0 0 16 16"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/></svg></button>
+    </div>
+    <div style="padding:0 12px 6px"><label class="adw-search"><svg class="icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Пошук"></label></div>
+    <div class="navigation-sidebar" style="overflow:hidden"><div class="tg-chatrow selected"><span class="tg-avatar green">ОК<span class="online"></span></span><div class="body"><div class="line"><span class="name">Оля Коваль</span><span class="time">21:48</span></div><div class="line"><span class="preview"><span class="typing">друкує…</span></span></div></div></div><div class="tg-chatrow"><span class="tg-avatar purple">GN</span><div class="body"><div class="line"><span class="name">GNOME Ukraine</span><span class="time">21:30</span></div><div class="line"><span class="preview"><b>Андрій:</b> libadwaita 1.7 вже у Flathub</span><span class="tg-badge">12</span></div></div></div><div class="tg-chatrow"><span class="tg-avatar">МШ</span><div class="body"><div class="line"><span class="name">Максим Шевченко</span><span class="time">21:02 <svg class="icon" viewBox="0 0 16 16"><path d="M1.5 8.5l3 3 6-6.5M7.5 11.5l.5.5 6-6.5"/></svg></span></div><div class="line"><span class="preview">Скинь, будь ласка, макет</span></div></div></div><div class="tg-chatrow"><span class="tg-avatar orange">ДР</span><div class="body"><div class="line"><span class="name">Дизайн-рев’ю</span><span class="time">Пт</span></div><div class="line"><span class="preview"><b>Ти:</b> оновив токени кольорів</span><span class="tg-badge muted">3</span></div></div></div><div class="tg-chatrow"><span class="tg-avatar saved">★</span><div class="body"><div class="line"><span class="name">Збережене</span><span class="time">Чт</span></div><div class="line"><span class="preview">flatpak run org.telegram.Gtk</span></div></div></div></div>
+  </aside>
+  <main style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <div class="adw-headerbar">
+      <span class="tg-avatar sm green" style="margin-left:6px">ОК</span>
+      <div class="title start"><span class="t">Оля Коваль</span><span class="s accent">друкує…</span></div>
+      <button class="adw-btn flat icon-only" aria-label="Дзвінок"><svg class="icon" viewBox="0 0 16 16"><path d="M3.5 2.5h2.5l1.3 3.2-1.6 1.1a7.5 7.5 0 0 0 3.5 3.5l1.1-1.6 3.2 1.3v2.5a1 1 0 0 1-1 1A11 11 0 0 1 2.5 3.5a1 1 0 0 1 1-1z"/></svg></button>
+      <button class="adw-btn flat icon-only" aria-label="Пошук"><svg class="icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg></button>
+      <button class="adw-btn flat icon-only" aria-label="Ще"><svg class="icon" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="8" cy="12.5" r=".6"/></svg></button>
+      <button class="adw-btn window-close" aria-label="Закрити"><svg class="icon" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="tg-chat" style="flex:1;justify-content:flex-end;overflow:hidden">
+  <span class="tg-date">Сьогодні</span>
+  <div class="tg-bubble">Привіт! Як там Telegram на GTK 4?<span class="meta">21:40</span></div>
+  <div class="tg-bubble tail">Скинь скрін, хочу глянути<span class="meta">21:41</span></div>
+  <div class="tg-bubble out"><span class="tg-reply"><b>Оля Коваль</b>Скинь скрін, хочу глянути</span>Ось, повністю на libadwaita: AdwNavigationSplitView, AdwHeaderBar, нативні поповери<span class="meta">21:44 <svg class="icon" viewBox="0 0 16 16"><path d="M1.5 8.5l3 3 6-6.5M7.5 11.5l.5.5 6-6.5"/></svg></span></div>
+  <div class="tg-bubble out tail">Збирається так: <code>meson setup build</code> — деталі на <a href="#">gitlab.gnome.org</a><span class="meta">21:45 <svg class="icon" viewBox="0 0 16 16"><path d="M1.5 8.5l3 3 6-6.5M7.5 11.5l.5.5 6-6.5"/></svg></span></div>
+  <div class="tg-bubble tail"><span class="author">Оля Коваль</span>Виглядає як рідний застосунок GNOME 😍<span class="meta">21:47</span></div></div>
+    <div class="tg-composer">
+    <button class="adw-btn flat icon-only circular" aria-label="Вкласти файл"><svg class="icon" viewBox="0 0 16 16"><path d="M13 7.5 8 12.5a3 3 0 0 1-4.2-4.2l5.3-5.3a2 2 0 0 1 2.8 2.8L6.6 11a1 1 0 0 1-1.4-1.4L10 4.8"/></svg></button>
+    <label class="entry"><input placeholder="Повідомлення"><button class="adw-btn flat icon-only circular" style="min-height:30px;min-width:30px" aria-label="Емодзі"><svg class="icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M5.5 9.5a3 3 0 0 0 5 0M6 6.2v.1M10 6.2v.1"/></svg></button></label>
+    <button class="adw-btn circular suggested-action" aria-label="Надіслати"><svg class="icon" viewBox="0 0 16 16"><path d="M14 2 2 7l5 2 2 5zM7 9l7-7"/></svg></button>
+  </div>
+  </main>
+</div>
+</div>

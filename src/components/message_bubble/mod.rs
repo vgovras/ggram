@@ -193,6 +193,7 @@ impl MessageRow {
             (self.is_selected, "selected"),
             (self.is_sticker(), "sticker"),
             (self.is_media_only(), "media-only"),
+            (self.is_captioned_media(), "captioned"),
         ];
 
         let mut classes = vec!["bubble", side];
@@ -211,6 +212,14 @@ impl MessageRow {
             .is_some_and(|media| media.kind == MediaKind::Sticker)
     }
 
+    fn is_captioned_media(&self) -> bool {
+        let is_visual = self
+            .media
+            .as_ref()
+            .is_some_and(|media| media.kind.is_visual() && media.kind != MediaKind::Sticker);
+        is_visual && !self.plain.is_empty()
+    }
+
     /// A photo or video with nothing else in its bubble: shown without the bubble's frame.
     fn is_media_only(&self) -> bool {
         let is_visual = self
@@ -224,12 +233,6 @@ impl MessageRow {
             && self.forwarded_from.is_none()
             && !shows_name
     }
-
-    fn reply_markup(reply: &Reply) -> String {
-        let author = glib::markup_escape_text(&reply.author);
-        let text = glib::markup_escape_text(&reply.text);
-        format!("<b>{author}</b>  {text}").trim().to_owned()
-    }
 }
 
 pub struct MessageRowWidgets {
@@ -242,7 +245,9 @@ pub struct MessageRowWidgets {
     retry: gtk::Button,
     author: gtk::Label,
     forward: gtk::Label,
-    reply: gtk::Label,
+    reply: gtk::Box,
+    reply_author: gtk::Label,
+    reply_text: gtk::Label,
     text_row: gtk::Box,
     text: gtk::Label,
     date: gtk::Label,
@@ -283,7 +288,7 @@ impl RelmListItem for MessageRow {
 
                     #[name = "row"]
                     gtk::Box {
-                        set_spacing: 8,
+                        set_spacing: 6,
 
                         #[name = "check"]
                         gtk::Image {
@@ -346,12 +351,25 @@ impl RelmListItem for MessageRow {
                                 },
 
                                 #[name = "reply"]
-                                gtk::Label {
+                                gtk::Box {
                                     add_css_class: "reply-quote",
-                                    set_xalign: 0.0,
-                                    set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                    set_single_line_mode: true,
-                                    set_max_width_chars: 40,
+                                    set_spacing: 6,
+
+                                    #[name = "reply_author"]
+                                    gtk::Label {
+                                        add_css_class: "reply-author",
+                                        set_ellipsize: gtk::pango::EllipsizeMode::End,
+                                        set_single_line_mode: true,
+                                        set_max_width_chars: 20,
+                                    },
+
+                                    #[name = "reply_text"]
+                                    gtk::Label {
+                                        set_xalign: 0.0,
+                                        set_ellipsize: gtk::pango::EllipsizeMode::End,
+                                        set_single_line_mode: true,
+                                        set_max_width_chars: 40,
+                                    },
                                 },
 
                                 #[local_ref]
@@ -397,6 +415,10 @@ impl RelmListItem for MessageRow {
             }
         }
 
+        let no_hyphens = gtk::pango::AttrList::new();
+        no_hyphens.insert(gtk::pango::AttrInt::new_insert_hyphens(false));
+        text.set_attributes(Some(&no_hyphens));
+
         let menu = gio::Menu::new();
         let reaction_target: Rc<Cell<Option<(i64, i64)>>> = Rc::default();
         add_context_menu_with(&bubble, &menu, {
@@ -418,6 +440,8 @@ impl RelmListItem for MessageRow {
                 author,
                 forward,
                 reply,
+                reply_author,
+                reply_text,
                 text_row,
                 text,
                 date,
@@ -479,7 +503,9 @@ impl RelmListItem for MessageRow {
 
         widgets.reply.set_visible(self.reply.is_some());
         if let Some(reply) = &self.reply {
-            widgets.reply.set_markup(&Self::reply_markup(reply));
+            widgets.reply_author.set_label(&reply.author);
+            widgets.reply_author.set_visible(!reply.author.is_empty());
+            widgets.reply_text.set_label(&reply.text);
         }
 
         widgets.retry.set_visible(self.is_failed());

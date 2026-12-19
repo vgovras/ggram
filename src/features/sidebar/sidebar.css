@@ -80,3 +80,17 @@ box.bottom-bar button.rail-item {
 .floating-bar listview {
   padding-bottom: 84px;
 }
+
+/* The collapsed sidebar slides over the chat: it needs its own opaque background. */
+.floating-bar {
+  background-color: var(--sidebar-bg);
+}
+
+/* The Calls placeholder's icon: an accent glyph on a tinted circle. */
+statuspage.status-icon-circle image.icon {
+  -gtk-icon-size: 48px;
+  padding: 32px;
+  border-radius: 999px;
+  background-color: var(--accent-tint);
+  color: var(--accent);
+}

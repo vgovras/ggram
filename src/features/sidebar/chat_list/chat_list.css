@@ -10,7 +10,8 @@
 
 /* The active chat is neutral, not accent: accent is for actions and unread state. */
 .chat-list > row:selected,
-.chat-list > row:selected:hover {
+.chat-list > row:selected:hover,
+listview.navigation-sidebar.chat-list > row:selected {
   background-color: var(--selected);
 }
 

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Дзвінки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.tg{--wbg:#fafafb;--hbg:#ffffff;--sbg:#ebebed;--fg:#1f1f21;--dim:#646466;--bd:#00000024;--hov:#0000000f;--sel:#0000001a;--bin:#ffffff;--on:#26a269;--mute:#d9d9db;--err:#c01c28;--glass:#ffffffd6;--patop:.55;--ab1:#d2f2d9;--af1:#26734d;--ab2:#e6d8f2;--af2:#613583;--ab3:#cce0f6;--af3:#1a5fb4;--ab4:#ffe0c4;--af4:#a34d00;--sh:0 1px 2px #00000014,0 0 0 1px #00000008;--shp:0 4px 18px #0000001f,0 1px 3px #00000014}
+.tg[data-theme="dark"]{--wbg:#222226;--hbg:#2e2e32;--sbg:#2e2e32;--fg:#ffffff;--dim:#9a9a9e;--bd:#ffffff1f;--hov:#ffffff12;--sel:#ffffff1f;--bin:#2e2e32;--on:#2ec27e;--mute:#4a4a50;--err:#ff938c;--glass:#2e2e32d9;--patop:.045;--ab1:#1f5236;--af1:#b8ecc8;--ab2:#4a2763;--af2:#dcc5f0;--ab3:#1a4a7c;--af3:#b5d4f7;--ab4:#6e3a0a;--af4:#ffd1a8;--sh:0 1px 2px #00000052;--shp:0 4px 18px #00000066,0 1px 3px #00000052}
+.tg button{font:inherit;color:inherit;border:0;cursor:pointer}
+.tg .ib{width:34px;height:34px;border-radius:6px;background:transparent;display:grid;place-items:center;flex:none}
+.tg .ib:hover,.tg .row:hover{background:var(--hov)}
+.tg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tg input{border:0;background:transparent;outline:none;font:inherit;color:var(--fg);flex:1;min-width:0;width:0}
+.tg input::placeholder{color:var(--dim)}
+.tg .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg .b{max-width:78%;padding:6px 12px;border-radius:18px;background:var(--bin);box-shadow:var(--sh);align-self:flex-start}
+.tg .b.o{align-self:flex-end;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#ffffff;box-shadow:none}
+.tg .m{float:right;margin:6px 0 -4px 12px;display:inline-flex;align-items:center;gap:3px;font-size:12px;line-height:16px;color:var(--dim)}
+.tg .o .m{color:#ffffff}
+.tg a.row{display:flex;color:inherit;text-decoration:none}
+.tg a.ib{color:inherit}
+.tg .rx{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;background:var(--glass);box-shadow:var(--sh);font-size:13px;font-weight:700}
+.tg .rx.me{background:var(--acc);color:#ffffff}
+.tg .wp{background:linear-gradient(160deg,var(--wp1),var(--wp2))}
+.tg .pat{background-image:url(/_blob/d4029204898e904de698c9979eecff9b);background-size:240px;opacity:var(--patop)}
+.tg .av{background-image:linear-gradient(#ffffff3d,#00000012)}
+.tg .gl{background:var(--glass);box-shadow:var(--shp)}
+@keyframes shim{0%{background-position:-200px 0}100%{background-position:400px 0}}
+@keyframes ripple{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.9);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tg .sk{border-radius:8px;background:linear-gradient(90deg,var(--hov) 0,var(--sel) 120px,var(--hov) 240px);background-size:600px 100%;animation:shim 1.4s infinite linear}
+.tg mark{background:var(--acct);color:var(--accfg);border-radius:3px;padding:0 1px}
+@media (prefers-reduced-motion: reduce){.tg *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="tg" data-theme="{{theme}}" style="position: relative; width: 100%; height: 800px; box-sizing: border-box; padding: 32px; background: var(--wp1); font-family: 'Adwaita Sans', Inter, Cantarell, system-ui, sans-serif; font-size: 15px; line-height: 21px; color: var(--fg); -webkit-font-smoothing: antialiased; {{accCss}}">
+<div style="position: relative; display: flex; height: 100%; max-width: 1280px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: var(--wbg); box-shadow: 0 2px 6px #0000001f, 0 8px 30px #00000029">
+<nav aria-label="Розділи" style="order: {{railOrder}}; width: 80px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; background: var(--sbg); box-shadow: {{railEdge}}">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button aria-current="{{t.cur}}" onClick="{{t.pick}}" style="width: 72px; height: 62px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; line-height: 16px; color: {{t.lc}}; font-weight: {{t.fw}}">
+<span style="position: relative; width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; background: {{t.pb}}; color: {{t.ic}}; transition: background .2s ease"><svg viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px; stroke-width: 1.8"><path d="{{t.d}}" fill="{{t.fill}}"/></svg><sc-if value="{{t.badge}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: -4px; left: 31px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--acc); color: #ffffff; font-size: 11px; line-height: 18px; font-weight: 700; box-shadow: 0 0 0 2px var(--sbg)">{{t.badge}}</span></sc-if><sc-if value="{{t.dot}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 3px; left: 35px; width: 8px; height: 8px; border-radius: 50%; background: var(--err); box-shadow: 0 0 0 2px var(--sbg)"></span></sc-if></span>
+<span class="ell" style="max-width: 100%">{{t.label}}</span>
+</button>
+</sc-for>
+<span style="flex: 1"></span>
+<button aria-label="Мій профіль" class="av" style="width: 40px; height: 40px; border-radius: 50%; background-color: var(--ab2); color: var(--af2); font-size: 14px; font-weight: 700; box-shadow: 0 0 0 2px var(--sbg), 0 0 0 4px var(--acc)">ВГ</button>
+</nav>
+<aside style="order: 1; width: 340px; flex: none; display: flex; flex-direction: column; background: var(--sbg); box-shadow: inset -1px 0 var(--bd)"><div style="height: 47px; flex: none; display: flex; align-items: center; padding: 0 6px"><span style="width: 34px"></span><div style="flex: 1; text-align: center; font-weight: 700">Дзвінки</div><button class="ib" aria-label="Новий дзвінок"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M3.5 2.5h2.5l1.3 3.2-1.6 1.1a7.5 7.5 0 0 0 3.5 3.5l1.1-1.6 3.2 1.3v2.5a1 1 0 0 1-1 1A11 11 0 0 1 2.5 3.5a1 1 0 0 1 1-1z"/></svg></button></div>
+<div style="padding: 0 12px 6px"><div style="display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: var(--hov)"><span style="flex: 1; height: 30px; border-radius: 7px; background: var(--hbg); box-shadow: var(--sh); font-size: 13px; font-weight: 700; display: grid; place-items: center">Усі</span><span style="flex: 1; height: 30px; font-size: 13px; color: var(--dim); display: grid; place-items: center">Пропущені</span></div></div>
+<div style="flex: 1; overflow: hidden; padding: 0 6px; display: flex; flex-direction: column; gap: 2px"><div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 8px"><span class="av" style="position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background-color: var(--ab1); color: var(--af1)">ОК</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="ell" style="font-weight: 700"><span style="color: var(--fg)">Оля Коваль</span></span><span class="ell" style="font-size: 14px; line-height: 20px; color: var(--dim)"><span style="display: inline-flex; align-items: center; gap: 4px; color: var(--dim)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 14px; height: 14px"><path d="M12 4 5 11M5 6v5h5"/></svg>Вхідний, 12:40</span></span></span><button class="ib" aria-label="Подзвонити" style="color: var(--accfg)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M3.5 2.5h2.5l1.3 3.2-1.6 1.1a7.5 7.5 0 0 0 3.5 3.5l1.1-1.6 3.2 1.3v2.5a1 1 0 0 1-1 1A11 11 0 0 1 2.5 3.5a1 1 0 0 1 1-1z"/></svg></button></div><div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 8px"><span class="av" style="position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background-color: var(--ab3); color: var(--af3)">МШ</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="ell" style="font-weight: 700"><span style="color: var(--err)">Максим Шевченко</span></span><span class="ell" style="font-size: 14px; line-height: 20px; color: var(--dim)"><span style="display: inline-flex; align-items: center; gap: 4px; color: var(--err)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 14px; height: 14px"><path d="M12 4 5 11M5 6v5h5"/></svg>Пропущений, 11:02</span></span></span><button class="ib" aria-label="Подзвонити" style="color: var(--accfg)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M3.5 2.5h2.5l1.3 3.2-1.6 1.1a7.5 7.5 0 0 0 3.5 3.5l1.1-1.6 3.2 1.3v2.5a1 1 0 0 1-1 1A11 11 0 0 1 2.5 3.5a1 1 0 0 1 1-1z"/></svg></button></div><div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 8px"><span class="av" style="position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background-color: var(--ab2); color: var(--af2)">GN</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="ell" style="font-weight: 700"><span style="color: var(--fg)">GNOME Ukraine</span></span><span class="ell" style="font-size: 14px; line-height: 20px; color: var(--dim)"><span style="display: inline-flex; align-items: center; gap: 4px; color: var(--dim)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 14px; height: 14px"><path d="M5 11l7-7M7 4h5v5"/></svg>Вихідний, вчора</span></span></span><button class="ib" aria-label="Подзвонити" style="color: var(--accfg)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><rect x="1.5" y="4" width="9" height="8" rx="1.5"/><path d="M10.5 7l4-2v6l-4-2"/></svg></button></div><div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 8px"><span class="av" style="position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background-color: var(--ab2); color: var(--af2)">ТБ</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="ell" style="font-weight: 700"><span style="color: var(--err)">Тарас Бондар</span></span><span class="ell" style="font-size: 14px; line-height: 20px; color: var(--dim)"><span style="display: inline-flex; align-items: center; gap: 4px; color: var(--err)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 14px; height: 14px"><path d="M12 4 5 11M5 6v5h5"/></svg>Пропущений (2), вчора</span></span></span><button class="ib" aria-label="Подзвонити" style="color: var(--accfg)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M3.5 2.5h2.5l1.3 3.2-1.6 1.1a7.5 7.5 0 0 0 3.5 3.5l1.1-1.6 3.2 1.3v2.5a1 1 0 0 1-1 1A11 11 0 0 1 2.5 3.5a1 1 0 0 1 1-1z"/></svg></button></div><div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 8px"><span class="av" style="position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background-color: var(--ab1); color: var(--af1)">ІП</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="ell" style="font-weight: 700"><span style="color: var(--fg)">Ірина Петренко</span></span><span class="ell" style="font-size: 14px; line-height: 20px; color: var(--dim)"><span style="display: inline-flex; align-items: center; gap: 4px; color: var(--dim)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 14px; height: 14px"><path d="M5 11l7-7M7 4h5v5"/></svg>Вихідний, пт</span></span></span><button class="ib" aria-label="Подзвонити" style="color: var(--accfg)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><rect x="1.5" y="4" width="9" height="8" rx="1.5"/><path d="M10.5 7l4-2v6l-4-2"/></svg></button></div><div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 8px"><span class="av" style="position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background-color: var(--ab4); color: var(--af4)">ЛМ</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="ell" style="font-weight: 700"><span style="color: var(--fg)">Леся Мельник</span></span><span class="ell" style="font-size: 14px; line-height: 20px; color: var(--dim)"><span style="display: inline-flex; align-items: center; gap: 4px; color: var(--dim)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 14px; height: 14px"><path d="M12 4 5 11M5 6v5h5"/></svg>Вхідний, чт</span></span></span><button class="ib" aria-label="Подзвонити" style="color: var(--accfg)"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 16px; height: 16px"><path d="M3.5 2.5h2.5l1.3 3.2-1.6 1.1a7.5 7.5 0 0 0 3.5 3.5l1.1-1.6 3.2 1.3v2.5a1 1 0 0 1-1 1A11 11 0 0 1 2.5 3.5a1 1 0 0 1 1-1z"/></svg></button></div></div></aside>
+<main style="order: 1; position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div style="position: relative; height: 47px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; background: var(--hbg); box-shadow: inset 0 -1px var(--bd)"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center"><span style="font-weight: 700; line-height: 20px"></span></div><button aria-label="Закрити вікно" style="width: 24px; height: 24px; margin: 0 6px; border-radius: 50%; background: var(--hov); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 12px; height: 12px; stroke-width: 2"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div><div style="position: relative; flex: 1; display: grid; place-items: center; padding: 36px"><div style="max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+<span style="width: 112px; height: 112px; border-radius: 50%; background: var(--acct); color: var(--accfg); display: grid; place-items: center"><svg viewBox="0 0 16 16" aria-hidden="true" style="width: 52px; height: 52px; stroke-width: 1.2"><path d="M3.5 2.5h2.5l1.3 3.2-1.6 1.1a7.5 7.5 0 0 0 3.5 3.5l1.1-1.6 3.2 1.3v2.5a1 1 0 0 1-1 1A11 11 0 0 1 2.5 3.5a1 1 0 0 1 1-1z"/></svg></span>
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 800">Історія дзвінків</h2><p style="margin: 0; color: var(--dim)">Аудіо- й відеодзвінки шифруються наскрізно. Оберіть дзвінок, щоб побачити деталі.</p><button style="height: 44px; padding: 0 28px; border-radius: 22px; background: linear-gradient(135deg, var(--acc), var(--acc2)); color: #ffffff; font-weight: 700; box-shadow: var(--shp)">Новий дзвінок</button></div></div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Тема"},"accent":{"editor":"enum","options":["blue","teal","purple","pink","orange"],"default":"blue","section":"Тема"},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = (this.props.theme ?? 'light') === 'dark';
+    const A = {
+      blue:   { a: '#1c71d8', b: '#4a3fc4', fl: '#1560b0', fd: '#78baf7', w: ['#d3e3f6', '#e6ddf6'], wd: ['#18212e', '#1a1a23'] },
+      teal:   { a: '#0e7a86', b: '#1a6e9e', fl: '#0b6670', fd: '#6fd4de', w: ['#d0ebe8', '#d9e6f3'], wd: ['#172226', '#181c22'] },
+      purple: { a: '#813d9c', b: '#b02f6c', fl: '#6f2f8a', fd: '#d7a6ec', w: ['#e9dbf2', '#f6dbe6'], wd: ['#221c28', '#20191f'] },
+      pink:   { a: '#b02f6c', b: '#b8341e', fl: '#9a2a5e', fd: '#f5a3c7', w: ['#f6dbe6', '#fbe3d4'], wd: ['#271a23', '#20191b'] },
+      orange: { a: '#c04a00', b: '#b8341e', fl: '#a33c00', fd: '#ffb380', w: ['#fbe4cf', '#f7dbd4'], wd: ['#291d18', '#20191b'] }
+    };
+    const k = A[this.props.accent ?? 'blue'] || A.blue;
+    const fg = dark ? k.fd : k.fl;
+    const accCss = '--acc:' + k.a + ';--acc2:' + k.b + ';--accfg:' + fg + ';--acct:' + (dark ? k.fd + '33' : k.a + '24') + ';--wp1:' + (dark ? k.wd[0] : k.w[0]) + ';--wp2:' + (dark ? k.wd[1] : k.w[1]);
+    const av = (n) => ({ ab: 'var(--ab' + n + ')', af: 'var(--af' + n + ')' });
+    const raw = [
+      { ini: 'ОК', name: 'Оля Коваль', time: '21:48', who: 'друкує…', prev: '', typing: true, online: true, sel: false, star: true, c: 1 },
+      { ini: '★', name: 'Збережене', time: '21:12', prev: 'flatpak run org.telegram.Gtk', saved: true, pinned: true },
+      { ini: 'GN', name: 'GNOME Ukraine', time: '21:30', who: 'Андрій: ', prev: 'libadwaita 1.7 вже у Flathub', n: '12', c: 2 },
+      { ini: 'МШ', name: 'Максим Шевченко', time: '21:02', prev: 'Скинь, будь ласка, макет', c: 3, online: true, read: true },
+      { ini: 'ДР', name: 'Дизайн-рев’ю', time: 'Пт', who: 'Ти: ', prev: 'оновив токени кольорів', n: '3', muted: true, c: 4 },
+      { ini: 'ІП', name: 'Ірина Петренко', time: 'Пт', who: 'Фото, ', prev: 'море в Одесі', c: 1, star: true },
+      { ini: 'FH', name: 'Flathub Ukraine', time: 'Чт', prev: 'Новий реліз: Telegram GTK 0.3', n: '1', muted: true, c: 3 },
+      { ini: 'ТБ', name: 'Тарас Бондар', time: 'Ср', who: 'Голосове, ', prev: '0:42', c: 2 }
+    ];
+    const chats = raw.map((x) => ({
+      ...x,
+      ...(x.saved ? { ab: 'var(--acc)', af: '#ffffff' } : av(x.c)),
+      bg: x.sel ? 'var(--sel)' : 'transparent',
+      who: x.who || '', ac: x.typing ? 'var(--accfg)' : 'var(--fg)',
+      nb: x.muted ? 'var(--mute)' : 'var(--acc)', nf: x.muted ? 'var(--fg)' : '#ffffff',
+      online: !!x.online, muted: !!x.muted, read: !!x.read, pinned: !!x.pinned, star: !!x.star, n: x.n || false
+    }));
+    const live = 'linear-gradient(135deg, var(--acc), var(--acc2))';
+    const stories = [
+      { ini: 'ВГ', name: 'Моя історія', c: 2, me: true, seen: true },
+      { ini: 'ОК', name: 'Оля', c: 1 }, { ini: 'GN', name: 'GNOME UA', c: 2 }, { ini: 'МШ', name: 'Максим', c: 3 },
+      { ini: 'ІП', name: 'Ірина', c: 1, seen: true }, { ini: 'ТБ', name: 'Тарас', c: 2, seen: true }, { ini: 'ЛМ', name: 'Леся', c: 4, seen: true }
+    ].map((s) => ({ ...s, ...av(s.c), me: !!s.me, ring: s.me ? 'transparent' : (s.seen ? 'var(--mute)' : live), nc: s.seen ? 'var(--dim)' : 'var(--fg)' }));
+    const cur = (this.state && this.state.tab) || (this.props.tab ?? 'calls');
+    const tabs = [
+      { id: 'chats', label: 'Чати', badge: '16', d: 'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.4 3.5a.4.4 0 0 1-.6-.3V17A2.5 2.5 0 0 1 4 14.5v-8A2.5 2.5 0 0 1 6.5 4z' },
+      { id: 'contacts', label: 'Контакти', d: 'M12 4a3.75 3.75 0 1 1 0 7.5A3.75 3.75 0 0 1 12 4zM4.5 20c.3-3.7 3.4-6 7.5-6s7.2 2.3 7.5 6z' },
+      { id: 'calls', label: 'Дзвінки', dot: true, d: 'M7 3.5h2.6a1 1 0 0 1 .9.6l1.3 3.2a1 1 0 0 1-.3 1.1l-1.6 1.2a11 11 0 0 0 4.5 4.5l1.2-1.6a1 1 0 0 1 1.1-.3l3.2 1.3a1 1 0 0 1 .6.9V17a3.5 3.5 0 0 1-3.5 3.5A14.5 14.5 0 0 1 3.5 7 3.5 3.5 0 0 1 7 3.5z' },
+      { id: 'settings', label: 'Налашт.', d: 'M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20M15 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9 13.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z' }
+    ].map((t) => {
+      const on = t.id === cur;
+      return { ...t, badge: t.badge || false, dot: !!t.dot, cur: on ? 'page' : 'false',
+        pb: on ? 'var(--acct)' : 'transparent', ic: on ? 'var(--accfg)' : 'var(--dim)',
+        lc: on ? 'var(--fg)' : 'var(--dim)', fw: on ? '700' : '400', fill: on ? 'currentColor' : 'none',
+        pick: () => this.setState({ tab: t.id }) };
+    });
+    const right = (this.props.railSide ?? 'left') === 'right';
+    return { theme: dark ? 'dark' : 'light', accCss, chats, stories, tabs, railOrder: right ? 2 : 0, railEdge: right ? 'inset 1px 0 var(--bd)' : 'inset -1px 0 var(--bd)' };
+  }
+}
+</script>
+</body>
+</html>

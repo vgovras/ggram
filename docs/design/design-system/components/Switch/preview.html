@@ -1,0 +1,6 @@
+<!-- @dsCard group="Елементи керування" height=80 subtitle="GtkSwitch" -->
+<div class="adw" style="background:var(--window-bg);padding:24px;display:flex;gap:18px;align-items:center">
+  <button class="adw-switch" role="switch" aria-checked="true" aria-label="Увімкнено"></button>
+  <button class="adw-switch" role="switch" aria-checked="false" aria-label="Вимкнено"></button>
+  <script>document.querySelectorAll('.adw-switch').forEach(s=>s.onclick=()=>s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true'))</script>
+</div>
