@@ -5,7 +5,9 @@
 }
 
 /* The design's name line: 20 px, so the title and status take 36 px of the 47 px header. */
+/* The label sits in a flat button, and host themes such as Colloid dim flat buttons' text. */
 .chat-title {
+  color: var(--fg);
   line-height: 20px;
 }
 

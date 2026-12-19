@@ -77,12 +77,12 @@ box.bottom-bar button.rail-item {
 }
 
 /* Room to scroll the last rows out from under the floating bar. */
-.floating-bar listview {
+.collapsed-sidebar listview {
   padding-bottom: 84px;
 }
 
 /* The collapsed sidebar slides over the chat: it needs its own opaque background. */
-.floating-bar {
+.collapsed-sidebar {
   background-color: var(--sidebar-bg);
 }
 

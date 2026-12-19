@@ -103,7 +103,7 @@ impl SimpleComponent for Sidebar {
         // The collapsed window's page bar floats over the list, as in the design.
         gtk::Overlay {
             #[watch]
-            set_css_classes: if model.is_collapsed { &["floating-bar"] } else { &[] },
+            set_css_classes: if model.is_collapsed { &["collapsed-sidebar"] } else { &[] },
 
             #[wrap(Some)]
             set_child = &gtk::Box {

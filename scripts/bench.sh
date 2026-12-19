@@ -13,6 +13,9 @@ export XDG_DATA_HOME="$XDG_RUNTIME_DIR/data"
 export WAYLAND_DISPLAY=ggram-bench
 unset DBUS_SESSION_BUS_ADDRESS
 
+mkdir -p "$XDG_DATA_HOME/ggram"
+printf '[appearance]\nlanguage=en\n' >"$XDG_DATA_HOME/ggram/preferences.ini"
+
 weston --backend=headless --width=1920 --height=1080 --refresh-rate=240000 \
   --socket="$WAYLAND_DISPLAY" --idle-time=0 >"$XDG_RUNTIME_DIR/weston.log" 2>&1 &
 trap 'kill $!' EXIT

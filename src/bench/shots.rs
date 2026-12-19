@@ -56,6 +56,7 @@ fn login_steps(suffix: &'static str) -> Vec<Step> {
     vec![
         Step::LoginWindow,
         size(WIDE),
+        Step::Auth(AuthorizationState::WaitPhoneNumber),
         Step::Auth(qr_state()),
         shot("login-qr"),
         Step::Auth(AuthorizationState::WaitPhoneNumber),
@@ -137,9 +138,9 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Click("Chat Info"),
         Step::Shot("profile".into()),
         Step::Click("Close Profile"),
-        Step::Type("Привіт! Глянь, що вийшло з GTK 4"),
+        Step::Type("Hey! Look what I built with GTK 4"),
         Step::Shot("composer".into()),
-        Step::Search("Оля"),
+        Step::Search("Olivia"),
         Step::Shot("search".into()),
         Step::Search(""),
         Step::Icons,
@@ -148,20 +149,20 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
     steps.extend([Step::Dark, Step::Shot("chat-dark".into())]);
     steps.extend(login_steps("-dark"));
     steps.extend([
-        Step::Page("Контакти"),
+        Step::Page("Contacts"),
         Step::Shot("contacts".into()),
-        Step::Page("Дзвінки"),
+        Step::Page("Calls"),
         Step::Shot("calls".into()),
-        Step::Page("Налашт."),
+        Step::Page("Settings"),
         Step::Shot("settings".into()),
-        Step::Page("Чати"),
+        Step::Page("Chats"),
         Step::Size(1000, 800),
         Step::Shot("medium".into()),
         Step::Size(420, 800),
         Step::Shot("narrow".into()),
         Step::List,
         Step::Shot("narrow-list".into()),
-        Step::Page("Налашт."),
+        Step::Page("Settings"),
         Step::Shot("settings-narrow".into()),
     ]);
     let mut steps = steps.into_iter();

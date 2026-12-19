@@ -106,6 +106,8 @@ pub struct AuthPage {
     code_in_app: bool,
     code_next: bool,
     code_length: usize,
+    /// The first `WaitPhoneNumber` of a run is answered with a QR request instead of the phone form.
+    asks_qr: bool,
 }
 
 #[derive(Debug)]
@@ -489,6 +491,7 @@ impl Component for AuthPage {
             code_in_app: false,
             code_next: false,
             code_length: 0,
+            asks_qr: true,
         };
         let widgets = view_output!();
 
@@ -738,6 +741,11 @@ impl AuthPage {
                 send_tdlib_parameters(sender);
                 Step::Loading
             }
+            AuthorizationState::WaitPhoneNumber if self.asks_qr => {
+                self.asks_qr = false;
+                request_qr(sender);
+                Step::Loading
+            }
             AuthorizationState::WaitPhoneNumber => Step::Phone,
             AuthorizationState::WaitCode(state) => {
                 let info = state.code_info;
@@ -827,19 +835,30 @@ impl AuthPage {
     /// Phone → QR asks TDLib for a link. QR → phone and code → phone have no direct request:
     /// like Unigram, log out, and the new client starts at the phone step.
     fn switch_method(&mut self, sender: &ComponentSender<Self>) {
-        let is_logout = matches!(self.step, Step::Qr | Step::Code);
-        let id = tdlib::client_id();
         self.is_busy = true;
-
-        sender.oneshot_command(async move {
-            let result = if is_logout {
-                functions::log_out(id).await
-            } else {
-                functions::request_qr_code_authentication(Vec::new(), id).await
-            };
-            RequestDone(result.err().map(|e| TdError::from(e).to_string()))
-        });
+        if matches!(self.step, Step::Qr | Step::Code) {
+            let id = tdlib::client_id();
+            sender.oneshot_command(async move {
+                let result = functions::log_out(id).await;
+                RequestDone(result.err().map(|e| TdError::from(e).to_string()))
+            });
+        } else {
+            request_qr(sender);
+        }
     }
+}
+
+/// On an error the page falls back to the phone step, so it never waits on a link that won't come.
+fn request_qr(sender: &ComponentSender<AuthPage>) {
+    let id = tdlib::client_id();
+    let input = sender.input_sender().clone();
+    sender.oneshot_command(async move {
+        let result = functions::request_qr_code_authentication(Vec::new(), id).await;
+        if result.is_err() {
+            let _ = input.send(AuthMsg::State(AuthorizationState::WaitPhoneNumber));
+        }
+        RequestDone(result.err().map(|e| TdError::from(e).to_string()))
+    });
 }
 
 fn language_menu() -> gio::Menu {

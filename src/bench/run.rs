@@ -42,63 +42,63 @@ const QUIET: Duration = Duration::from_millis(40);
 const POLL: Duration = Duration::from_millis(5);
 
 const FIRST_NAMES: [&str; 10] = [
-    "Анна",
-    "Дмитрий",
+    "Emma",
+    "Daniel",
     "Olivia",
-    "Сергей",
-    "Екатерина",
+    "James",
+    "Charlotte",
     "Liam",
-    "Мария",
-    "Алексей",
+    "Mia",
+    "Noah",
     "Sophie",
-    "Владимир",
+    "Lucas",
 ];
 const LAST_NAMES: [&str; 7] = [
-    "Иванова",
-    "Петров",
+    "Johnson",
+    "Miller",
     "Schneider",
-    "Кузнецов",
-    "Смирнова",
+    "Walker",
+    "Taylor",
     "O'Brien",
-    "Волков",
+    "Bennett",
 ];
 const GROUP_TITLES: [&str; 6] = [
-    "Команда разработки 🚀",
-    "Семья",
+    "Dev Team 🚀",
+    "Family",
     "GNOME Devs",
-    "Походы и путешествия ⛰️",
-    "Книжный клуб",
-    "Rust Moscow",
+    "Hiking & Travel ⛰️",
+    "Book Club",
+    "Rust Meetup",
 ];
 const SHORT_TEXTS: [&str; 12] = [
-    "Привет!",
-    "Ок 👍",
-    "Сейчас посмотрю",
+    "Hi there!",
+    "OK 👍",
+    "Taking a look now",
     "Ha, nice one 😂",
-    "Да, конечно",
-    "Спасибо большое!",
-    "Когда созвонимся?",
-    "Я уже на месте",
+    "Yes, of course",
+    "Thanks a lot!",
+    "When can we talk?",
+    "I'm already here",
     "+1",
-    "Не уверен, надо подумать 🤔",
+    "Not sure, I need to think 🤔",
     "Sounds good to me",
-    "Доброе утро ☀️",
+    "Good morning ☀️",
 ];
 const MEDIUM_TEXTS: [&str; 6] = [
-    "Посмотрел твой пулреквест — в целом всё хорошо, но есть пара замечаний по обработке ошибок. Напишу комментарии вечером.",
-    "Мы завтра собираемся в шесть у метро, потом идём в тот грузинский ресторан. Ты с нами? 🍷",
+    "I looked at your pull request. It's mostly fine, but I have a couple of notes on error handling. I'll write the comments tonight.",
+    "We're meeting tomorrow at six by the subway, then heading to that Georgian restaurant. Are you coming? 🍷",
     "I pushed the fix to the branch, could you take another look when you have a minute? The tests pass locally.",
-    "Напоминаю, что в пятницу дедлайн по отчёту. Если нужна помощь с графиками — пишите, я сегодня до семи на связи.",
-    "Кстати, вышла новая версия библиотеки, там наконец починили утечку памяти при большом количестве строк в списке 🎉",
-    "Поезд прибывает в 14:35 на третий путь, вагон седьмой. Встретишь? Чемодан тяжёлый 🧳",
+    "Reminder: the report is due on Friday. If you need help with the charts, write to me, I'm online until seven today.",
+    "By the way, a new version of the library is out, and they finally fixed the memory leak with a large number of rows in a list 🎉",
+    "The train arrives at 14:35 on platform three, car seven. Can you meet me? The suitcase is heavy 🧳",
 ];
 const PARAGRAPHS: [&str; 6] = [
-    "Друзья, делюсь итогами недели 📊 Мы закрыли почти все задачи из спринта, остались только две, связанные с производительностью интерфейса при изменении размера окна.",
-    "Главная проблема оказалась в том, что текст каждого сообщения измерялся заново на каждом кадре. Для длинных постов с эмодзи 😅 и ссылками это особенно дорого: шейпинг кириллицы и цветных глифов занимает миллисекунды.",
-    "Что мы попробовали: кэширование размеров, ограничение ширины колонки, отложенную загрузку аватаров и вставку страниц истории одним вызовом. Каждое изменение дало немного, но в сумме кадры всё ещё проседали до сотен миллисекунд ⏱️",
-    "План на следующую неделю такой. Во-первых, написать воспроизводимый бенчмарк, чтобы не гадать. Во-вторых, найти настоящую причину по исходникам GTK и libadwaita. В-третьих, переписать проблемную часть с нуля ✍️",
-    "Если у кого-то есть идеи или опыт с похожими задачами — пишите в комментариях или лично. Любая помощь пригодится, особенно от тех, кто уже работал со списками на сотни строк 🙏",
-    "И напоследок: не забудьте обновить зависимости и прогнать проверки перед слиянием. Спасибо всем за работу, вы лучшие! 💪🔥",
+    "Friends, here is the summary of the week 📊 We closed almost all tasks from the sprint, and only two are left, both about interface performance when the window is resized.",
+    "The main problem turned out to be that every message's text was measured again on every frame. For long posts with emoji 😅 and links this is especially costly: shaping text and colour glyphs takes milliseconds.",
+    "What we tried: caching sizes, limiting the column width, lazy loading of avatars and inserting history pages in one call. Each change helped a little, but in total frames still dropped to hundreds of milliseconds ⏱️",
+    "The plan for next week is this. First, write a reproducible benchmark so we stop guessing. Second, find the real cause in the GTK and libadwaita sources. Third, rewrite the problem part from scratch ✍️",
+    "If anyone has ideas or experience with similar tasks, write in the comments or privately. Any help is welcome, especially from those who have already worked with lists of hundreds of rows 🙏",
+    "And finally: don't forget to update dependencies and run the checks before merging. Thanks everyone for the work, you're the best! 💪🔥",
 ];
 const LINK: &str = "https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtklistbase.c";
 /// Synthetic chat folders; `folder_has_chat` decides which chats each one holds.
@@ -604,7 +604,7 @@ fn long_post(dice: &mut Dice) -> FormattedText {
     let body = paragraphs.join("\n\n");
     let heading_length = paragraphs[0].split_inclusive(['.', '!', '?']).next();
     let heading_length = heading_length.map_or(0, utf16_length);
-    let text = format!("{body}\n\nПодробнее: {LINK}");
+    let text = format!("{body}\n\nMore: {LINK}");
 
     let entities = vec![
         TextEntity {
