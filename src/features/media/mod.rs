@@ -212,6 +212,13 @@ fn base(kind: MediaKind, size: (i32, i32), file: &File) -> Media {
     }
 }
 
+/// The minithumbnail of a photo, video, animation or video note, for list previews.
+pub fn preview_thumbnail(content: &MessageContent) -> Option<Vec<u8>> {
+    media_of(content)
+        .filter(|media| media.kind.is_visual() && media.kind != MediaKind::Sticker)?
+        .mini
+}
+
 fn mini(thumbnail: Option<&tdlib_rs::types::Minithumbnail>) -> Option<Vec<u8>> {
     let bytes = glib::base64_decode(&thumbnail?.data);
     (!bytes.is_empty()).then_some(bytes)

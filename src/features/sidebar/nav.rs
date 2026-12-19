@@ -27,7 +27,7 @@ impl Page {
             Page::Chats => gettext("Chats"),
             Page::Contacts => gettext("Contacts"),
             Page::Calls => gettext("Calls"),
-            Page::Settings => pgettext("Rail caption", "Settings"),
+            Page::Settings => pgettext("Tab caption", "Settings"),
         }
     }
 
@@ -50,8 +50,7 @@ impl Page {
     }
 }
 
-/// One item per page, in a group so one is always active. The rail (a column) and the
-/// bottom bar of a collapsed window (a row) are two of these, kept on the same page by `show`.
+/// One item per page, in a group so one is always active.
 pub struct PageButtons {
     pub root: gtk::Box,
     buttons: Vec<(Page, gtk::ToggleButton)>,
@@ -60,20 +59,18 @@ pub struct PageButtons {
 }
 
 impl PageButtons {
-    pub fn new(orientation: gtk::Orientation, on_pick: impl Fn(Page) + Clone + 'static) -> Self {
-        let is_rail = orientation == gtk::Orientation::Vertical;
+    pub fn new(on_pick: impl Fn(Page) + Clone + 'static) -> Self {
         let root = gtk::Box::builder()
-            .orientation(orientation)
             .spacing(4)
-            .homogeneous(!is_rail)
-            .hexpand(!is_rail)
+            .homogeneous(true)
+            .hexpand(true)
             .css_classes(["page-buttons"])
             .build();
 
         let mut unread = None;
         let mut buttons: Vec<(Page, gtk::ToggleButton)> = Vec::with_capacity(Page::ALL.len());
         for page in Page::ALL {
-            let (button, badge) = rail_item(page);
+            let (button, badge) = page_tab(page);
             if page == Page::Chats {
                 unread = Some(badge);
             }
@@ -114,12 +111,12 @@ impl PageButtons {
     }
 }
 
-/// A rail item: an icon in a 56 × 30 pill with the caption under it. The badge sits on the pill.
-fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
+/// A tab: an icon in a 56 × 30 pill with the caption under it. The badge sits on the pill.
+fn page_tab(page: Page) -> (gtk::ToggleButton, gtk::Label) {
     let pill = gtk::Box::builder()
         .halign(gtk::Align::Center)
         .valign(gtk::Align::Center)
-        .css_classes(["rail-pill"])
+        .css_classes(["page-tab-pill"])
         .build();
     pill.set_size_request(56, 30);
     // Room in the overlay's corner for the badge to overlap the pill's corner.
@@ -140,7 +137,7 @@ fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
     pill.append(&icons);
 
     let badge = gtk::Label::builder()
-        .css_classes(["unread-badge", "numeric", "rail-badge"])
+        .css_classes(["unread-badge", "numeric", "page-tab-badge"])
         .halign(gtk::Align::End)
         .valign(gtk::Align::Start)
         .visible(false)
@@ -153,7 +150,7 @@ fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
 
     let caption = gtk::Label::builder()
         .label(page.label())
-        .css_classes(["rail-caption"])
+        .css_classes(["page-tab-caption"])
         .halign(gtk::Align::Center)
         .build();
     let content = gtk::Box::builder()
@@ -166,7 +163,7 @@ fn rail_item(page: Page) -> (gtk::ToggleButton, gtk::Label) {
     let button = gtk::ToggleButton::builder()
         .child(&content)
         .tooltip_text(page.label())
-        .css_classes(["flat", "rail-item"])
+        .css_classes(["flat", "page-tab"])
         .halign(gtk::Align::Center)
         .valign(gtk::Align::Center)
         .build();

@@ -11,25 +11,27 @@
   box-shadow: var(--shadow-card);
 }
 
-/* Outgoing bubbles: the 135 degree gradient from the accent to its partner colour. */
+/* Outgoing bubbles: Telegram's light bubble tinted with the accent. */
 .bubble.outgoing {
-  background-image: linear-gradient(135deg, var(--accent-bg), var(--accent-2));
-  color: var(--accent-on);
-}
-
-/* The quote inside an outgoing bubble is a lighter tint of the bubble. */
-.bubble.outgoing .reply-quote {
-  border-left-color: var(--accent-on);
-  background-color: alpha(var(--accent-on), 0.16);
+  background-color: var(--bubble-out);
+  color: var(--bubble-out-fg);
+  box-shadow: var(--shadow-card);
 }
 
 .bubble.incoming:hover {
   background-color: var(--bubble-in);
 }
 
-/* The last bubble of a sender's group carries the sharp tail corner on the sender's side. */
-.bubble.incoming:not(.followed) { border-bottom-left-radius: 6px; }
-.bubble.outgoing:not(.followed) { border-bottom-right-radius: 6px; }
+/* The tail's block lies over the last bubble's sender-side corner, so that corner is square.
+   The 8 px margin keeps every bubble of a group aligned with the tail. */
+.bubble.incoming { margin-left: 8px; }
+.bubble.outgoing { margin-right: 8px; }
+.bubble.incoming:not(.followed) { border-bottom-left-radius: 0; }
+.bubble.outgoing:not(.followed) { border-bottom-right-radius: 0; }
+
+.bubble-tail { -gtk-icon-shadow: var(--shadow-tail); }
+.bubble-tail.incoming { color: var(--bubble-in); }
+.bubble-tail.outgoing { color: var(--bubble-out); }
 
 .bubble.appear {
   animation: message-appear 180ms ease-out;
@@ -48,9 +50,8 @@
   color: var(--fg-dim);
 }
 
-/* White on the accent gradient, as in the design. */
 .bubble.outgoing .message-meta {
-  color: var(--accent-on);
+  color: var(--bubble-out-meta);
 }
 
 .bubble.incoming link {
@@ -58,7 +59,12 @@
 }
 
 .bubble.outgoing link {
-  color: var(--accent-on);
+  color: var(--accent);
+  text-decoration-line: none;
+}
+
+window.dark .bubble.outgoing link {
+  color: var(--bubble-out-fg);
   text-decoration-line: underline;
 }
 
@@ -75,16 +81,16 @@
 }
 
 .reply-author {
-  font-weight: bold;
+  color: var(--accent);
+  font-weight: 600;
 }
 
-.bubble.incoming .reply-author {
+.waveform {
   color: var(--accent);
 }
 
-.bubble.outgoing .card-detail {
-  color: var(--accent-on);
-  opacity: 0.8;
+window.dark .bubble.outgoing .waveform {
+  color: var(--bubble-out-fg);
 }
 
 /* Media with a caption runs edge to edge; the other children keep the bubble's padding. */
@@ -96,7 +102,8 @@
   padding: 6px 12px 0;
 }
 
-.bubble.captioned > box {
+.bubble.captioned > box,
+.bubble.captioned > grid {
   padding: 0 12px 6px;
 }
 
@@ -138,6 +145,7 @@
 .bubble.sticker:hover {
   padding: 0;
   background: none;
+  box-shadow: none;
 }
 
 .media-button {

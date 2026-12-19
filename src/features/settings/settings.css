@@ -105,7 +105,7 @@ button.wallpaper-tile.mountains {
 }
 
 button.wallpaper-tile.none {
-  background-color: var(--sidebar-bg);
+  background-color: var(--chat-bg);
 }
 
 button.wallpaper-tile.selected {

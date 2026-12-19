@@ -4,9 +4,6 @@ mod global_search;
 mod nav;
 mod row_actions;
 
-use std::cell::Cell;
-use std::rc::Rc;
-
 use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::gtk::glib;
@@ -16,18 +13,14 @@ use relm4::{
 };
 use tdlib_rs::enums::ChatList as TdChatList;
 
-use crate::components::chat_tile::bind_avatar;
 use crate::features::contacts::{Contacts, ContactsMsg, ContactsOutput};
-use crate::modules::store::{SharedStore, user_name};
+use crate::modules::store::SharedStore;
 use chat_list::{ChatList, ChatListMsg, ChatListOutput};
 use folders::{Folders, FoldersMsg, FoldersOutput};
 use global_search::{GlobalSearch, GlobalSearchMsg, GlobalSearchOutput};
 use nav::PageButtons;
 
 pub use nav::Page;
-
-/// The icon rail at the sidebar's start; the chat list keeps the rest of the sidebar's width.
-const RAIL_WIDTH: i32 = 80;
 
 #[derive(Debug)]
 pub enum SelectDirection {
@@ -41,11 +34,7 @@ pub struct Sidebar {
     folders: Controller<Folders>,
     search: Controller<GlobalSearch>,
     contacts: Controller<Contacts>,
-    rail: PageButtons,
     bottom_bar: PageButtons,
-    /// The rail's own avatar, below the pages; a click opens Settings.
-    own_avatar: adw::Avatar,
-    own_file: Rc<Cell<i32>>,
     search_entry: gtk::SearchEntry,
     page: Page,
     is_collapsed: bool,
@@ -88,7 +77,7 @@ pub enum SidebarOutput {
     },
     Restore(i64),
     NewGroup,
-    /// The rail or bottom bar picked a page.
+    /// The bottom bar picked a page.
     Page(Page),
     Toast(String),
 }
@@ -100,23 +89,14 @@ impl SimpleComponent for Sidebar {
     type Output = SidebarOutput;
 
     view! {
-        // The collapsed window's page bar floats over the list, as in the design.
+        // The page bar floats over the list, as in the design.
         gtk::Overlay {
             #[watch]
-            set_css_classes: if model.is_collapsed { &["collapsed-sidebar"] } else { &[] },
+            set_css_classes: if model.is_collapsed { &["chat-sidebar", "collapsed-sidebar"] } else { &["chat-sidebar"] },
 
             #[wrap(Some)]
             set_child = &gtk::Box {
                 set_vexpand: true,
-
-                #[name = "rail"]
-                gtk::Box {
-                    set_orientation: gtk::Orientation::Vertical,
-                    set_width_request: RAIL_WIDTH,
-                    add_css_class: "rail",
-                    #[watch]
-                    set_visible: !model.is_collapsed,
-                },
 
                 // No transition: opacity animations on large widgets drop frames.
                 // Not homogeneous: only the shown page is measured on a resize.
@@ -130,9 +110,9 @@ impl SimpleComponent for Sidebar {
                         add_top_bar = &adw::HeaderBar {
                             add_css_class: "sidebar-header",
                             #[wrap(Some)]
-                            set_title_widget = &adw::WindowTitle::new(&gettext("ggram"), "") {
+                            set_title_widget = &adw::WindowTitle::new(&gettext("Chats"), "") {
                                 #[watch]
-                                set_title: &if model.is_archive_shown { gettext("Archived Chats") } else { gettext("ggram") },
+                                set_title: &if model.is_archive_shown { gettext("Archived Chats") } else { gettext("Chats") },
                             },
 
                             pack_start = &gtk::MenuButton {
@@ -223,8 +203,6 @@ impl SimpleComponent for Sidebar {
                 set_margin_start: 12,
                 set_margin_end: 12,
                 set_margin_bottom: 12,
-                #[watch]
-                set_visible: model.is_collapsed,
             },
         }
     }
@@ -273,22 +251,7 @@ impl SimpleComponent for Sidebar {
 
         let input = sender.input_sender().clone();
         let pick_page = move |page| input.emit(SidebarMsg::ShowPage(page));
-        let rail = PageButtons::new(gtk::Orientation::Vertical, pick_page.clone());
-        let bottom_bar = PageButtons::new(gtk::Orientation::Horizontal, pick_page);
-
-        let own_avatar = adw::Avatar::builder().size(40).build();
-        let own_button = gtk::Button::builder()
-            .child(&own_avatar)
-            .tooltip_text(gettext("Settings"))
-            .css_classes(["flat", "circular", "rail-avatar"])
-            .halign(gtk::Align::Center)
-            .valign(gtk::Align::End)
-            .vexpand(true)
-            .margin_bottom(12)
-            .build();
-        let open_settings = sender.input_sender().clone();
-        own_button
-            .connect_clicked(move |_| open_settings.emit(SidebarMsg::ShowPage(Page::Settings)));
+        let bottom_bar = PageButtons::new(pick_page);
 
         let search_entry = gtk::SearchEntry::builder()
             .placeholder_text(gettext("Search chats"))
@@ -327,10 +290,7 @@ impl SimpleComponent for Sidebar {
             folders,
             search,
             contacts,
-            rail,
             bottom_bar,
-            own_avatar,
-            own_file: Rc::default(),
             search_entry,
             page: Page::Chats,
             is_collapsed: false,
@@ -340,15 +300,13 @@ impl SimpleComponent for Sidebar {
             list: TdChatList::Main,
         };
         let widgets = view_output!();
-        widgets.rail.append(&model.rail.root);
-        widgets.rail.append(&own_button);
         widgets.bottom_bar.append(&model.bottom_bar.root);
         widgets.search_box.append(&model.search_entry);
         widgets.search_box.append(&cancel_button);
         widgets.chats_page.append(model.folders.widget());
         widgets.chats_page.append(model.chat_list.widget());
         widgets.results_page.append(model.search.widget());
-        model.refresh_rail();
+        model.refresh_unread();
 
         ComponentParts { model, widgets }
     }
@@ -357,7 +315,7 @@ impl SimpleComponent for Sidebar {
         match msg {
             SidebarMsg::Changed(chat_id) => {
                 self.chat_list.emit(ChatListMsg::Changed(chat_id));
-                self.refresh_rail();
+                self.refresh_unread();
             }
             SidebarMsg::FoldersChanged => {
                 self.folders.emit(FoldersMsg::Refresh);
@@ -371,7 +329,7 @@ impl SimpleComponent for Sidebar {
             SidebarMsg::Restore(chat_id) => self.chat_list.emit(ChatListMsg::Restore(chat_id)),
             SidebarMsg::Loaded => {
                 self.chat_list.emit(ChatListMsg::Loaded);
-                self.refresh_rail();
+                self.refresh_unread();
             }
             SidebarMsg::Show(chat_id) => {
                 self.show_page(Page::Chats, &sender);
@@ -432,23 +390,9 @@ impl SimpleComponent for Sidebar {
 }
 
 impl Sidebar {
-    /// The rail's Chats badge and own avatar, from the store. Runs on every chat change, so
-    /// the avatar follows a new photo of the user as well.
-    fn refresh_rail(&self) {
-        let store = self.store.borrow();
-        let unread = store.unread_count(&TdChatList::Main);
-        self.rail.set_unread(unread);
+    fn refresh_unread(&self) {
+        let unread = self.store.borrow().unread_count(&TdChatList::Main);
         self.bottom_bar.set_unread(unread);
-        if let Some(me) = store.my_user() {
-            let photo = me.profile_photo.as_ref().map(|photo| &photo.small);
-            bind_avatar(
-                &self.own_avatar,
-                &self.own_file,
-                &user_name(me),
-                photo,
-                None,
-            );
-        }
     }
 
     /// The list the rows and the global search show: the archive while it's open, else the
@@ -473,7 +417,6 @@ impl Sidebar {
         }
 
         self.page = page;
-        self.rail.show(page);
         self.bottom_bar.show(page);
         if page == Page::Contacts {
             self.contacts.emit(ContactsMsg::Load);

@@ -23,7 +23,7 @@ use crate::libs::tdlib::{fire, run};
 use crate::modules::preferences;
 use crate::modules::store::SharedStore;
 
-const SIDEBAR_WIDTH: f64 = 420.0;
+const SIDEBAR_WIDTH: f64 = 340.0;
 const COLLAPSED_SIDEBAR_MIN_WIDTH: f64 = 0.0;
 const COLLAPSED_SIDEBAR_MAX_WIDTH: f64 = 10_000.0;
 const QUIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
@@ -531,7 +531,7 @@ fn add_breakpoint(
     split_view: &adw::OverlaySplitView,
     profile_panel: &adw::OverlaySplitView,
 ) {
-    let condition = adw::BreakpointCondition::parse("max-width: 724sp").expect("valid breakpoint");
+    let condition = adw::BreakpointCondition::parse("max-width: 644sp").expect("valid breakpoint");
     let breakpoint = adw::Breakpoint::new(condition);
     breakpoint.add_setter(split_view, "collapsed", Some(&true.to_value()));
     breakpoint.add_setter(

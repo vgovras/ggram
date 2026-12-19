@@ -3,19 +3,21 @@
   background-color: var(--chat-bg);
 }
 
-/* Wallpaper: the accent theme's 160 degree gradient (--wp1 to --wp2) with the design's
- * pattern tiled over it. The pattern is pre-blended, since GTK ignores opacity in SVGs. */
+/* Wallpaper: the design's pattern tiled over accent-tinted gradients, which give depth in every
+ * accent theme. The pattern's strokes are translucent, so one tile suits every accent's gradient. */
 .chat-wallpaper {
   background-image:
     url("resource:///dev/ggram/Ggram/wallpaper/pattern.svg"),
-    linear-gradient(160deg, var(--wp1), var(--wp2));
+    radial-gradient(circle farthest-corner at right top, color-mix(in srgb, var(--accent-2) 20%, transparent), transparent),
+    linear-gradient(160deg, color-mix(in srgb, var(--wp1), var(--accent-bg) 14%), var(--wp2));
   background-repeat: repeat;
 }
 
 window.dark .chat-wallpaper {
   background-image:
     url("resource:///dev/ggram/Ggram/wallpaper/pattern-dark.svg"),
-    linear-gradient(160deg, var(--wp1), var(--wp2));
+    radial-gradient(circle farthest-corner at right top, color-mix(in srgb, var(--accent-2) 20%, transparent), transparent),
+    linear-gradient(160deg, color-mix(in srgb, var(--wp1), var(--accent-bg) 14%), var(--wp2));
 }
 
 /* The list paints nothing, so the wallpaper of the overlay shows through. */
@@ -38,17 +40,17 @@ overlay.messages {
 
 .message-author {
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 /* The design's .tg-date chip: card colour, dim text, no outline. */
 .day-separator {
   padding: 4px 8px;
   border-radius: 999px;
-  background-color: var(--bubble-in);
-  color: var(--fg-dim);
+  background-color: var(--service-bg);
+  color: var(--service-fg);
   font-size: 12px;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 /* Placeholder bubbles while history loads: static shapes, no shimmer. */
@@ -61,12 +63,6 @@ overlay.messages {
   background-color: var(--accent-tint);
 }
 
-.sticky-day {
-  margin-top: 8px;
-  background-color: var(--chat-bg);
-  box-shadow: var(--shadow-card);
-}
-
 .jump-button {
   min-width: 40px;
   min-height: 40px;
@@ -75,15 +71,50 @@ overlay.messages {
   box-shadow: var(--shadow-float);
 }
 
-/* The pinned card (16 px margin, 48 px tall) floats over the top of the history: the first
- * message starts below it, and the day chip moves below it too. Scrolling still passes under
- * the card, since the inset is padding of the scrolled list. */
+/* The header cards float over the history (8 + 47 px each, 8 px gaps): the first message starts
+ * below them and the day chip moves below them too. Scrolling still passes under the cards, since
+ * the inset is padding of the scrolled list; GTK draws rows inside the padding box and scroll_to
+ * aligns to the content box, so jumps land just below the cards.
+ * T = 63 (header) or 118 (+ search); the pinned card is 48 px + 8: 63 / 119 / 118 / 174. */
+.pinned-slot {
+  margin-top: 63px;
+}
+
+.search-shown .pinned-slot {
+  margin-top: 118px;
+}
+
+listview.messages {
+  padding-top: 63px;
+}
+
+.sticky-day {
+  margin-top: 71px;
+}
+
 .pinned-shown listview.messages {
-  padding-top: 64px;
+  padding-top: 119px;
 }
 
 .pinned-shown .sticky-day {
-  margin-top: 72px;
+  margin-top: 127px;
+}
+
+.search-shown listview.messages,
+listview.search-results {
+  padding-top: 118px;
+}
+
+.search-shown .sticky-day {
+  margin-top: 126px;
+}
+
+.search-shown.pinned-shown listview.messages {
+  padding-top: 174px;
+}
+
+.search-shown.pinned-shown .sticky-day {
+  margin-top: 182px;
 }
 
 .history-scroller > undershoot.top,

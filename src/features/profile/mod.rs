@@ -21,7 +21,7 @@ pub const PANEL_WIDTH: f64 = 360.0;
 
 /// Below this window width the panel overlays the chat, and the header button opens the
 /// chat info dialog instead: the chat pane would be narrower than its minimum otherwise.
-const COLLAPSE_CONDITION: &str = "max-width: 1100sp";
+const COLLAPSE_CONDITION: &str = "max-width: 1060sp";
 
 pub struct Profile {
     store: SharedStore,

@@ -1,6 +1,6 @@
-/* 48 px avatar + 2 × 6 px padding = 60 px rows, like the design's chat rows. */
+/* 54 px avatar + 2 × 9 px padding = 72 px rows. */
 .chat-list > row {
-  padding: 6px 12px 6px 6px;
+  padding: 9px 12px 9px 6px;
   border-radius: 8px;
 }
 
@@ -8,14 +8,29 @@
   background-color: var(--hover);
 }
 
-/* The active chat is neutral, not accent: accent is for actions and unread state. */
+/* Telegram's desktop apps mark the open chat with the accent. */
 .chat-list > row:selected,
 .chat-list > row:selected:hover,
 listview.navigation-sidebar.chat-list > row:selected {
-  background-color: var(--selected);
+  background-color: var(--accent-bg);
 }
 
-/* The design's rows: 15 px bold names, 14 px previews, 12 px times. */
+.chat-list > row:selected label,
+.chat-list > row:selected image {
+  color: var(--accent-on);
+}
+
+.chat-list > row:selected .unread-badge {
+  background-color: var(--accent-on);
+  color: var(--accent-bg);
+}
+
+.chat-list > row:selected .unread-badge.muted {
+  background-color: color-mix(in srgb, var(--accent-on) 30%, transparent);
+  color: var(--accent-on);
+}
+
+/* The design's rows: 15 px semibold names, 14 px previews, 12 px times. */
 .chat-list .heading {
   font-size: 15px;
 }
@@ -69,4 +84,9 @@ listview.navigation-sidebar.chat-list > row:selected {
 
 .unread-badge.reaction {
   -gtk-icon-size: 10px;
+}
+
+.preview-thumbnail {
+  border-radius: 4px;
+  margin-right: 4px;
 }

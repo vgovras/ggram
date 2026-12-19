@@ -5,6 +5,8 @@
 //! printed as p50 / p95 / max per scenario.
 
 #[cfg(feature = "bench")]
+mod art;
+#[cfg(feature = "bench")]
 pub mod fixtures;
 #[cfg(feature = "bench")]
 mod run;

@@ -103,6 +103,7 @@ impl Component for ChatSearch {
             .description(gettext("Try a different search"))
             .build();
         results.view.add_css_class("navigation-sidebar");
+        results.view.add_css_class("search-results");
         results.view.set_single_click_activate(true);
         let scrolled = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)

@@ -223,6 +223,7 @@ impl Component for Header {
                 let _ = sender.output(HeaderOutput::Back);
             }
             HeaderMsg::SearchToggled(is_searching) => {
+                self.is_searching = is_searching;
                 let _ = sender.output(HeaderOutput::SearchToggled(is_searching));
             }
         }

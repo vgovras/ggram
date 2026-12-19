@@ -45,6 +45,7 @@ on top of libadwaita.
 - Global search with filter tabs: Chats, Messages, Media, Links, Files, Voice
 - Contacts page and a New Group dialog
 - Reopens the last chat at startup
+- Floating glass chat header, Telegram-style bubble tails, photo thumbnails in the chat list
 
 **Messages**
 - History with scroll-up loading, day separators and sender grouping
@@ -62,7 +63,7 @@ on top of libadwaita.
 **Desktop**
 - Profile side panel with shared Media, Files, Links and Voice
 - Desktop notifications
-- Adaptive layout down to 360 × 294: the icon rail turns into a bottom bar
+- Adaptive layout down to 360 × 294: a floating tab bar
 - Light and dark themes, five accent colours, chat wallpaper
 - English and Ukrainian
 - Packaged as an AppImage
@@ -74,8 +75,8 @@ scope.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/chat-dark.png" alt="Dark theme: a chat with long formatted messages, reactions and a voice note"></td>
-    <td width="50%"><img src="docs/screenshots/group.png" alt="A group chat with sender names, avatars and a photo"></td>
+    <td width="50%"><img src="docs/screenshots/chat-dark.png" alt="Dark theme: the hike conversation with a photo, reactions, a voice note and a sticker"></td>
+    <td width="50%"><img src="docs/screenshots/group.png" alt="A group chat with sender names, photo avatars and a photo"></td>
   </tr>
   <tr>
     <td align="center">Dark theme</td>

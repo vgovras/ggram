@@ -36,18 +36,26 @@
   30% { opacity: 1; }
 }
 
-/* Glass over the wallpaper, as in the design; no blur (GTK has no backdrop-filter). */
-/* The glass is painted by the toolbar's top-bar container, edge to edge; the header bar
- * inside it stays transparent, so no strip of wallpaper shows above it. */
+/* Floating glass cards over the wallpaper, as in Unigram; no blur (GTK has no backdrop-filter).
+ * The toolbar's content starts at y = 0, so the history scrolls under them. The header and the
+ * selection bar are both headerbars; each card row is 8 + 47 px (see history.css for the insets). */
 toolbarview.chat-pane > .top-bar {
-  background-color: alpha(var(--headerbar-bg-color), 0.86);
-  box-shadow: 0 1px alpha(var(--headerbar-shade-color), 0.6);
-}
-
-toolbarview.chat-pane > .top-bar headerbar {
-  margin-top: 0;
   background: none;
   box-shadow: none;
+}
+
+toolbarview.chat-pane > .top-bar headerbar,
+toolbarview.chat-pane > .top-bar searchbar > revealer > box {
+  margin: 8px 16px 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--glass-bg-color);
+  box-shadow: var(--shadow-float);
+}
+
+toolbarview.chat-pane > .top-bar searchbar > revealer > box {
+  min-height: 47px;
+  padding: 0 6px;
 }
 
 /* The design's header: 47 px, 12 px at the start, 6 px at the end, 34 px buttons with 6 px

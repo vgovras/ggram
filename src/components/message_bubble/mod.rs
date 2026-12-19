@@ -27,7 +27,8 @@ const GROUP_GAP_SECONDS: i32 = 300;
 /// Space kept free on the far side of a bubble, so it never spans the whole column.
 const BUBBLE_FAR_MARGIN: i32 = 64;
 const BUBBLE_MAX_WIDTH: i32 = 520;
-const BUBBLE_NEAR_MARGIN: i32 = 12;
+/// The tail's 8 px beside the bubble (CSS margin) bring the tip to 12 px.
+const BUBBLE_NEAR_MARGIN: i32 = 4;
 /// A sent bubble starts this far left of its place and springs into it.
 const SEND_SPRING_OFFSET: i32 = 48;
 /// CSS classes for Telegram's seven base name colors, by `accent_color_id % 7`.
@@ -180,7 +181,7 @@ impl MessageRow {
     }
 
     /// `followed` marks a bubble with the same sender's bubble below it: only the last one
-    /// of a group has the sender-side tail corner.
+    /// of a group has the sender-side tail and a square corner under it.
     fn bubble_classes(&self) -> Vec<&'static str> {
         let side = if self.is_outgoing {
             "outgoing"
@@ -242,13 +243,15 @@ pub struct MessageRowWidgets {
     avatar: adw::Avatar,
     avatar_file: Rc<Cell<i32>>,
     bubble: gtk::Box,
+    bubble_overlay: gtk::Overlay,
+    tail: gtk::Image,
     retry: gtk::Button,
     author: gtk::Label,
     forward: gtk::Label,
     reply: gtk::Box,
     reply_author: gtk::Label,
     reply_text: gtk::Label,
-    text_row: gtk::Box,
+    text_row: gtk::Grid,
     text: gtk::Label,
     date: gtk::Label,
     media: MediaContent,
@@ -289,6 +292,10 @@ impl RelmListItem for MessageRow {
                     #[name = "row"]
                     gtk::Box {
                         set_spacing: 6,
+                        // An aligned widget that fills vertically is measured width-for-height,
+                        // and a wrapping GtkLabel answers that with a binary search of Pango
+                        // layouts (gtkwidget.c, gtklabel.c). Start keeps the plain width.
+                        set_valign: gtk::Align::Start,
 
                         #[name = "check"]
                         gtk::Image {
@@ -323,87 +330,107 @@ impl RelmListItem for MessageRow {
                         adw::Clamp {
                             set_maximum_size: BUBBLE_MAX_WIDTH,
                             set_tightening_threshold: BUBBLE_MAX_WIDTH,
+                            // GtkBox allocates its only expanding child without measuring it
+                            // width-for-height (gtkboxlayout.c).
+                            set_hexpand: true,
 
                         #[wrap(Some)]
                         #[name = "column"]
                         set_child = &gtk::Box {
                             set_orientation: gtk::Orientation::Vertical,
 
-                            #[name = "bubble"]
-                            gtk::Box {
-                                set_orientation: gtk::Orientation::Vertical,
-                                set_spacing: 4,
+                            #[name = "bubble_overlay"]
+                            gtk::Overlay {
+                                // Aligned in `bind`: see `row`.
+                                set_valign: gtk::Align::Start,
 
-                                #[name = "author"]
-                                gtk::Label {
-                                    set_xalign: 0.0,
-                                    set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                },
-
-                                #[name = "forward"]
-                                gtk::Label {
-                                    add_css_class: "forwarded",
-                                    add_css_class: "dim-label",
-                                    set_xalign: 0.0,
-                                    set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                    set_single_line_mode: true,
-                                    set_max_width_chars: 40,
-                                },
-
-                                #[name = "reply"]
+                                #[name = "bubble"]
                                 gtk::Box {
-                                    add_css_class: "reply-quote",
-                                    set_spacing: 6,
+                                    set_orientation: gtk::Orientation::Vertical,
+                                    set_spacing: 4,
 
-                                    #[name = "reply_author"]
+                                    #[name = "author"]
                                     gtk::Label {
-                                        add_css_class: "reply-author",
+                                        set_xalign: 0.0,
                                         set_ellipsize: gtk::pango::EllipsizeMode::End,
-                                        set_single_line_mode: true,
-                                        set_max_width_chars: 20,
                                     },
 
-                                    #[name = "reply_text"]
+                                    #[name = "forward"]
                                     gtk::Label {
+                                        add_css_class: "forwarded",
+                                        add_css_class: "dim-label",
                                         set_xalign: 0.0,
                                         set_ellipsize: gtk::pango::EllipsizeMode::End,
                                         set_single_line_mode: true,
                                         set_max_width_chars: 40,
                                     },
+
+                                    #[name = "reply"]
+                                    gtk::Box {
+                                        add_css_class: "reply-quote",
+                                        set_spacing: 6,
+
+                                        #[name = "reply_author"]
+                                        gtk::Label {
+                                            add_css_class: "reply-author",
+                                            set_ellipsize: gtk::pango::EllipsizeMode::End,
+                                            set_single_line_mode: true,
+                                            set_max_width_chars: 20,
+                                        },
+
+                                        #[name = "reply_text"]
+                                        gtk::Label {
+                                            set_xalign: 0.0,
+                                            set_ellipsize: gtk::pango::EllipsizeMode::End,
+                                            set_single_line_mode: true,
+                                            set_max_width_chars: 40,
+                                        },
+                                    },
+
+                                    #[local_ref]
+                                    picture_box -> gtk::Overlay {},
+
+                                    #[local_ref]
+                                    card -> gtk::Box {},
+
+                                    // A Grid sizes its columns from plain widths; a Box would measure
+                                    // the wrapping text width-for-height (make bench: switch chat p95
+                                    // 36 → 15 ms with the two valigns and hexpand above).
+                                    #[name = "text_row"]
+                                    gtk::Grid {
+                                        set_column_spacing: 8,
+
+                                        #[name = "text"]
+                                        attach[0, 0, 1, 1] = &gtk::Label {
+                                            add_css_class: "message-text",
+                                            set_xalign: 0.0,
+                                            set_wrap: true,
+                                            set_wrap_mode: gtk::pango::WrapMode::WordChar,
+                                            // ~432 px, Unigram's MessageMaxWidth. Not selectable: no caret
+                                            // in bubbles, copying goes through the context menu.
+                                            set_max_width_chars: 50,
+                                            // The minimum-width pass lays the text out at this width; at
+                                            // the default 0 that is one word per line. 10 halved chat
+                                            // opening (make bench: 63 → 28 ms p95); 5 keeps most of the cost.
+                                            set_width_chars: 10,
+                                        },
+
+                                        #[name = "date"]
+                                        attach[1, 0, 1, 1] = &gtk::Label {
+                                            add_css_class: "message-meta",
+                                            add_css_class: "numeric",
+                                            set_halign: gtk::Align::End,
+                                            set_valign: gtk::Align::End,
+                                        },
+                                    },
                                 },
 
-                                #[local_ref]
-                                picture_box -> gtk::Overlay {},
-
-                                #[local_ref]
-                                card -> gtk::Box {},
-
-                                #[name = "text_row"]
-                                gtk::Box {
-                                    set_spacing: 8,
-
-                                    #[name = "text"]
-                                    gtk::Label {
-                                        add_css_class: "message-text",
-                                        set_xalign: 0.0,
-                                        set_wrap: true,
-                                        set_wrap_mode: gtk::pango::WrapMode::WordChar,
-                                        // ~432 px, Unigram's MessageMaxWidth. Not selectable: no caret
-                                        // in bubbles, copying goes through the context menu.
-                                        set_max_width_chars: 50,
-                                        // The minimum-width pass lays the text out at this width; at
-                                        // the default 0 that is one word per line. 10 halved chat
-                                        // opening (make bench: 63 → 28 ms p95); 5 keeps most of the cost.
-                                        set_width_chars: 10,
-                                    },
-
-                                    #[name = "date"]
-                                    gtk::Label {
-                                        add_css_class: "message-meta",
-                                        add_css_class: "numeric",
-                                        set_halign: gtk::Align::End,
-                                        set_valign: gtk::Align::End,
-                                    },
+                                #[name = "tail"]
+                                add_overlay = &gtk::Image {
+                                    add_css_class: "bubble-tail",
+                                    set_pixel_size: 16,
+                                    set_valign: gtk::Align::End,
+                                    set_can_target: false,
                                 },
                             },
 
@@ -436,6 +463,8 @@ impl RelmListItem for MessageRow {
                 avatar,
                 avatar_file: Rc::default(),
                 bubble,
+                bubble_overlay,
+                tail,
                 retry,
                 author,
                 forward,
@@ -467,7 +496,7 @@ impl RelmListItem for MessageRow {
             (gtk::Align::Start, BUBBLE_NEAR_MARGIN, BUBBLE_FAR_MARGIN)
         };
         widgets.row.set_halign(align);
-        widgets.bubble.set_halign(align);
+        widgets.bubble_overlay.set_halign(align);
         widgets.check.set_visible(self.is_selected);
         widgets.message_id.set(self.id);
         self.place_row(widgets, start, end);
@@ -475,6 +504,23 @@ impl RelmListItem for MessageRow {
             .row
             .set_margin_top(if self.starts_group { 8 } else { 2 });
         widgets.bubble.set_css_classes(&self.bubble_classes());
+        widgets
+            .tail
+            .set_visible(self.ends_group && !self.is_sticker() && !self.is_media_only());
+        widgets.tail.set_icon_name(Some(if self.is_outgoing {
+            "ggram-bubble-tail-out-symbolic"
+        } else {
+            "ggram-bubble-tail-symbolic"
+        }));
+        widgets.tail.set_halign(align);
+        widgets.tail.set_css_classes(&[
+            "bubble-tail",
+            if self.is_outgoing {
+                "outgoing"
+            } else {
+                "incoming"
+            },
+        ]);
 
         // Every bubble of a group keeps the avatar's space, so they stay aligned.
         widgets.avatar.set_visible(self.shows_author);

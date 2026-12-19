@@ -110,6 +110,7 @@ impl MediaContent {
 
                     #[name = "waveform"]
                     gtk::DrawingArea {
+                        add_css_class: "waveform",
                         set_content_width: WAVEFORM_WIDTH,
                         set_content_height: WAVEFORM_HEIGHT,
                         set_halign: gtk::Align::Start,

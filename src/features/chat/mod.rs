@@ -27,6 +27,8 @@ pub mod wallpaper;
 const FADE_MS: u32 = 180;
 /// On the chat overlay while the pinned card shows: the history and its day chip move below it.
 const PINNED_SHOWN_CLASS: &str = "pinned-shown";
+/// On the chat overlay while the search bar shows: the insets grow by its card.
+const SEARCH_SHOWN_CLASS: &str = "search-shown";
 
 pub struct ChatPage {
     store: SharedStore,
@@ -115,6 +117,8 @@ impl Component for ChatPage {
                 // The wallpaper spans the whole pane: the composer floats on it too.
                 add_css_class: "chat-wallpaper",
                 set_bottom_bar_style: adw::ToolbarStyle::Flat,
+                // The header cards float over the history, which scrolls under them.
+                set_extend_content_to_top_edge: true,
 
                 add_top_bar: model.header.widget(),
                 add_top_bar: model.selection.widget(),
@@ -147,7 +151,7 @@ impl Component for ChatPage {
                     set_valign: gtk::Align::Start,
                     set_margin_start: 16,
                     set_margin_end: 16,
-                    set_margin_top: 8,
+                    add_css_class: "pinned-slot",
                     #[watch]
                     set_visible: model.page() == "chat",
                     append: model.pinned.widget(),
@@ -240,13 +244,8 @@ impl Component for ChatPage {
         let widgets = view_output!();
         model.search.widget().set_visible(false);
         let content = widgets.content.clone();
-        model.pinned.widget().connect_visible_notify(move |pinned| {
-            if pinned.is_visible() {
-                content.add_css_class(PINNED_SHOWN_CLASS);
-            } else {
-                content.remove_css_class(PINNED_SHOWN_CLASS);
-            }
-        });
+        mirror_visibility(model.pinned.widget(), &content, PINNED_SHOWN_CLASS);
+        mirror_visibility(model.search.widget(), &content, SEARCH_SHOWN_CLASS);
 
         let actions = gio::SimpleActionGroup::new();
         actions.add_action(&leave_selection);
@@ -445,4 +444,15 @@ impl ChatPage {
         self.search.emit(ChatSearchMsg::Activate(false));
         self.header.emit(HeaderMsg::SetSearching(false));
     }
+}
+
+fn mirror_visibility(widget: &impl IsA<gtk::Widget>, target: &gtk::Overlay, class: &'static str) {
+    let target = target.clone();
+    widget.connect_visible_notify(move |widget| {
+        if widget.is_visible() {
+            target.add_css_class(class);
+        } else {
+            target.remove_css_class(class);
+        }
+    });
 }

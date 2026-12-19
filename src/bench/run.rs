@@ -17,6 +17,7 @@ use tdlib_rs::types::{
     UpdateUnreadChatCount, User,
 };
 
+use super::art::{self, Scene};
 use super::fixtures;
 use super::synthetic::SyntheticHistory;
 use crate::app::AppMsg;
@@ -62,14 +63,23 @@ const LAST_NAMES: [&str; 7] = [
     "O'Brien",
     "Bennett",
 ];
-const GROUP_TITLES: [&str; 6] = [
-    "Dev Team 🚀",
-    "Family",
-    "GNOME Devs",
-    "Hiking & Travel ⛰️",
-    "Book Club",
-    "Rust Meetup",
+/// Group title and the emoji of its avatar; the first one is the `group` shot's chat.
+const GROUPS: [(&str, &str); 8] = [
+    ("Weekend Hike ⛰️", "⛰️"),
+    ("Dev Team 🚀", "🚀"),
+    ("Family 🏡", "🏡"),
+    ("Rust Meetup 🦀", "🦀"),
+    ("Book Club 📚", "📚"),
+    ("Band Practice 🎸", "🎸"),
+    ("Photo Walks 📷", "📷"),
+    ("Coffee Crew ☕", "☕"),
 ];
+const PERSON_AVATARS: [&str; 10] = ["🦊", "🐼", "🐨", "🦁", "🐙", "🌻", "🎧", "🌊", "🐧", "🍀"];
+const OWN_AVATAR: &str = "🐢";
+/// Avatar file ids, clear of `chat_id.abs() * 1000 + id`.
+const AVATAR_FILE_BASE: i64 = 900_000_000;
+/// Unread badges of the chats with `index % 4 == 0`, in order.
+const UNREAD_COUNTS: [i32; 6] = [1, 2, 3, 5, 12, 2];
 const SHORT_TEXTS: [&str; 12] = [
     "Hi there!",
     "OK 👍",
@@ -108,6 +118,7 @@ pub const NUMERIC_TITLE_INDEX: i64 = 4;
 /// The chats pinned to the top of the main list, and the one whose pinned message shows in the bar.
 const PINNED_INDEXES: [i64; 2] = [1, 3];
 const PINNED_CHAT_ID: i64 = 1;
+const HIKE_CHAT_ID: i64 = -3;
 /// Pinned chats sort above the rest, like TDLib's larger order values for them.
 const PINNED_ORDER_BOOST: i64 = 1 << 40;
 
@@ -234,34 +245,90 @@ fn synthetic_user(id: i64) -> User {
         last_name: dice.pick(&LAST_NAMES).into(),
         status,
         accent_color_id: (id % 7) as i32,
+        profile_photo: has_person_photo(id).then(|| profile_photo(person_avatar(id))),
         ..fixtures::user(id)
     }
 }
 
 fn own_user() -> User {
     User {
-        first_name: "Viktor".into(),
-        last_name: "Bench".into(),
+        first_name: "Alex".into(),
+        last_name: "Carter".into(),
         phone_number: "380501234567".into(),
         status: UserStatus::Online(Default::default()),
+        profile_photo: Some(profile_photo(own_avatar())),
         ..fixtures::user(OWN_USER_ID)
     }
 }
 
+const PHOTOLESS_MEMBER_INDEX: i64 = 4;
+
+/// Half of the people have a photo; the group members all but one.
+fn has_person_photo(id: i64) -> bool {
+    if GROUP_MEMBER_IDS.contains(&id) {
+        id != GROUP_MEMBER_IDS.start + PHOTOLESS_MEMBER_INDEX
+    } else {
+        id % 2 == 1
+    }
+}
+
+fn group_avatar(index: i64) -> usize {
+    (index / 3 - 1) as usize % GROUPS.len()
+}
+
+fn person_avatar(id: i64) -> usize {
+    let slot = if GROUP_MEMBER_IDS.contains(&id) {
+        let index = id - GROUP_MEMBER_IDS.start;
+        let photo_rank = index - i64::from(index > PHOTOLESS_MEMBER_INDEX);
+        photo_rank as usize * 2
+    } else {
+        id as usize
+    };
+    GROUPS.len() + slot % PERSON_AVATARS.len()
+}
+
+fn own_avatar() -> usize {
+    GROUPS.len() + PERSON_AVATARS.len()
+}
+
+fn avatar_file(avatar: usize) -> tdlib_rs::types::File {
+    let path = &media_files().avatars[avatar];
+    local_file(AVATAR_FILE_BASE + avatar as i64, path, 20_000)
+}
+
+fn profile_photo(avatar: usize) -> tdlib_rs::types::ProfilePhoto {
+    tdlib_rs::types::ProfilePhoto {
+        id: avatar as i64,
+        small: avatar_file(avatar),
+        big: avatar_file(avatar),
+        ..Default::default()
+    }
+}
+
+fn chat_photo(avatar: usize) -> tdlib_rs::types::ChatPhotoInfo {
+    tdlib_rs::types::ChatPhotoInfo {
+        small: avatar_file(avatar),
+        big: avatar_file(avatar),
+        ..Default::default()
+    }
+}
+
 fn synthetic_chat(index: i64) -> Chat {
-    let (base, title) = if index == NUMERIC_TITLE_INDEX {
-        (fixtures::private_chat(index), "2402".to_owned())
+    let (base, title, avatar) = if index == NUMERIC_TITLE_INDEX {
+        (fixtures::private_chat(index), "2402".to_owned(), None)
     } else if is_group_chat(index) {
-        let title = GROUP_TITLES[(index as usize / 3) % GROUP_TITLES.len()];
+        let avatar = group_avatar(index);
         (
             fixtures::basic_group_chat(index),
-            format!("{title} {index}"),
+            GROUPS[avatar].0.to_owned(),
+            Some(avatar),
         )
     } else {
         let user = synthetic_user(index);
         (
             fixtures::private_chat(index),
             format!("{} {}", user.first_name, user.last_name),
+            user.profile_photo.map(|_| person_avatar(index)),
         )
     };
     let last_message = history(base.id).pop();
@@ -270,7 +337,11 @@ fn synthetic_chat(index: i64) -> Chat {
         notification_settings.mute_for = i32::MAX;
     }
 
-    let unread_count = if index % 4 == 0 { index as i32 * 3 } else { 0 };
+    let unread_count = if index % 4 == 0 {
+        UNREAD_COUNTS[index as usize / 4 % UNREAD_COUNTS.len()]
+    } else {
+        0
+    };
     let is_pinned = PINNED_INDEXES.contains(&index);
     let order = last_message.as_ref().map_or(1, |m| i64::from(m.date))
         + if is_pinned { PINNED_ORDER_BOOST } else { 0 };
@@ -283,6 +354,7 @@ fn synthetic_chat(index: i64) -> Chat {
 
     Chat {
         title,
+        photo: avatar.map(chat_photo),
         accent_color_id: (index % 7) as i32,
         positions: lists
             .map(|list| ChatPosition {
@@ -292,7 +364,13 @@ fn synthetic_chat(index: i64) -> Chat {
                 source: None,
             })
             .collect(),
-        last_read_outbox_message_id: last_message.as_ref().map_or(0, |m| m.id - 3),
+        last_read_outbox_message_id: last_message.as_ref().map_or(0, |m| {
+            if showcase(base.id).is_some() {
+                m.id
+            } else {
+                m.id - 3
+            }
+        }),
         last_read_inbox_message_id: last_message
             .as_ref()
             .map_or(0, |m| m.id - i64::from(unread_count).min(MESSAGE_COUNT - 1)),
@@ -310,19 +388,24 @@ pub fn pinned_messages(chat_id: i64) -> Vec<Message> {
     }
     // A photo with a caption, so the card shows its thumbnail as in the design.
     let mut message = fixtures::message(chat_id, 1, "");
-    message.content = media_content(chat_id, 2 * MEDIA_EVERY, &mut Dice(1));
+    message.content = scene_photo(
+        Scene::Forest,
+        chat_id.abs() * 1000 + 1,
+        plain_text("Saturday: meet at 7:00 at the station 🚉"),
+    );
     vec![message]
 }
 
 pub(super) fn history(chat_id: i64) -> Vec<Message> {
     let mut dice = Dice(chat_id.unsigned_abs() + 17);
     let now = glib::DateTime::now_local().map_or(0, |now| now.to_unix()) as i32;
-    let mut date = now - 3 * 24 * 3600;
+    let end = now - age_seconds(chat_id.abs());
+    let mut date = end - 3 * DAY;
     let step = (3 * 24 * 3600 / MESSAGE_COUNT) as u64;
     let mut sender_id = chat_id;
     let mut is_outgoing = false;
 
-    (1..=MESSAGE_COUNT)
+    let mut messages = (1..=MESSAGE_COUNT)
         .map(|id| {
             date += 20 + dice.roll(2 * step) as i32;
             // Two of three messages continue the previous sender's group.
@@ -344,19 +427,51 @@ pub(super) fn history(chat_id: i64) -> Vec<Message> {
                 chat_id,
                 sender_id,
                 is_outgoing,
-                date: date.min(now),
+                date: date.min(end - SHOWCASE_SPAN),
                 reply_to,
                 text,
             });
-            if id % MEDIA_EVERY == 0 && has_media() {
-                message.content = media_content(chat_id, id, &mut dice);
+            if id % MEDIA_EVERY == 1 && has_media() {
+                let kind = (id / MEDIA_EVERY) % 7;
+                message.content = media_content(chat_id, id, kind, &mut dice);
             }
             if id % REACTION_EVERY == 0 {
                 message.interaction_info = Some(synthetic_interactions(&mut dice));
             }
             message
         })
-        .collect()
+        .collect::<Vec<_>>();
+    // The newest message of every third chat is media: it gives the chat list its thumbnails.
+    if chat_id.rem_euclid(3) == 0
+        && has_media()
+        && let Some(newest) = messages.last_mut()
+    {
+        newest.content = media_content(chat_id, MESSAGE_COUNT, chat_id.rem_euclid(4), &mut dice);
+    }
+    if let Some(script) = showcase(chat_id) {
+        apply_showcase(&mut messages, script, end);
+    } else if let Some(newest) = messages.last_mut() {
+        newest.date = end;
+    }
+    messages
+}
+
+const MINUTE: i32 = 60;
+const HOUR: i32 = 3600;
+const DAY: i32 = 24 * HOUR;
+/// The generated messages stop this long before the chat's newest, which the showcase fills.
+const SHOWCASE_SPAN: i32 = 10 * MINUTE;
+
+/// How long ago a chat's newest message is: minutes, hours, yesterday, weekdays, older dates.
+/// Grows with the index, which is the list order.
+fn age_seconds(index: i64) -> i32 {
+    let index = index as i32;
+    match index {
+        ..=3 => index * 7 * MINUTE,
+        4..=6 => (index - 2) * HOUR,
+        7..=8 => DAY + (index - 7) * HOUR,
+        _ => (index - 7) * DAY,
+    }
 }
 
 /// Every this many messages is a photo, video, sticker, document or voice note (25%).
@@ -370,13 +485,20 @@ fn has_media() -> bool {
     std::env::var("GGRAM_BENCH_MEDIA").map_or(true, |value| value != "0")
 }
 
-/// Pictures the synthetic media messages point to, written once. TDLib isn't running, so
+/// Pictures the synthetic media messages point to, drawn once. TDLib isn't running, so
 /// their files are local already and decode like real downloads.
 struct MediaFiles {
-    landscape: String,
-    portrait: String,
+    scenes: Vec<SceneFile>,
     thumbnail: String,
     sticker: String,
+    avatars: Vec<String>,
+}
+
+struct SceneFile {
+    path: String,
+    width: i32,
+    height: i32,
+    mini: String,
 }
 
 fn media_files() -> &'static MediaFiles {
@@ -384,43 +506,58 @@ fn media_files() -> &'static MediaFiles {
     FILES.get_or_init(|| {
         let dir = std::env::temp_dir().join("ggram-bench-media");
         let _ = std::fs::create_dir_all(&dir);
-        let write = |name: &str, width: i32, height: i32, format: &str| {
-            let path = dir.join(name).to_string_lossy().into_owned();
-            write_picture(&path, width, height, format);
+        let path = |name: &str| dir.join(name).to_string_lossy().into_owned();
+
+        let scenes = art::SCENES.iter().enumerate().map(|(index, &scene)| {
+            let (width, height) = scene.size();
+            let path = path(&format!("scene-{index}.jpg"));
+            art::write_jpeg(
+                &art::paint_scene(scene, width, height),
+                width,
+                height,
+                &path,
+            );
+            SceneFile {
+                path,
+                width,
+                height,
+                mini: art::minithumbnail(scene),
+            }
+        });
+        let thumbnail = path("thumbnail.jpg");
+        art::write_jpeg(
+            &art::paint_scene(Scene::Beach, 320, 180),
+            320,
+            180,
+            &thumbnail,
+        );
+        let sticker = path("sticker.png");
+        art::write_png(
+            &art::sticker(),
+            art::STICKER_SIZE,
+            art::STICKER_SIZE,
+            &sticker,
+        );
+
+        let emojis = GROUPS.iter().map(|&(_, emoji)| emoji);
+        let emojis = emojis.chain(PERSON_AVATARS).chain([OWN_AVATAR]);
+        let avatars = emojis.enumerate().map(|(index, emoji)| {
+            let gradient = art::AVATAR_GRADIENTS[index % art::AVATAR_GRADIENTS.len()];
+            let path = path(&format!("avatar-{index}.jpg"));
+            let size = art::AVATAR_SIZE;
+            art::write_jpeg(&art::avatar(emoji, gradient), size, size, &path);
             path
-        };
+        });
+
         let files = MediaFiles {
-            landscape: write("landscape.jpg", 1280, 960, "jpeg"),
-            portrait: write("portrait.jpg", 960, 1280, "jpeg"),
-            thumbnail: write("thumbnail.jpg", 320, 240, "jpeg"),
-            sticker: write("sticker.png", 512, 512, "png"),
+            scenes: scenes.collect(),
+            thumbnail,
+            sticker,
+            avatars: avatars.collect(),
         };
-        time_decode(&files.landscape);
+        time_decode(&files.scenes[Scene::Lake as usize].path);
         files
     })
-}
-
-/// A picture with detail, so the decode costs what a photo's does.
-fn write_picture(path: &str, width: i32, height: i32, format: &str) {
-    let Some(pixbuf) =
-        gdk_pixbuf::Pixbuf::new(gdk_pixbuf::Colorspace::Rgb, false, 8, width, height)
-    else {
-        return;
-    };
-    for y in 0..height {
-        for x in 0..width {
-            let noise = (x.wrapping_mul(31) ^ y.wrapping_mul(17)) as u8;
-            pixbuf.put_pixel(
-                x as u32,
-                y as u32,
-                (x * 255 / width) as u8 ^ (noise & 15),
-                (y * 255 / height) as u8,
-                noise,
-                255,
-            );
-        }
-    }
-    let _ = pixbuf.savev(path, format, &[]);
 }
 
 fn time_decode(path: &str) {
@@ -472,39 +609,67 @@ fn remote_file(id: i64, size: i64) -> tdlib_rs::types::File {
     }
 }
 
-fn media_content(chat_id: i64, id: i64, dice: &mut Dice) -> MessageContent {
+const STICKER_KIND: i64 = 4;
+const VOICE_KIND: i64 = 6;
+
+fn scene_photo(scene: Scene, file_id: i64, caption: FormattedText) -> MessageContent {
+    use tdlib_rs::types::{MessagePhoto, Minithumbnail, Photo, PhotoSize};
+
+    let file = &media_files().scenes[scene as usize];
+    MessageContent::MessagePhoto(MessagePhoto {
+        photo: Photo {
+            has_stickers: false,
+            minithumbnail: Some(Minithumbnail {
+                width: scene.mini_size().0,
+                height: scene.mini_size().1,
+                data: file.mini.clone(),
+            }),
+            sizes: vec![PhotoSize {
+                r#type: "x".into(),
+                photo: local_file(file_id, &file.path, 200_000),
+                width: file.width,
+                height: file.height,
+                progressive_sizes: Vec::new(),
+            }],
+        },
+        caption,
+        show_caption_above_media: false,
+        has_spoiler: false,
+        is_secret: false,
+    })
+}
+
+fn document_content(file_id: i64, file_name: &str) -> MessageContent {
+    use tdlib_rs::types::{Document, MessageDocument};
+
+    MessageContent::MessageDocument(MessageDocument {
+        document: Document {
+            file_name: file_name.into(),
+            mime_type: "application/octet-stream".into(),
+            minithumbnail: None,
+            thumbnail: None,
+            document: remote_file(file_id, 2_400_000),
+        },
+        caption: plain_text(""),
+    })
+}
+
+/// `kind` (0..7) picks the photo, video, sticker, document or voice note.
+fn media_content(chat_id: i64, id: i64, kind: i64, dice: &mut Dice) -> MessageContent {
     use tdlib_rs::enums::{StickerFormat, StickerFullType, ThumbnailFormat};
     use tdlib_rs::types::{
-        Document, MessageDocument, MessagePhoto, MessageSticker, MessageVideo, MessageVoiceNote,
-        Photo, PhotoSize, Sticker, Thumbnail, Video, VoiceNote,
+        MessageSticker, MessageVideo, MessageVoiceNote, Minithumbnail, Sticker, Thumbnail, Video,
+        VoiceNote,
     };
 
     let files = media_files();
     let file_id = chat_id.abs() * 1000 + id;
-    let photo = |path: &str, width: i32, height: i32, caption: FormattedText| {
-        MessageContent::MessagePhoto(MessagePhoto {
-            photo: Photo {
-                has_stickers: false,
-                minithumbnail: None,
-                sizes: vec![PhotoSize {
-                    r#type: "x".into(),
-                    photo: local_file(file_id, path, 200_000),
-                    width,
-                    height,
-                    progressive_sizes: Vec::new(),
-                }],
-            },
-            caption,
-            show_caption_above_media: false,
-            has_spoiler: false,
-            is_secret: false,
-        })
-    };
+    let varied_scene = art::SCENES[(id / MEDIA_EVERY) as usize % art::SCENES.len()];
 
-    match (id / MEDIA_EVERY) % 7 {
-        0 => photo(&files.landscape, 1280, 960, plain_text("")),
-        1 => photo(&files.portrait, 960, 1280, plain_text("")),
-        2 => photo(&files.landscape, 1280, 960, synthetic_text(dice)),
+    match kind {
+        0 => scene_photo(varied_scene, file_id, plain_text("")),
+        1 => scene_photo(Scene::City, file_id, plain_text("")),
+        2 => scene_photo(varied_scene, file_id, synthetic_text(dice)),
         3 => MessageContent::MessageVideo(MessageVideo {
             video: Video {
                 duration: 47,
@@ -520,7 +685,11 @@ fn media_content(chat_id: i64, id: i64, dice: &mut Dice) -> MessageContent {
                 }),
                 has_stickers: false,
                 supports_streaming: true,
-                minithumbnail: None,
+                minithumbnail: Some(Minithumbnail {
+                    width: 40,
+                    height: 30,
+                    data: files.scenes[Scene::Beach as usize].mini.clone(),
+                }),
                 video: remote_file(file_id, 8_400_000),
             },
             alternative_videos: Vec::new(),
@@ -538,7 +707,7 @@ fn media_content(chat_id: i64, id: i64, dice: &mut Dice) -> MessageContent {
                 set_id: 0,
                 width: 512,
                 height: 512,
-                emoji: "🙂".into(),
+                emoji: "🥳".into(),
                 format: StickerFormat::Webp,
                 full_type: StickerFullType::Regular(Default::default()),
                 thumbnail: None,
@@ -546,16 +715,7 @@ fn media_content(chat_id: i64, id: i64, dice: &mut Dice) -> MessageContent {
             },
             is_premium: false,
         }),
-        5 => MessageContent::MessageDocument(MessageDocument {
-            document: Document {
-                file_name: "report-2026.pdf".into(),
-                mime_type: "application/pdf".into(),
-                minithumbnail: None,
-                thumbnail: None,
-                document: remote_file(file_id, 2_400_000),
-            },
-            caption: plain_text(""),
-        }),
+        5 => document_content(file_id, "report-2026.pdf"),
         _ => MessageContent::MessageVoiceNote(MessageVoiceNote {
             voice_note: VoiceNote {
                 duration: 12,
@@ -574,6 +734,176 @@ fn media_content(chat_id: i64, id: i64, dice: &mut Dice) -> MessageContent {
             is_listened: false,
         }),
     }
+}
+
+#[derive(Clone, Copy)]
+enum Speaker {
+    Them,
+    Me,
+    Member(i64),
+}
+
+#[derive(Clone, Copy)]
+enum Show {
+    Text(&'static str),
+    Photo(Scene, &'static str),
+    File(&'static str),
+    Sticker,
+    Voice,
+}
+
+/// A message of a showcase conversation: reactions are (emoji, count, chosen) and `reply_to`
+/// is an earlier line's position.
+struct Line {
+    speaker: Speaker,
+    show: Show,
+    reactions: &'static [(&'static str, i32, bool)],
+    reply_to: Option<usize>,
+}
+
+const fn line(speaker: Speaker, show: Show) -> Line {
+    Line {
+        speaker,
+        show,
+        reactions: &[],
+        reply_to: None,
+    }
+}
+
+const HERO_CONVERSATION: &[Line] = &[
+    line(
+        Speaker::Them,
+        Show::Text("Morning! Back from the Carpathians 🏔️"),
+    ),
+    Line {
+        reactions: &[("😍", 4, true), ("🔥", 2, false)],
+        ..line(
+            Speaker::Them,
+            Show::Photo(
+                Scene::Lake,
+                "Sunrise at the lake, 5 am. Worth every step 😍",
+            ),
+        )
+    },
+    line(
+        Speaker::Me,
+        Show::Text("Wow, this looks unreal 😮 Which trail did you take?"),
+    ),
+    line(
+        Speaker::Them,
+        Show::Text("From Zaroslyak up to Hoverla, about four hours"),
+    ),
+    line(Speaker::Them, Show::Voice),
+    Line {
+        reply_to: Some(1),
+        ..line(
+            Speaker::Me,
+            Show::Text("Saving this for our next trip! Send me the route 🗺️"),
+        )
+    },
+    line(Speaker::Them, Show::Sticker),
+];
+
+const HIKE_CONVERSATION: &[Line] = &[
+    line(
+        Speaker::Member(201),
+        Show::Text("Who's in for Saturday? Forecast says sunny ☀️"),
+    ),
+    line(
+        Speaker::Member(202),
+        Show::Text("Me! 🙋 Taking the new tent"),
+    ),
+    Line {
+        reactions: &[("❤️", 5, false)],
+        ..line(
+            Speaker::Member(204),
+            Show::Photo(Scene::Forest, "The view from the ridge last time"),
+        )
+    },
+    line(
+        Speaker::Me,
+        Show::Text("Count me in, I'll bring coffee for everyone ☕"),
+    ),
+    line(Speaker::Member(202), Show::File("hoverla-route.gpx")),
+    Line {
+        reactions: &[("🔥", 3, false), ("👍", 2, false)],
+        reply_to: Some(3),
+        ..line(Speaker::Member(201), Show::Text("You're the best 🙌"))
+    },
+];
+
+/// The newest messages of the first private chat and of the first group.
+fn showcase(chat_id: i64) -> Option<&'static [Line]> {
+    match chat_id {
+        PINNED_CHAT_ID => Some(HERO_CONVERSATION),
+        HIKE_CHAT_ID => Some(HIKE_CONVERSATION),
+        _ => None,
+    }
+}
+
+fn apply_showcase(messages: &mut [Message], script: &[Line], end: i32) {
+    let first = messages.len() - script.len();
+    let first_id = messages[first].id;
+    for (position, line) in script.iter().enumerate() {
+        let message = &mut messages[first + position];
+        let (chat_id, id) = (message.chat_id, message.id);
+        let sender_id = match line.speaker {
+            Speaker::Them => chat_id,
+            Speaker::Me => OWN_USER_ID,
+            Speaker::Member(user_id) => user_id,
+        };
+        message.sender_id = MessageSender::User(MessageSenderUser { user_id: sender_id });
+        message.is_outgoing = matches!(line.speaker, Speaker::Me);
+        message.date = end - (script.len() - 1 - position) as i32 * MINUTE;
+        message.edit_date = 0;
+        message.reply_to = line.reply_to.map(|target| {
+            MessageReplyTo::Message(MessageReplyToMessage {
+                chat_id,
+                message_id: first_id + target as i64,
+                ..Default::default()
+            })
+        });
+        message.interaction_info = (!line.reactions.is_empty()).then(|| showcase_reactions(line));
+        let file_id = chat_id.abs() * 1000 + id;
+        message.content = match line.show {
+            Show::Text(text) => text_content(plain_text(text)),
+            Show::Photo(scene, caption) => scene_photo(scene, file_id, plain_text(caption)),
+            Show::File(name) => document_content(file_id, name),
+            Show::Sticker => media_content(chat_id, id, STICKER_KIND, &mut Dice(0)),
+            Show::Voice => media_content(chat_id, id, VOICE_KIND, &mut Dice(0)),
+        };
+    }
+}
+
+fn showcase_reactions(line: &Line) -> MessageInteractionInfo {
+    let reactions = line
+        .reactions
+        .iter()
+        .map(|&(emoji, total_count, is_chosen)| MessageReaction {
+            r#type: ReactionType::Emoji(ReactionTypeEmoji {
+                emoji: emoji.into(),
+            }),
+            total_count,
+            is_chosen,
+            used_sender_id: None,
+            recent_sender_ids: Vec::new(),
+        })
+        .collect();
+    MessageInteractionInfo {
+        reactions: Some(MessageReactions {
+            reactions,
+            ..Default::default()
+        }),
+        ..Default::default()
+    }
+}
+
+fn text_content(text: FormattedText) -> MessageContent {
+    MessageContent::MessageText(MessageText {
+        text,
+        link_preview: None,
+        link_preview_options: None,
+    })
 }
 
 fn synthetic_sender(chat_id: i64, dice: &mut Dice) -> i64 {
@@ -600,7 +930,14 @@ fn plain_text(text: &str) -> FormattedText {
 
 fn long_post(dice: &mut Dice) -> FormattedText {
     let count = 3 + dice.roll(4);
-    let paragraphs: Vec<&str> = (0..count).map(|_| dice.pick(&PARAGRAPHS)).collect();
+    let mut paragraphs: Vec<&str> = Vec::new();
+    for _ in 0..count {
+        let start = dice.roll(PARAGRAPHS.len() as u64);
+        let unused = (start..start + PARAGRAPHS.len())
+            .map(|index| PARAGRAPHS[index % PARAGRAPHS.len()])
+            .find(|paragraph| !paragraphs.contains(paragraph));
+        paragraphs.extend(unused);
+    }
     let body = paragraphs.join("\n\n");
     let heading_length = paragraphs[0].split_inclusive(['.', '!', '?']).next();
     let heading_length = heading_length.map_or(0, utf16_length);
@@ -667,11 +1004,7 @@ fn synthetic_message(seed: MessageSeed) -> Message {
         date: seed.date,
         edit_date: if seed.id % 9 == 0 { seed.date } else { 0 },
         reply_to: seed.reply_to,
-        content: MessageContent::MessageText(MessageText {
-            text: seed.text,
-            link_preview: None,
-            link_preview_options: None,
-        }),
+        content: text_content(seed.text),
         ..fixtures::message(seed.chat_id, seed.id, "")
     }
 }
@@ -756,7 +1089,7 @@ fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
         down.chain(up).map(Action::Resize).collect()
     };
     let crossings = || -> Vec<Action> {
-        let widths = [684, 764].into_iter().cycle();
+        let widths = [604, 684].into_iter().cycle();
         widths.take(16).map(Action::Resize).collect()
     };
     let group_chat = chat_ids.iter().copied().find(|&id| id < 0).unwrap_or(1);
@@ -779,7 +1112,7 @@ fn script(chat_ids: &[i64]) -> (Vec<Scenario>, Vec<Step>) {
     open_group_chat.push(Action::Scroll(Edge::Bottom));
 
     add(None, open_group_chat, true);
-    add(Some("Resize, two panes"), sweep(1500, 744), false);
+    add(Some("Resize, two panes"), sweep(1500, 664), false);
     add(Some("Cross breakpoint, chat open"), crossings(), true);
     add(None, vec![Action::Resize(588)], true);
     add(Some("Resize, collapsed, chat open"), sweep(588, 360), false);

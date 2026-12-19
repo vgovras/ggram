@@ -9,7 +9,7 @@ window {
   --window-bg: #fafafb;
   --view-bg: #ffffff;
   --headerbar-bg: #ffffff;
-  --sidebar-bg: #ebebed;
+  --sidebar-bg: #ffffff;
   --card-bg: #ffffff;
   --popover-bg: #ffffff;
   --chat-bg: #e4ebf2;
@@ -26,6 +26,11 @@ window {
   --wp1: #d3e3f6;
   --wp2: #e6ddf6;
   --bubble-in: #ffffff;
+  --bubble-out: color-mix(in srgb, var(--accent-bg) 14%, #ffffff);
+  --bubble-out-fg: var(--fg);
+  --bubble-out-meta: var(--accent);
+  --service-bg: #0000004d;
+  --service-fg: #ffffff;
   --qr-bg: #ffffff;
   --qr-fg: #1f1f21;
   --glass: #ffffffd6;
@@ -34,18 +39,26 @@ window {
   --error: #c01c28;
   --destructive-bg: #c01c28;
   --badge-muted-bg: #d9d9db;
-  --avatar-blue-bg: #cce0f6;
-  --avatar-blue-fg: #1a5fb4;
-  --avatar-green-bg: #d2f2d9;
-  --avatar-green-fg: #26734d;
-  --avatar-orange-bg: #ffe0c4;
-  --avatar-orange-fg: #a34d00;
-  --avatar-purple-bg: #e6d8f2;
-  --avatar-purple-fg: #613583;
+  --avatar-red-top: #ff885e;
+  --avatar-red-bottom: #ff516a;
+  --avatar-orange-top: #ffcd6a;
+  --avatar-orange-bottom: #ffa85c;
+  --avatar-violet-top: #82b1ff;
+  --avatar-violet-bottom: #665fff;
+  --avatar-green-top: #a0de7e;
+  --avatar-green-bottom: #54cb68;
+  --avatar-cyan-top: #53edd6;
+  --avatar-cyan-bottom: #28c9b7;
+  --avatar-blue-top: #72d5fd;
+  --avatar-blue-bottom: #2a9ef1;
+  --avatar-pink-top: #e0a2f3;
+  --avatar-pink-bottom: #d669ed;
+  --avatar-fg: #ffffff;
   --shadow-card: 0 0 0 1px #00000008, 0 1px 3px 1px #00000012, 0 2px 6px 2px #00000008;
   --shadow-popover: 0 1px 5px 1px #00000017, 0 2px 14px 3px #0000000d;
   --shadow-window: 0 1px 3px 1px #0000001a, 0 2px 14px 5px #00000012;
   --shadow-float: 0 4px 18px #0000001f, 0 1px 3px #00000014;
+  --shadow-tail: 0 1px 1px #00000014;
   /* Settings previews: the light and dark window colours whatever the current theme. */
   --preview-light: #fafafb;
   --preview-light-line: #ffffff;
@@ -74,23 +87,20 @@ window.dark {
   --wp1: #18212e;
   --wp2: #1a1a23;
   --bubble-in: #2e2e32;
+  --bubble-out: color-mix(in srgb, var(--accent-bg) 42%, var(--bubble-in));
+  --bubble-out-fg: #ffffff;
+  --bubble-out-meta: #ffffffb3;
+  --service-bg: #00000066;
   --glass: #2e2e32d9;
   --success: #57e389;
   --online: #2ec27e;
   --error: #ff938c;
   --badge-muted-bg: #4a4a50;
-  --avatar-blue-bg: #1a4a7c;
-  --avatar-blue-fg: #b5d4f7;
-  --avatar-green-bg: #1f5236;
-  --avatar-green-fg: #b8ecc8;
-  --avatar-orange-bg: #6e3a0a;
-  --avatar-orange-fg: #ffd1a8;
-  --avatar-purple-bg: #4a2763;
-  --avatar-purple-fg: #dcc5f0;
   --shadow-card: 0 0 0 1px #00000033, 0 1px 3px 1px #00000033;
   --shadow-popover: 0 1px 5px 1px #00000052, 0 2px 14px 3px #00000033;
   --shadow-window: 0 1px 3px 1px #00000066, 0 2px 14px 5px #00000033;
   --shadow-float: 0 4px 18px #00000066, 0 1px 3px #00000052;
+  --shadow-tail: 0 1px 1px #00000040;
 }
 
 /* libadwaita's variables, mapped onto the tokens above. Dark values follow from the
@@ -149,40 +159,51 @@ window.dark .name-teal { color: color-mix(in srgb, var(--green-1), var(--blue-1)
 window.dark .name-blue { color: var(--blue-1); }
 window.dark .name-pink { color: color-mix(in srgb, var(--red-1), var(--purple-1)); }
 
-/* Avatar colours: libadwaita's fourteen avatar.colorN classes map onto the design's four
- * pastel pairs (green, violet, blue, orange) by the hash of the name. */
-avatar.color1, avatar.color5, avatar.color9, avatar.color13,
-avatar.color2, avatar.color6, avatar.color10, avatar.color14,
-avatar.color3, avatar.color7, avatar.color11,
-avatar.color4, avatar.color8, avatar.color12 {
-  --avatar-lift: white;
+/* Avatar colours: libadwaita's fourteen avatar.colorN classes map onto seven Telegram-like
+ * gradients with white initials, by (N - 1) % 7. */
+avatar.color1,
+avatar.color2,
+avatar.color3,
+avatar.color4,
+avatar.color5,
+avatar.color6,
+avatar.color7,
+avatar.color8,
+avatar.color9,
+avatar.color10,
+avatar.color11,
+avatar.color12,
+avatar.color13,
+avatar.color14 {
+  color: var(--avatar-fg);
 }
 
-window.dark avatar.color1, window.dark avatar.color5, window.dark avatar.color9, window.dark avatar.color13,
-window.dark avatar.color2, window.dark avatar.color6, window.dark avatar.color10, window.dark avatar.color14,
-window.dark avatar.color3, window.dark avatar.color7, window.dark avatar.color11,
-window.dark avatar.color4, window.dark avatar.color8, window.dark avatar.color12 {
-  --avatar-lift: black;
+avatar.color1, avatar.color8 {
+  background-image: linear-gradient(180deg, var(--avatar-red-top), var(--avatar-red-bottom));
 }
 
-avatar.color1, avatar.color5, avatar.color9, avatar.color13 {
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--avatar-green-bg), var(--avatar-lift) 12%), var(--avatar-green-bg));
-  color: var(--avatar-green-fg);
+avatar.color2, avatar.color9 {
+  background-image: linear-gradient(180deg, var(--avatar-orange-top), var(--avatar-orange-bottom));
 }
 
-avatar.color2, avatar.color6, avatar.color10, avatar.color14 {
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--avatar-purple-bg), var(--avatar-lift) 12%), var(--avatar-purple-bg));
-  color: var(--avatar-purple-fg);
+avatar.color3, avatar.color10 {
+  background-image: linear-gradient(180deg, var(--avatar-violet-top), var(--avatar-violet-bottom));
 }
 
-avatar.color3, avatar.color7, avatar.color11 {
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--avatar-blue-bg), var(--avatar-lift) 12%), var(--avatar-blue-bg));
-  color: var(--avatar-blue-fg);
+avatar.color4, avatar.color11 {
+  background-image: linear-gradient(180deg, var(--avatar-green-top), var(--avatar-green-bottom));
 }
 
-avatar.color4, avatar.color8, avatar.color12 {
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--avatar-orange-bg), var(--avatar-lift) 12%), var(--avatar-orange-bg));
-  color: var(--avatar-orange-fg);
+avatar.color5, avatar.color12 {
+  background-image: linear-gradient(180deg, var(--avatar-cyan-top), var(--avatar-cyan-bottom));
+}
+
+avatar.color6, avatar.color13 {
+  background-image: linear-gradient(180deg, var(--avatar-blue-top), var(--avatar-blue-bottom));
+}
+
+avatar.color7, avatar.color14 {
+  background-image: linear-gradient(180deg, var(--avatar-pink-top), var(--avatar-pink-bottom));
 }
 
 /* Type: the design's scale (tokens.json `type`). Adwaita Sans at a 15 px base, whatever the
@@ -216,7 +237,7 @@ dialog {
 headerbar .title {
   font-size: 15px;
   line-height: 20px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .body {

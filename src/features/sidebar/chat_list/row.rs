@@ -1,13 +1,18 @@
+use std::cell::Cell;
 use std::cmp::Ordering;
+use std::rc::Rc;
 
 use relm4::adw::prelude::*;
 use relm4::gtk;
-use relm4::gtk::gio;
+use relm4::gtk::{gdk, gio};
 use relm4::typed_view::list::RelmListItem;
 
 use crate::components::chat_tile::{ChatTile, ChatTileData, TileLayout};
 use crate::components::widgets::add_context_menu;
+use crate::features::media;
 use crate::features::sidebar::row_actions::{RowState, fill_row_menu};
+
+const THUMBNAIL_SIZE: i32 = 20;
 
 pub(super) struct ChatRow {
     pub(super) id: i64,
@@ -15,6 +20,8 @@ pub(super) struct ChatRow {
     pub(super) tile: ChatTileData,
     /// "You" or a group member's first name, or "Draft", highlighted before the preview.
     pub(super) preview_author: Option<String>,
+    /// Minithumbnail of the last message's picture, shown before the preview text.
+    pub(super) thumbnail: Option<Vec<u8>>,
     pub(super) is_typing: bool,
     pub(super) is_draft: bool,
     /// Delivery mark and time of the last message: "✓✓ 14:05".
@@ -61,6 +68,8 @@ pub struct ChatRowWidgets {
     mute: gtk::Image,
     date: gtk::Label,
     preview_author: gtk::Label,
+    thumbnail: gtk::Picture,
+    thumbnail_generation: Rc<Cell<u64>>,
     badge: gtk::Label,
     mention: gtk::Label,
     reaction: gtk::Image,
@@ -73,7 +82,7 @@ impl RelmListItem for ChatRow {
 
     fn setup(_item: &gtk::ListItem) -> (gtk::Box, ChatRowWidgets) {
         let tile = ChatTile::new(TileLayout {
-            avatar_size: 48,
+            avatar_size: 54,
             row_spacing: 4,
             has_subtitle: true,
             is_heading: true,
@@ -96,6 +105,16 @@ impl RelmListItem for ChatRow {
             .ellipsize(gtk::pango::EllipsizeMode::End)
             .max_width_chars(16)
             .build();
+        let thumbnail = gtk::Picture::builder()
+            .content_fit(gtk::ContentFit::Cover)
+            .can_shrink(true)
+            .valign(gtk::Align::Center)
+            .visible(false)
+            .css_classes(["preview-thumbnail"])
+            .build();
+        thumbnail.set_size_request(THUMBNAIL_SIZE, THUMBNAIL_SIZE);
+        thumbnail.set_overflow(gtk::Overflow::Hidden);
+        tile.add_subtitle_start(&thumbnail);
         tile.add_subtitle_start(&preview_author);
         let mention = gtk::Label::builder()
             .label("@")
@@ -128,6 +147,8 @@ impl RelmListItem for ChatRow {
                 mute,
                 date,
                 preview_author,
+                thumbnail,
+                thumbnail_generation: Rc::default(),
                 badge,
                 mention,
                 reaction,
@@ -164,6 +185,7 @@ impl RelmListItem for ChatRow {
         } else {
             &["accent"]
         });
+        bind_thumbnail(widgets, self.thumbnail.as_deref());
         widgets.tile.subtitle.set_css_classes(if self.is_typing {
             &["accent"]
         } else {
@@ -190,5 +212,30 @@ impl RelmListItem for ChatRow {
                 is_archived: self.is_archived,
             },
         );
+    }
+}
+
+fn bind_thumbnail(widgets: &ChatRowWidgets, bytes: Option<&[u8]>) {
+    let generation = widgets.thumbnail_generation.get() + 1;
+    widgets.thumbnail_generation.set(generation);
+    let picture = &widgets.thumbnail;
+    picture.set_paintable(gdk::Paintable::NONE);
+    picture.set_visible(bytes.is_some());
+    let Some(bytes) = bytes else { return };
+
+    let show = {
+        let picture = picture.clone();
+        let bytes = bytes.to_vec();
+        let current = widgets.thumbnail_generation.clone();
+        move || {
+            if current.get() == generation {
+                picture.set_paintable(
+                    media::mini_texture(&bytes, (THUMBNAIL_SIZE, THUMBNAIL_SIZE), || {}).as_ref(),
+                );
+            }
+        }
+    };
+    if let Some(texture) = media::mini_texture(bytes, (THUMBNAIL_SIZE, THUMBNAIL_SIZE), show) {
+        picture.set_paintable(Some(&texture));
     }
 }

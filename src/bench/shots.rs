@@ -123,16 +123,22 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Size(1280, 736),
         Step::Open(first),
         Step::Shot("design-size".into()),
-        Step::Size(728, 736),
+        Step::Size(648, 736),
         Step::Shot("just-wide".into()),
         Step::Size(1400, 900),
         Step::Shot("chat".into()),
+        Step::Click("Search in Chat"),
+        Step::Shot("chat-search".into()),
+        Step::Click("Search in Chat"),
         Step::Top,
         Step::Shot("chat-top".into()),
         Step::Menu,
         Step::Shot("menu".into()),
         Step::Open(group),
         Step::Shot("group".into()),
+        Step::Click("Search in Chat"),
+        Step::Shot("group-search".into()),
+        Step::Click("Search in Chat"),
         Step::Open(numeric),
         Step::Shot("numeric".into()),
         Step::Click("Chat Info"),
@@ -146,7 +152,12 @@ pub fn start(window: &adw::ApplicationWindow, input: &relm4::Sender<AppMsg>, cha
         Step::Icons,
     ];
     steps.extend(login_steps(""));
-    steps.extend([Step::Dark, Step::Shot("chat-dark".into())]);
+    steps.extend([
+        Step::Dark,
+        Step::Shot("chat-dark".into()),
+        Step::Open(first),
+        Step::Shot("chat-dark-incoming".into()),
+    ]);
     steps.extend(login_steps("-dark"));
     steps.extend([
         Step::Page("Contacts"),
@@ -281,16 +292,15 @@ fn find_widget<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Option<T> {
     None
 }
 
-/// Activates every visible toggle button or button with this tooltip (the rail's page buttons,
+/// Activates every visible toggle button or button with this tooltip (the page buttons,
 /// the header's Chat Info).
 fn click_tooltip(widget: &gtk::Widget, tooltip: &str) {
     if let Some(button) = widget.downcast_ref::<gtk::ToggleButton>()
         && button.tooltip_text().as_deref() == Some(tooltip)
         && button.is_mapped()
     {
-        button.set_active(true);
-    }
-    if let Some(button) = widget.downcast_ref::<gtk::Button>()
+        button.set_active(!button.is_active());
+    } else if let Some(button) = widget.downcast_ref::<gtk::Button>()
         && button.tooltip_text().as_deref() == Some(tooltip)
         && button.is_mapped()
     {

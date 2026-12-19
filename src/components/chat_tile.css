@@ -13,7 +13,7 @@
 
 .chat-list > row:selected .online-dot,
 .chat-list > row:selected:hover .online-dot {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sidebar-bg) 90%, var(--fg));
+  box-shadow: 0 0 0 2px var(--accent-bg);
 }
 
 .identity-badge {

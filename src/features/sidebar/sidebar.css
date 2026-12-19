@@ -1,40 +1,40 @@
-/* The icon rail: each item is an icon in a 56 × 32 pill with its caption under it. */
-button.rail-item {
-  min-width: 76px;
+/* Each tab is an icon in a 56 × 30 pill with its caption under it. */
+button.page-tab {
+  min-width: 0;
   min-height: 62px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: none;
   box-shadow: none;
 }
 
-button.rail-item:hover {
+button.page-tab:hover {
   background-color: var(--hover);
 }
 
-.rail-item .rail-pill {
+.page-tab .page-tab-pill {
   color: var(--fg-dim);
   border-radius: 999px;
 }
 
-.rail-item .rail-caption {
+.page-tab .page-tab-caption {
   font-size: 12px;
   /* Buttons make their labels bold; the design's captions are regular until selected. */
   font-weight: normal;
   color: var(--fg-dim);
 }
 
-.rail-item:checked .rail-pill {
+.page-tab:checked .page-tab-pill {
   background-color: var(--accent-tint);
   color: var(--accent);
 }
 
-.rail-item:checked .rail-caption {
-  font-weight: bold;
+.page-tab:checked .page-tab-caption {
+  font-weight: 600;
   color: var(--fg);
 }
 
-.rail-badge {
+.page-tab-badge {
   min-width: 18px;
   min-height: 18px;
   padding: 0 5px;
@@ -42,28 +42,12 @@ button.rail-item:hover {
   box-shadow: 0 0 0 2px var(--sidebar-bg);
 }
 
-/* The own avatar at the rail's foot, ringed in the accent. */
-button.rail-avatar {
-  min-width: 40px;
-  min-height: 40px;
-  margin: 4px;
-  padding: 0;
-  border-radius: 999px;
-  box-shadow: 0 0 0 2px var(--sidebar-bg), 0 0 0 4px var(--accent-bg);
-}
-
-/* The rail's edge towards the chat list, as in the design (railEdge). */
-box.rail {
-  padding-top: 12px;
-  box-shadow: inset -1px 0 var(--border);
-}
-
 /* The design's sidebar header: 47 px, as tall as the chat header. */
 headerbar.sidebar-header {
   min-height: 47px;
 }
 
-/* The collapsed window's page bar: a floating pill of the rail's items over the list. */
+/* The page bar: a floating pill of tabs over the list. */
 box.bottom-bar {
   padding: 4px;
   border-radius: 999px;
@@ -71,13 +55,8 @@ box.bottom-bar {
   box-shadow: var(--shadow-float), inset 0 0 0 1px var(--border);
 }
 
-box.bottom-bar button.rail-item {
-  min-width: 0;
-  border-radius: 999px;
-}
-
 /* Room to scroll the last rows out from under the floating bar. */
-.collapsed-sidebar listview {
+.chat-sidebar listview {
   padding-bottom: 84px;
 }
 

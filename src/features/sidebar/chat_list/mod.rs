@@ -16,6 +16,7 @@ use tdlib_rs::functions;
 use super::SelectDirection;
 use super::row_actions::{ShownList, row_actions};
 use crate::components::chat_tile::ChatTileData;
+use crate::features::media;
 use crate::libs::format::format_date;
 use crate::libs::tdlib;
 use crate::libs::tdlib::{TdError, call};
@@ -361,6 +362,9 @@ impl ChatList {
         };
 
         let is_typing = activity.is_some();
+        let thumbnail = last_message
+            .filter(|_| draft.is_none() && !is_typing)
+            .and_then(|m| media::preview_thumbnail(&m.content));
         let is_pinned = store::is_pinned(chat, &list);
         Some(ChatRow {
             id: chat_id,
@@ -374,6 +378,7 @@ impl ChatList {
             is_typing,
             is_draft: draft.is_some(),
             preview_author,
+            thumbnail,
             date: date.trim().to_owned(),
             unread_count: chat.unread_count,
             is_muted: store::is_muted(chat),

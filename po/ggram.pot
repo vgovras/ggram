@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 18:06+0000\n"
+"POT-Creation-Date: 2026-12-19 20:40+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,16 +22,16 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: src/app/mod.rs:49 src/features/sidebar/mod.rs:493
+#: src/app/mod.rs:49 src/features/sidebar/mod.rs:436
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: src/app/mod.rs:55 src/features/sidebar/mod.rs:494
+#: src/app/mod.rs:55 src/features/sidebar/mod.rs:437
 msgid "About ggram"
 msgstr ""
 
 #: src/app/mod.rs:61 src/features/settings/mod.rs:275
-#: src/features/sidebar/mod.rs:497
+#: src/features/sidebar/mod.rs:440
 msgid "Log Out"
 msgstr ""
 
@@ -49,8 +49,8 @@ msgstr ""
 
 #: src/app/mod.rs:85 src/features/contacts/mod.rs:133
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
-#: src/features/sidebar/mod.rs:150 src/features/sidebar/mod.rs:151
-#: src/features/sidebar/mod.rs:491
+#: src/features/sidebar/mod.rs:130 src/features/sidebar/mod.rs:131
+#: src/features/sidebar/mod.rs:434
 msgid "New Group"
 msgstr ""
 
@@ -79,7 +79,9 @@ msgid "General"
 msgstr ""
 
 #: src/app/mod.rs:610 src/features/sidebar/global_search/mod.rs:69
-#: src/features/sidebar/global_search/row.rs:162 src/features/sidebar/nav.rs:27
+#: src/features/sidebar/global_search/row.rs:162
+#: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
+#: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr ""
 
@@ -158,7 +160,7 @@ msgstr ""
 #: src/components/composer/mod.rs:192 src/components/composer/mod.rs:193
 #: src/components/composer/mod.rs:349 src/features/chat/selection/mod.rs:93
 #: src/features/chat/selection/mod.rs:94 src/features/new_group/mod.rs:83
-#: src/features/sidebar/mod.rs:299
+#: src/features/sidebar/mod.rs:262
 msgid "Cancel"
 msgstr ""
 
@@ -221,109 +223,109 @@ msgstr ""
 msgid "_Cancel"
 msgstr ""
 
-#: src/features/auth/mod.rs:158 src/features/auth/mod.rs:160
+#: src/features/auth/mod.rs:160 src/features/auth/mod.rs:162
 #: src/features/settings/mod.rs:137 src/features/settings/mod.rs:251
 msgid "Language"
 msgstr ""
 
-#: src/features/auth/mod.rs:185
+#: src/features/auth/mod.rs:187
 msgid "QR code for logging in"
 msgstr ""
 
-#: src/features/auth/mod.rs:215 src/features/auth/mod.rs:455
+#: src/features/auth/mod.rs:217 src/features/auth/mod.rs:457
 msgid "Log In by QR Code"
 msgstr ""
 
-#: src/features/auth/mod.rs:233
+#: src/features/auth/mod.rs:235
 msgid "Open Telegram on your phone"
 msgstr ""
 
-#: src/features/auth/mod.rs:250
+#: src/features/auth/mod.rs:252
 msgid "Go to <b>Settings → Devices → Link Desktop Device</b>"
 msgstr ""
 
-#: src/features/auth/mod.rs:266
+#: src/features/auth/mod.rs:268
 msgid "Point the camera at this code"
 msgstr ""
 
-#: src/features/auth/mod.rs:284
+#: src/features/auth/mod.rs:286
 #, rust-format
 msgid "Code refreshes in {seconds} s"
 msgstr ""
 
-#: src/features/auth/mod.rs:289
+#: src/features/auth/mod.rs:291
 msgid "Log In by Phone Number"
 msgstr ""
 
-#: src/features/auth/mod.rs:372 src/features/auth/mod.rs:709
+#: src/features/auth/mod.rs:374 src/features/auth/mod.rs:712
 msgid "Code"
 msgstr ""
 
-#: src/features/auth/mod.rs:387
+#: src/features/auth/mod.rs:389
 msgid "Country"
 msgstr ""
 
-#: src/features/auth/mod.rs:409 src/features/auth/mod.rs:716
+#: src/features/auth/mod.rs:411 src/features/auth/mod.rs:719
 msgid "Password"
 msgstr ""
 
-#: src/features/auth/mod.rs:417 src/features/media/viewer.rs:61
+#: src/features/auth/mod.rs:419 src/features/media/viewer.rs:61
 #: src/features/new_group/mod.rs:87
 msgid "Next"
 msgstr ""
 
-#: src/features/auth/mod.rs:431
+#: src/features/auth/mod.rs:433
 #, rust-format
 msgid "Send SMS in {time}"
 msgstr ""
 
-#: src/features/auth/mod.rs:437
+#: src/features/auth/mod.rs:439
 msgid "Resend Code"
 msgstr ""
 
-#: src/features/auth/mod.rs:454
+#: src/features/auth/mod.rs:456
 msgid "Change Number"
 msgstr ""
 
-#: src/features/auth/mod.rs:696
+#: src/features/auth/mod.rs:699
 msgid "Your Phone Number"
 msgstr ""
 
-#: src/features/auth/mod.rs:698
+#: src/features/auth/mod.rs:701
 msgid ""
 "Check the country code and enter the number your Telegram account is "
 "registered to"
 msgstr ""
 
-#: src/features/auth/mod.rs:700
+#: src/features/auth/mod.rs:703
 msgid "Phone number"
 msgstr ""
 
-#: src/features/auth/mod.rs:705
+#: src/features/auth/mod.rs:708
 msgid "We sent the code to the Telegram app on your other device"
 msgstr ""
 
-#: src/features/auth/mod.rs:707
+#: src/features/auth/mod.rs:710
 msgid "We sent a code to your phone"
 msgstr ""
 
-#: src/features/auth/mod.rs:712
+#: src/features/auth/mod.rs:715
 msgid "Enter Your Password"
 msgstr ""
 
-#: src/features/auth/mod.rs:714
+#: src/features/auth/mod.rs:717
 msgid "Your account is protected with an additional password"
 msgstr ""
 
-#: src/features/auth/mod.rs:719
+#: src/features/auth/mod.rs:722
 msgid "Can't Log In Here Yet"
 msgstr ""
 
-#: src/features/auth/mod.rs:721
+#: src/features/auth/mod.rs:724
 msgid "Finish signing up in the official Telegram app, then try again"
 msgstr ""
 
-#: src/features/auth/mod.rs:867 src/features/settings/mod.rs:266
+#: src/features/auth/mod.rs:886 src/features/settings/mod.rs:266
 msgid "Restart to apply"
 msgstr ""
 
@@ -555,7 +557,7 @@ msgstr ""
 msgid "Not implemented yet"
 msgstr ""
 
-#: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:294
+#: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:257
 msgid "Search chats"
 msgstr ""
 
@@ -758,7 +760,7 @@ msgstr ""
 msgid "_Rename"
 msgstr ""
 
-#: src/features/settings/mod.rs:60 src/features/sidebar/mod.rs:282
+#: src/features/settings/mod.rs:60
 msgid "Settings"
 msgstr ""
 
@@ -848,32 +850,28 @@ msgstr ""
 msgid "Global Search"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:133 src/features/sidebar/mod.rs:135
-msgid "ggram"
-msgstr ""
-
-#: src/features/sidebar/mod.rs:135 src/features/sidebar/mod.rs:492
+#: src/features/sidebar/mod.rs:115 src/features/sidebar/mod.rs:435
 msgid "Archived Chats"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:141 src/features/sidebar/mod.rs:142
+#: src/features/sidebar/mod.rs:121 src/features/sidebar/mod.rs:122
 msgid "Main Menu"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:203 src/features/sidebar/nav.rs:29
+#: src/features/sidebar/mod.rs:183 src/features/sidebar/nav.rs:29
 msgid "Calls"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:209
+#: src/features/sidebar/mod.rs:189
 msgid "No Calls"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:210
+#: src/features/sidebar/mod.rs:190
 msgid "Calls aren't supported yet"
 msgstr ""
 
 #: src/features/sidebar/nav.rs:30
-msgctxt "Rail caption"
+msgctxt "Tab caption"
 msgid "Settings"
 msgstr ""
 
