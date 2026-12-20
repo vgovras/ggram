@@ -4,6 +4,7 @@
 //! bus message, so nothing waits on the main thread.
 
 use gettextrs::gettext;
+use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -18,6 +19,8 @@ pub const MAX_SAMPLE: u8 = 31;
 
 /// Source elements in order of preference: PulseAudio, then autodetection, then PipeWire.
 const SOURCES: [&str; 3] = ["pulsesrc", "autoaudiosrc", "pipewiresrc"];
+
+const STALE_AFTER: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 #[derive(Debug)]
 pub enum Event {
@@ -173,9 +176,34 @@ fn source() -> Result<gst::Element, String> {
         .ok_or_else(|| gettext("No microphone found"))
 }
 
+fn voice_directory() -> PathBuf {
+    glib::user_cache_dir().join("ggram").join("voice")
+}
+
+/// Deletes recordings left behind by a crash or an unsent clip.
+pub fn remove_stale_recordings() {
+    let Ok(entries) = std::fs::read_dir(voice_directory()) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let is_stale = entry
+            .metadata()
+            .and_then(|metadata| metadata.modified())
+            .and_then(|modified| modified.elapsed().map_err(std::io::Error::other))
+            .is_ok_and(|age| age > STALE_AFTER);
+        if is_stale {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 fn voice_file() -> Result<PathBuf, String> {
-    let directory = glib::user_cache_dir().join("ggram");
-    std::fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    let directory = voice_directory();
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&directory)
+        .map_err(|error| error.to_string())?;
     Ok(directory.join(format!("voice-{}.ogg", glib::real_time())))
 }
 

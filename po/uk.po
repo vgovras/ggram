@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 20:40+0000\n"
+"POT-Creation-Date: 2026-12-20 07:44+0000\n"
 "PO-Revision-Date: 2026-11-29 00:00+0200\n"
 "Last-Translator: ggram\n"
 "Language-Team: Ukrainian\n"
@@ -49,7 +49,7 @@ msgstr "Попередній чат"
 msgid "New Group"
 msgstr "Нова група"
 
-#: src/app/mod.rs:91 src/components/chat_header.rs:280
+#: src/app/mod.rs:91 src/components/chat_header.rs:281
 msgid "Close Chat"
 msgstr "Закрити чат"
 
@@ -61,46 +61,50 @@ msgstr "Оберіть контакт"
 msgid "Pick a contact to start a chat"
 msgstr "Виберіть контакт, щоб почати розмову"
 
-#: src/app/mod.rs:466
+#: src/app/mod.rs:469
 msgid "Message deleted"
 msgstr "Повідомлення видалено"
 
-#: src/app/mod.rs:467
+#: src/app/mod.rs:470
 msgid "Undo"
 msgstr "Скасувати"
 
-#: src/app/mod.rs:609
+#: src/app/mod.rs:612
 msgid "General"
 msgstr "Загальні"
 
-#: src/app/mod.rs:610 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr "Чати"
 
-#: src/app/mod.rs:611
+#: src/app/mod.rs:614
 msgid "Composer"
 msgstr "Поле вводу"
 
-#: src/app/mod.rs:624 src/components/chat_header.rs:70
+#: src/app/mod.rs:627 src/components/chat_header.rs:70
 #: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
 #: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr "Назад"
 
-#: src/app/mod.rs:625 src/components/composer/record.rs:40
+#: src/app/mod.rs:628 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr "Надіслати повідомлення"
 
-#: src/app/mod.rs:627
+#: src/app/mod.rs:630
 msgid "New Line"
 msgstr "Новий рядок"
 
-#: src/app/mod.rs:644
+#: src/app/mod.rs:647
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr "Нативний клієнт Telegram для GNOME, прототип за зразком Unigram"
+
+#: src/app/notifications.rs:30
+msgid "New message"
+msgstr "Нове повідомлення"
 
 #: src/app/router.rs:60
 msgid "Waiting for network…"
@@ -205,16 +209,24 @@ msgstr "Не вдалося зупинити запис"
 msgid "Record Voice Message"
 msgstr "Запис голосового повідомлення"
 
-#: src/components/message_bubble/mod.rs:169
+#: src/components/links.rs:18
+msgid "Open This Link?"
+msgstr "Відкрити це посилання?"
+
+#: src/components/links.rs:20 src/features/media/playback.rs:92
+msgid "_Open"
+msgstr "_Відкрити"
+
+#: src/components/message_bubble/mod.rs:170
 msgid "edited"
 msgstr "ред."
 
-#: src/components/message_bubble/mod.rs:501
+#: src/components/message_bubble/mod.rs:551
 #, rust-format
 msgid "Forwarded from <b>{name}</b>"
 msgstr "Переслано від <b>{name}</b>"
 
-#: src/components/widgets.rs:246 src/features/settings/folders.rs:81
+#: src/components/widgets.rs:246 src/features/settings/folders.rs:82
 msgid "_Cancel"
 msgstr "_Скасувати"
 
@@ -252,7 +264,7 @@ msgstr "Код оновиться через {seconds} с"
 msgid "Log In by Phone Number"
 msgstr "Увійти за номером телефону"
 
-#: src/features/auth/mod.rs:374 src/features/auth/mod.rs:712
+#: src/features/auth/mod.rs:374 src/features/auth/mod.rs:716
 msgid "Code"
 msgstr "Код"
 
@@ -260,7 +272,7 @@ msgstr "Код"
 msgid "Country"
 msgstr "Країна"
 
-#: src/features/auth/mod.rs:411 src/features/auth/mod.rs:719
+#: src/features/auth/mod.rs:411 src/features/auth/mod.rs:723
 msgid "Password"
 msgstr "Пароль"
 
@@ -282,48 +294,48 @@ msgstr "Надіслати код повторно"
 msgid "Change Number"
 msgstr "Змінити номер"
 
-#: src/features/auth/mod.rs:699
+#: src/features/auth/mod.rs:703
 msgid "Your Phone Number"
 msgstr "Ваш номер телефону"
 
-#: src/features/auth/mod.rs:701
+#: src/features/auth/mod.rs:705
 msgid ""
 "Check the country code and enter the number your Telegram account is "
 "registered to"
 msgstr "Перевірте код країни та введіть номер, на який зареєстровано Telegram"
 
-#: src/features/auth/mod.rs:703
+#: src/features/auth/mod.rs:707
 msgid "Phone number"
 msgstr "Номер телефону"
 
-#: src/features/auth/mod.rs:708
+#: src/features/auth/mod.rs:712
 msgid "We sent the code to the Telegram app on your other device"
 msgstr "Ми надіслали код у застосунок Telegram на вашому іншому пристрої"
 
-#: src/features/auth/mod.rs:710
+#: src/features/auth/mod.rs:714
 msgid "We sent a code to your phone"
 msgstr "Ми надіслали код на ваш телефон"
 
-#: src/features/auth/mod.rs:715
+#: src/features/auth/mod.rs:719
 msgid "Enter Your Password"
 msgstr "Введіть пароль"
 
-#: src/features/auth/mod.rs:717
+#: src/features/auth/mod.rs:721
 msgid "Your account is protected with an additional password"
 msgstr "Ваш акаунт захищено додатковим паролем"
 
-#: src/features/auth/mod.rs:722
+#: src/features/auth/mod.rs:726
 msgid "Can't Log In Here Yet"
 msgstr "Поки що не можна увійти тут"
 
-#: src/features/auth/mod.rs:724
+#: src/features/auth/mod.rs:728
 msgid "Finish signing up in the official Telegram app, then try again"
 msgstr ""
 "Завершіть реєстрацію в офіційному застосунку Telegram і спробуйте "
 "зновуЗавершіть реєстрацію в офіційному застосунку Telegram і спробуйте ще "
 "разЗавершіть реєстрацію в офіційному застосунку Telegram і спробуйте ще раз"
 
-#: src/features/auth/mod.rs:886 src/features/settings/mod.rs:266
+#: src/features/auth/mod.rs:890 src/features/settings/mod.rs:266
 msgid "Restart to apply"
 msgstr "Перезапустіть, щоб застосувати"
 
@@ -365,7 +377,7 @@ msgid "The message will be deleted for everyone in this chat"
 msgstr "Повідомлення буде видалено для всіх у цьому чаті"
 
 #: src/features/chat/history/mod.rs:428 src/features/chat/history/mod.rs:462
-#: src/features/settings/folders.rs:64
+#: src/features/settings/folders.rs:65
 msgid "_Delete"
 msgstr "_Видалити"
 
@@ -381,19 +393,19 @@ msgstr[2] "Видалити {count} повідомлень?"
 msgid "The messages will be deleted for everyone in this chat"
 msgstr "Повідомлення буде видалено для всіх у цьому чаті"
 
-#: src/features/chat/history/mod.rs:666
+#: src/features/chat/history/mod.rs:665
 msgid "Message copied"
 msgstr "Повідомлення скопійовано"
 
-#: src/features/chat/history/mod.rs:728
+#: src/features/chat/history/mod.rs:727
 msgid "Messages copied"
 msgstr "Повідомлення скопійовано"
 
-#: src/features/chat/history/mod.rs:829
+#: src/features/chat/history/mod.rs:828
 msgid "Message forwarded"
 msgstr "Повідомлення переслано"
 
-#: src/features/chat/history/mod.rs:831
+#: src/features/chat/history/mod.rs:830
 msgid "Messages forwarded"
 msgstr "Повідомлення переслано"
 
@@ -411,11 +423,11 @@ msgstr "Нічого не знайдено"
 msgid "Try a different search"
 msgstr "Спробуйте інший запит"
 
-#: src/features/chat/mod.rs:134
+#: src/features/chat/mod.rs:138
 msgid "No Chat Selected"
 msgstr "Чат не обрано"
 
-#: src/features/chat/mod.rs:135
+#: src/features/chat/mod.rs:139
 msgid "Select a chat to start messaging"
 msgstr "Оберіть чат, щоб почати спілкування"
 
@@ -573,11 +585,24 @@ msgstr "Це повідомлення не можна переслати"
 msgid "Voice message"
 msgstr "Голосове повідомлення"
 
+#: src/features/media/playback.rs:85
+#, rust-format
+msgid ""
+"“{name}” can run programs on this computer. Open it only if you trust the "
+"sender."
+msgstr ""
+"«{name}» може запускати програми на цьому комп’ютері. Відкривайте його, лише "
+"якщо довіряєте відправнику."
+
+#: src/features/media/playback.rs:90
+msgid "Open This File?"
+msgstr "Відкрити цей файл?"
+
 #: src/features/media/viewer.rs:60
 msgid "Previous"
 msgstr "Попередній"
 
-#: src/features/media/viewer.rs:85 src/features/profile/shared_media.rs:51
+#: src/features/media/viewer.rs:85 src/features/profile/shared_media.rs:52
 #: src/features/sidebar/global_search/mod.rs:71
 msgid "Media"
 msgstr "Медіа"
@@ -615,17 +640,17 @@ msgstr "Увімкнути звук"
 msgid "Mute"
 msgstr "Вимкнути звук"
 
-#: src/features/profile/shared_media.rs:52
+#: src/features/profile/shared_media.rs:53
 #: src/features/sidebar/global_search/mod.rs:73
 msgid "Files"
 msgstr "Файли"
 
-#: src/features/profile/shared_media.rs:53
+#: src/features/profile/shared_media.rs:54
 #: src/features/sidebar/global_search/mod.rs:72
 msgid "Links"
 msgstr "Посилання"
 
-#: src/features/profile/shared_media.rs:54
+#: src/features/profile/shared_media.rs:55
 #: src/features/sidebar/global_search/mod.rs:74
 msgid "Voice"
 msgstr "Голосові"
@@ -699,40 +724,40 @@ msgstr "Шпалери чату"
 msgid "Devices"
 msgstr "Пристрої"
 
-#: src/features/settings/devices.rs:56
+#: src/features/settings/devices.rs:57
 #, rust-format
 msgid "{application} {version} · {location} · Active {time}"
 msgstr "{application} {version} · {location} · активний {time}"
 
-#: src/features/settings/devices.rs:67
+#: src/features/settings/devices.rs:68
 msgid "This Device"
 msgstr "Цей пристрій"
 
-#: src/features/settings/devices.rs:72
+#: src/features/settings/devices.rs:73
 msgid "Terminate"
 msgstr "Завершити"
 
-#: src/features/settings/devices.rs:80
+#: src/features/settings/devices.rs:81
 msgid "Terminate Session?"
 msgstr "Завершити сеанс?"
 
-#: src/features/settings/devices.rs:81
+#: src/features/settings/devices.rs:82
 msgid "The device will be signed out of this account"
 msgstr "Пристрій буде виведено з цього акаунта"
 
-#: src/features/settings/devices.rs:82 src/features/settings/devices.rs:104
+#: src/features/settings/devices.rs:83 src/features/settings/devices.rs:105
 msgid "_Terminate"
 msgstr "_Завершити"
 
-#: src/features/settings/devices.rs:93
+#: src/features/settings/devices.rs:94
 msgid "Terminate All Other Sessions"
 msgstr "Завершити інші сеанси"
 
-#: src/features/settings/devices.rs:102
+#: src/features/settings/devices.rs:103
 msgid "Terminate All Other Sessions?"
 msgstr "Завершити всі інші сеанси?"
 
-#: src/features/settings/devices.rs:103
+#: src/features/settings/devices.rs:104
 msgid "All other devices will be signed out of this account"
 msgstr "Усі інші пристрої буде виведено з цього акаунта"
 
@@ -740,23 +765,23 @@ msgstr "Усі інші пристрої буде виведено з цього
 msgid "Chat Folders"
 msgstr "Папки чатів"
 
-#: src/features/settings/folders.rs:52 src/features/settings/folders.rs:79
+#: src/features/settings/folders.rs:53 src/features/settings/folders.rs:80
 msgid "Rename Folder"
 msgstr "Перейменувати папку"
 
-#: src/features/settings/folders.rs:56
+#: src/features/settings/folders.rs:57
 msgid "Delete Folder"
 msgstr "Видалити папку"
 
-#: src/features/settings/folders.rs:62
+#: src/features/settings/folders.rs:63
 msgid "Delete Folder?"
 msgstr "Видалити папку?"
 
-#: src/features/settings/folders.rs:63
+#: src/features/settings/folders.rs:64
 msgid "The chats in the folder stay in your chat list"
 msgstr "Чати з папки залишаться у вашому списку чатів"
 
-#: src/features/settings/folders.rs:82
+#: src/features/settings/folders.rs:83
 msgid "_Rename"
 msgstr "_Перейменувати"
 
@@ -792,6 +817,14 @@ msgstr "Канали"
 msgid "Show Notifications"
 msgstr "Показувати сповіщення"
 
+#: src/features/settings/notifications.rs:43
+msgid "Message Preview"
+msgstr "Попередній перегляд повідомлень"
+
+#: src/features/settings/notifications.rs:44
+msgid "Show message text in notifications"
+msgstr "Показувати текст повідомлень у сповіщеннях"
+
 #: src/features/settings/privacy.rs:13
 msgid "Last Seen"
 msgstr "Востаннє в мережі"
@@ -820,7 +853,7 @@ msgstr "Ніхто"
 msgid "Custom"
 msgstr "Своє"
 
-#: src/features/sidebar/chat_list/mod.rs:349
+#: src/features/sidebar/chat_list/mod.rs:350
 msgid "Draft"
 msgstr "Чернетка"
 
@@ -995,15 +1028,15 @@ msgstr "Сб"
 msgid "Sun"
 msgstr "Нд"
 
-#: src/libs/recorder.rs:75
+#: src/libs/recorder.rs:78
 msgid "The recording pipeline has no bus"
 msgstr "Конвеєр запису не має шини"
 
-#: src/libs/recorder.rs:86
+#: src/libs/recorder.rs:89
 msgid "Could not start recording"
 msgstr "Не вдалося почати запис"
 
-#: src/libs/recorder.rs:173
+#: src/libs/recorder.rs:176
 msgid "No microphone found"
 msgstr "Мікрофон не знайдено"
 

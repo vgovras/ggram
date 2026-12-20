@@ -131,6 +131,7 @@ pub struct Preferences {
     pub accent: Accent,
     pub wallpaper: bool,
     pub show_notifications: bool,
+    pub show_preview: bool,
     pub language: Language,
 }
 
@@ -141,6 +142,7 @@ impl Default for Preferences {
             accent: Accent::Blue,
             wallpaper: true,
             show_notifications: true,
+            show_preview: true,
             language: Language::Ukrainian,
         }
     }
@@ -168,6 +170,9 @@ pub fn load() -> Preferences {
         show_notifications: file
             .boolean(NOTIFICATIONS, "show")
             .unwrap_or(defaults.show_notifications),
+        show_preview: file
+            .boolean(NOTIFICATIONS, "preview")
+            .unwrap_or(defaults.show_preview),
         language: file
             .string(APPEARANCE, "language")
             .map_or(defaults.language, |key| Language::from_key(&key)),
@@ -188,6 +193,7 @@ pub fn save(preferences: &Preferences) {
     file.set_string(APPEARANCE, "accent", preferences.accent.key());
     file.set_boolean(APPEARANCE, "wallpaper", preferences.wallpaper);
     file.set_boolean(NOTIFICATIONS, "show", preferences.show_notifications);
+    file.set_boolean(NOTIFICATIONS, "preview", preferences.show_preview);
     file.set_string(APPEARANCE, "language", preferences.language.key());
     let _ = file.save_to_file(path());
 }

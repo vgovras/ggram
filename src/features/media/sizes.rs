@@ -34,8 +34,8 @@ pub fn fit_box(width: i32, height: i32, max: i32) -> (i32, i32) {
         .min(f64::from(max) / f64::from(height))
         .min(1.0);
     (
-        (f64::from(width) * ratio).round() as i32,
-        (f64::from(height) * ratio).round() as i32,
+        ((f64::from(width) * ratio).round() as i32).max(1),
+        ((f64::from(height) * ratio).round() as i32).max(1),
     )
 }
 

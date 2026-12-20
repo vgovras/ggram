@@ -153,6 +153,13 @@ make appimage   # release build: dist/ggram-x86_64.AppImage
 
 </details>
 
+### AppImage
+
+- Check the download with `sha256sum -c ggram-x86_64.AppImage.sha256`.
+- The bundled libraries (GTK, GStreamer, OpenSSL, FFmpeg) get security fixes only when the AppImage is rebuilt.
+- The AppImage bundles GPL-3.0 code, so whoever publishes it must also offer the matching source (GPL section 6).
+- The bundled Cisco OpenH264 is covered by Cisco's patent licence only when downloaded from Cisco. Publishing the AppImage widely needs an AVC licence or a build without it.
+
 ## Stack
 
 | Part | Version |
@@ -192,3 +199,7 @@ feature), `src/components` (shared widgets), `src/modules` (domain logic) and `s
 
 The interface is in English and Ukrainian (`po/uk.po`). Every user-visible string goes
 through gettext; `make pot` updates the template and `make po` compiles the catalogs.
+
+## License
+
+ggram is free software under the [GNU GPL v3 or later](LICENSE).

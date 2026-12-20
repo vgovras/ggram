@@ -13,8 +13,8 @@ use relm4::{adw, gtk};
 use tdlib_rs::enums::{MessageContent, MessageSender};
 use tdlib_rs::types::{File, FormattedText};
 
-use crate::components::avatar;
 use crate::components::widgets::{add_context_menu_with, animations_enabled};
+use crate::components::{avatar, links};
 use crate::features::chat::history::menu::fill_message_menu;
 use crate::features::media::{self, Media, MediaKind};
 use crate::features::reactions::{self, Reaction};
@@ -413,6 +413,10 @@ impl RelmListItem for MessageRow {
                                             // the default 0 that is one word per line. 10 halved chat
                                             // opening (make bench: 63 → 28 ms p95); 5 keeps most of the cost.
                                             set_width_chars: 10,
+                                            connect_activate_link => |label, uri| {
+                                                links::open(label, uri);
+                                                glib::Propagation::Stop
+                                            },
                                         },
 
                                         #[name = "date"]

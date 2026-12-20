@@ -39,6 +39,17 @@ impl Notifications {
         });
         rows.widget().add(&show);
 
+        let preview = adw::SwitchRow::builder()
+            .title(gettext("Message Preview"))
+            .subtitle(gettext("Show message text in notifications"))
+            .active(preferences::load().show_preview)
+            .build();
+        preview.connect_active_notify(|row| {
+            let is_shown = row.is_active();
+            preferences::update(|preferences| preferences.show_preview = is_shown);
+        });
+        rows.widget().add(&preview);
+
         Self { rows, toast }
     }
 

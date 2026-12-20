@@ -9,7 +9,7 @@ Scope: login (QR code from another device, with a countdown to the next QR link,
 |---|---|---|
 | Rust | edition 2024, rustc 1.100 | Fedora's toolchain in the container |
 | relm4 | 0.11, features `libadwaita`, `gnome_50` | Elm-style components; chosen for the least code |
-| tdlib-rs | 1.4, features `download-tdlib`, `static` | TDLib 1.8.61; prebuilt archive downloaded at build time |
+| tdlib-rs | 1.4, features `local-tdlib`, `static` | TDLib 1.8.61; prebuilt archive pinned by SHA-256 in `scripts/tdlib.sh`, unpacked into `build/tdlib` |
 | GTK / libadwaita | 4.24 / 1.10 | from Fedora 45 (GNOME 50 SDK) |
 
 Check the latest library versions in Context7 before changing dependencies.
@@ -21,11 +21,13 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 | Command | What it does |
 |---|---|
 | `make build` | Build the dev image (Fedora 45) |
+| `build/tdlib/include` | Not a command: the build targets depend on it, and `scripts/tdlib.sh` downloads the TDLib archive, checks its hash and unpacks it into `build/tdlib` (`LOCAL_TDLIB_PATH` in `.cargo/config.toml`). Delete `build/tdlib` to fetch again |
 | `make run` | Build and start the app; the window opens on the host Wayland session |
 | `make fast-check` | rustfmt check and clippy `-D warnings`, no tests. What a working session runs |
 | `make lint` | clippy `-D warnings` alone |
 | `make check` | Same as `fast-check` (unit tests were removed on request). Done means this is clean |
 | `make fmt` | Format |
+| `make audit` | `cargo audit` of `Cargo.lock` against RustSec: vulnerabilities and yanked crates |
 | `make cargo ARGS="add <crate>"` | Any cargo command |
 | `make shell` | Shell in the container |
 | `make env` | Show `.env` keys as `KEY=***` |
@@ -33,7 +35,7 @@ Everything runs in a Podman container through `make`. Don't run `cargo` on the h
 | `make bench-profile` | The same under perf; then `make profile-report PERF_DATA=/cargo-target/perf-bench.data` |
 | `make icons` | Regenerate `data/icons` from the design's icon paths: GTK's symbolic renderer fills every path, so strokes are converted to filled outlines (`scripts/icons/`) |
 | `make shots` | Screenshots of the bench window (light, dark, icons sheet; English interface and data) in `build/shots` |
-| `make appimage` | Release build packed as `dist/ggram-x86_64.AppImage` (bakes in `API_ID`/`API_HASH`, bundles the Ukrainian catalog) |
+| `make appimage` | Release build packed as `dist/ggram-x86_64.AppImage` with its `.sha256` next to it (bakes in `API_ID`/`API_HASH`, bundles the Ukrainian catalog) |
 | `make pot` | Regenerate `po/ggram.pot` from the `gettext` strings of the files in `po/POTFILES` |
 | `make po` | Merge `po/uk.po` into the template and compile `build/locale`, which the dev build reads (`make run` does it first) |
 | `make clean` | Remove containers and volumes (cargo cache, build output, TDLib session) |
@@ -79,6 +81,7 @@ Rules:
 | `src/features/chat/message_search/` | `ChatSearch` component: the search bar (its root), the `search_chat_messages` query and the results page, which the chat view hands over as an empty box (`ChatSearchInit::results_page`); `row.rs` is the result row. Outputs `JumpTo`, `Closed`, `HasResults` | `SearchMessagesViewModel` |
 | `src/components/composer/` | `Composer` component (text, reply / edit bar, send, attach, join button, emoji). `record.rs`: the voice note content (`voice_content`: base64 5-bit waveform, duration), the send button's microphone or Send mode, the timer label; the send button records while the text is empty, Cancel and Escape discard, a closed chat discards, a stop sends. Errors go to a toast. `state.rs`: `ComposerState` (Idle, Reply, Edit) and its pure transitions; `drafts.rs`: `DraftState`, `draft_change`, store and restore with the Markdown round trip; `typing.rs`: own typing status; `attach.rs`: file picker, `Attachment` and the photo or document content; `attach_preview.rs`: the "Send File" dialog shown after a pick (thumbnail decoded on a worker thread, caption, Compress Image); `join.rs`: join a channel or group | `DialogViewModel`, `ChatView` composer |
 | `src/features/chat/pinned/` | `PinnedBar` component (Unigram's `ChatPinnedMessage`): `mod.rs` state, button, context menu and `menu_entry` (the message menu's Pin / Unpin item); `geometry.rs` title and index (pure, tests); the card's 36 px thumbnail comes from `media::texture`; `list.rs` the all-pinned popover; `requests.rs` load, pin, unpin, unpin all | `ChatPinnedMessage` |
+| `src/components/links.rs` | `open(parent, uri)`: only `http`, `https`, `tg`, `mailto` and `tel` links, after an "Open This Link?" confirm showing the full URI; the message text label's `activate-link` (returns `Stop`) and the Links tab call it | — |
 | `src/components/message_bubble/` (`mod.rs` the row, `bubble_media.rs` the media widgets, `message_bubble.css`) | Message bubble row (`MessageRow`): grouping flags, forwarded-from line, media widgets, the bubble's right click and click (`msg.toggle-select`), the reaction pills under the bubble (`reactions::Pills`), the Retry button of a failed outgoing message, the send spring of a new outgoing bubble (`place_row`), the selection check and ring (`is_selected`) |
 | `src/features/chat/history/menu.rs` | The message context menu as a table of `fn(&MessageRow) -> Option<MenuEntry>`, one line per item; each feature owns its entry (`reactions::menu_entry`, `forward::menu_entry`, `pinned::menu_entry`, `selection::menu_entry`) and the `msg.*` actions are `MESSAGE_ACTIONS` in the same file |
 | `src/features/reactions/` | Emoji reactions: `from_info` turns `MessageInteractionInfo` into pills (emoji only; custom and paid reactions are skipped); `Pills` is the fixed set of buttons under a bubble, filled in `bind`; `open_quick_row` adds the quick row to the message menu when it opens (`getMessageAvailableReactions`, top 6 emoji); the `reaction.toggle` action and `toggle` add or remove a reaction; `reactions.css` | — |
@@ -93,17 +96,18 @@ Rules:
 | `src/features/media/player.rs`, `playback.rs` | The audio player (one track at a time); `open_stream` and `open_with_default_app` (fallback when GTK can't play a file) | — |
 | `src/features/media/viewer.rs` | Dialog that shows a photo fitted to the window (double click: real size) or plays a video, GIF or video note; the gallery of the chat's photos and videos: "N of M" (`getChatMessagePosition`), previous / next and Left / Right (`searchChatMessages` with `PhotoAndVideo`, 5 items each side), the caption under the media. Only the shown item is decoded | `GalleryWindow` |
 | `src/app/last_chat.rs` | Last opened chat, kept next to the TDLib database | — |
-| `src/modules/preferences.rs` | Local settings in `preferences.ini` next to the TDLib database: theme, accent override, chat wallpaper, Show Notifications, language (`load`, `update`, `save`); `app/notifications.rs` checks the switch; `main.rs` sets `LANGUAGE` from the language before gettext starts | — |
-| `src/features/settings/` | `Settings` component (owned by `App`, shown in the content stack; a Back button in its header while collapsed, `SettingsOutput::Back`): a `PreferencesPage` of profile header, appearance (theme, accent and Chat Wallpaper switch through `apply`, which sets the libadwaita accent variables and the wallpaper switch from a CSS provider), notifications (scope switches and Show Notifications), privacy (`UserPrivacySetting` rules as combo rows, other rule sets shown as Custom), devices (`getActiveSessions`, terminate one or all other sessions after a confirm), language (System, English or Українська, applied at the next start with a "Restart to apply" toast), chat folders (rename and delete from the store), language and Log Out (`win.log-out`). `RowGroup` replaces a section's rows on each load; errors go to `App` as toasts | — |
+| `src/modules/preferences.rs` | Local settings in `preferences.ini` next to the TDLib database: theme, accent override, chat wallpaper, Show Notifications, Message Preview (`show_preview`: off gives the body "New message", no sender), language (`load`, `update`, `save`); `app/notifications.rs` checks the switch; `main.rs` sets `LANGUAGE` from the language before gettext starts | — |
+| `src/features/settings/` | `Settings` component (owned by `App`, shown in the content stack; a Back button in its header while collapsed, `SettingsOutput::Back`): a `PreferencesPage` of profile header, appearance (theme, accent and Chat Wallpaper switch through `apply`, which sets the libadwaita accent variables and the wallpaper switch from a CSS provider), notifications (scope switches, Show Notifications and Message Preview), privacy (`UserPrivacySetting` rules as combo rows, other rule sets shown as Custom), devices (`getActiveSessions`, terminate one or all other sessions after a confirm), language (System, English or Українська, applied at the next start with a "Restart to apply" toast), chat folders (rename and delete from the store), language and Log Out (`win.log-out`). `RowGroup` replaces a section's rows on each load; errors go to `App` as toasts | — |
+| `src/libs/keyring.rs` | The TDLib database key in the Secret Service (`oo7`): `database_key`, `store_database_key`, `delete_database_key`, attributes `application` and `database` | — |
 | `src/libs/paths.rs` | `data_file`: a file in ggram's data directory (`last-chat`, `preferences.ini`) | — |
 | `src/modules/markup.rs` | Telegram text entities → Pango markup (UTF-16 offsets, links); `first_link` gives the first link's target (the Links tab) | — |
-| `src/libs/recorder.rs` | Voice recording with GStreamer: `pulsesrc` (then `autoaudiosrc`, `pipewiresrc`) → `audioconvert` → `audioresample` → `level` → `opusenc` → `oggmux` → `filesink` in the XDG cache. The bus is watched on the main loop: `stop` sends EOS and `Event::Done` arrives with the duration and 100 waveform samples (`resample`, pure, tested); `Event::Level` feeds the composer's timer and bar; `cancel` deletes the file; `level_of` maps dB to 5 bits | — |
+| `src/libs/recorder.rs` | Voice recording with GStreamer: `pulsesrc` (then `autoaudiosrc`, `pipewiresrc`) → `audioconvert` → `audioresample` → `level` → `opusenc` → `oggmux` → `filesink` in `ggram/voice` of the XDG cache (mode 0700; `remove_stale_recordings` at start deletes files older than 7 days). The bus is watched on the main loop: `stop` sends EOS and `Event::Done` arrives with the duration and 100 waveform samples (`resample`, pure, tested); `Event::Level` feeds the composer's timer and bar; `cancel` deletes the file; `level_of` maps dB to 5 bits | — |
 | `src/libs/format.rs` | Text for counts, file sizes, durations, dates and times ("1,234 members", "3.2 MB", "Yesterday") with tests; the only crate it uses is `gettextrs` | — |
 | `po/` | Translations: `POTFILES` lists the sources, `ggram.pot` is the template (`make pot`), `uk.po` the Ukrainian catalog with three plural forms (merged and compiled by `make po`) | — |
-| `data/base.css` + `*.css` next to each feature | Shared name colors in `base.css`; each feature's styles live in its folder (`chat_list.css`, `folders.css`, `history.css`, `pinned.css`, `reactions.css`, `auth.css`, `components/chat_tile.css`, `components/message_bubble/message_bubble.css`, `components/composer/composer.css`, `components/chat_header.css`, `components/search_entry.css`). `main.rs` joins them with `concat!(include_str!(..))`, one line per file, in cascade order. Not in the gresource: `build.rs` reruns on its inputs and re-downloads TDLib | — |
+| `data/base.css` + `*.css` next to each feature | Shared name colors in `base.css`; each feature's styles live in its folder (`chat_list.css`, `folders.css`, `history.css`, `pinned.css`, `reactions.css`, `auth.css`, `components/chat_tile.css`, `components/message_bubble/message_bubble.css`, `components/composer/composer.css`, `components/chat_header.css`, `components/search_entry.css`). `main.rs` joins them with `concat!(include_str!(..))`, one line per file, in cascade order. Not in the gresource: `build.rs` reruns on its inputs (and relinks TDLib from `build/tdlib`) | — |
 | `data/pattern.svg` | Wallpaper pattern: monochrome symbols on a transparent irregular 336 px tile (36 glyphs), in the gresource at `/dev/ggram/Ggram/wallpaper`; `history.css` tiles it | — |
 | `data/dev.ggram.Ggram.{desktop,svg}` | Desktop entry and app icon, used by the AppImage | — |
-| `scripts/appimage.sh` | linuxdeploy + GTK and GStreamer plugins, runs in the container | — |
+| `scripts/appimage.sh` | linuxdeploy + GTK and GStreamer plugins, copies `LICENSE` into the AppDir, runs in the container | — |
 
 ## How data flows
 
@@ -122,6 +126,7 @@ Rules:
 11. Settings (`features/settings`): the page loads each time `App` shows it (`SettingsMsg::Load`, on `AppMsg::Page(Page::Settings)`): the profile from the store's own user or `getMe`, the notification scopes, privacy rules and sessions from TDLib, folders from the store. Appearance and Show Notifications are local (`modules/preferences`); `App::init` applies the theme and accent at startup.
 12. Profile panel (`features/profile`): `ChatPage` opens it with the chat (`ProfileMsg::Open`), refreshes it on `ChatChanged` and closes it with the chat. The shared media reloads its tab on open and on a tab change, not on new messages. The header's profile button calls `ChatPage::toggle_profile`: the panel, or `HeaderMsg::ShowProfile` (the dialog) when the split view is collapsed.
 13. Contacts (`features/contacts`): the page loads `getContacts` each time the tab bar shows it, `getUser` only for users the store lacks. A click calls `createPrivateChat` and outputs the chat id, which goes to `Sidebar` as a found chat (`OpenFound`, the same path as a global search hit). New Group (`features/new_group`, owned by `App`): `createNewBasicGroupChat` with the picked ids, then `App::ShowChat` opens the new chat.
+14. Database key: `send_tdlib_parameters` passes the keyring's key to `setTdlibParameters`; a database with no stored key is encrypted with a random one (`setDatabaseEncryptionKey`, stored only if the keyring accepts it); error 401 with a stored key deletes the item and calls `destroy`. Without a Secret Service the key is empty, as before.
 
 ## Conventions
 
@@ -212,7 +217,7 @@ Rules:
 
 ## Container gotchas
 
-- **TDLib is linked statically.** The prebuilt TDLib needs the LLVM C++ runtime (`libcxx`, `libcxxabi`, `llvm-libunwind`, Fedora only; Arch lacks `libunwind.so.1`). Its static archives bundle OpenSSL 3, and Fedora 45 ships OpenSSL 4.
+- **TDLib is linked statically.** The prebuilt TDLib needs the LLVM C++ runtime (`libcxx`, `libcxxabi`, `llvm-libunwind`, Fedora only; Arch lacks `libunwind.so.1`). Its static archives bundle OpenSSL 3, and Fedora 45 ships OpenSSL 4. The archive is not fetched by `tdlib-rs` (no `ureq`, no `zip`): `scripts/tdlib.sh` pins it by hash.
 - **`glycin-loaders` is installed explicitly.** gdk-pixbuf 2.44 loads SVG icons through glycin. The `Dockerfile` uses `install_weak_deps=False`, which skips it, and every icon then renders as a broken image.
 - **Host icon themes are mounted.** GTK takes the icon theme name from the host through the portal (`Fluent-dark` here). `~/.local/share/icons` is mounted read-only at `/usr/local/share/icons`; without it every icon renders as a broken image.
 - **Adwaita fills icon gaps.** GTK4 falls back from the user theme only to hicolor. `main.rs` adds Adwaita's symbolic folders as search paths, so icons a third-party theme lacks (`avatar-default-symbolic` for avatars without initials) still render.

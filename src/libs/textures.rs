@@ -142,13 +142,17 @@ impl<K: Hash + Eq + Clone, V: Clone> Lru<K, V> {
     }
 }
 
+/// Largest factor of the target a scaled side may reach: a 1×10000 strip must not allocate a
+/// gigapixel pixbuf.
+const MAX_COVER_STRETCH: i32 = 20;
+
 pub fn cover_rect(src: (i32, i32), dst: (i32, i32)) -> ((i32, i32), (i32, i32)) {
     let (sw, sh) = (f64::from(src.0.max(1)), f64::from(src.1.max(1)));
     let scale = (f64::from(dst.0) / sw).max(f64::from(dst.1) / sh);
-    let scaled = (
-        ((sw * scale).ceil() as i32).max(dst.0),
-        ((sh * scale).ceil() as i32).max(dst.1),
-    );
+    let stretch = |side: f64, target: i32| {
+        ((side * scale).ceil() as i32).clamp(target, target.saturating_mul(MAX_COVER_STRETCH))
+    };
+    let scaled = (stretch(sw, dst.0), stretch(sh, dst.1));
     (scaled, ((scaled.0 - dst.0) / 2, (scaled.1 - dst.1) / 2))
 }
 
@@ -185,6 +189,9 @@ fn crop_to_texture(
 ) -> Option<gdk::Texture> {
     let width = pixbuf.width().min(scaled.0);
     let height = pixbuf.height().min(scaled.1);
+    if width < 1 || height < 1 || size.0 < 1 || size.1 < 1 {
+        return None;
+    }
     let (x, y) = (offset.0.min(width - 1), offset.1.min(height - 1));
     let cropped = pixbuf.new_subpixbuf(x, y, size.0.min(width - x), size.1.min(height - y));
 

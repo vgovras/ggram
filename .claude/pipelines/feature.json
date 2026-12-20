@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "name": "ggram: розробка за планом",
+  "nodes": [
+    {
+      "id": "start",
+      "title": "План",
+      "kind": "start",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Рев’ю плану",
+      "kind": "agent",
+      "position": [
+        240,
+        0
+      ],
+      "max_runs": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "auto_context": false,
+      "prompt": "Briefly review the approved plan `{{run.input}}` before any code is written. Do not write code.\n\nCheck only that the plan does not break the architecture of the existing code or the rules: AGENTS.md (conventions, GNOME HIG, translations, smoothness, container rules), the clean-code skill and the ponytail skill (nothing beyond the task, no needless abstractions). Fix what breaks them right in the plan file and keep everything else the user approved.\n\nReply with what you changed in at most 5 lines, or «Без змін».",
+      "permission_mode": "bypassPermissions"
+    },
+    {
+      "id": "split",
+      "title": "Етапи плану",
+      "kind": "agent",
+      "position": [
+        480,
+        0
+      ],
+      "max_runs": 1,
+      "continue_session": "review",
+      "auto_context": false,
+      "prompt": "If the plan `{{run.input}}` already has a `## Parts` section, a stopped run is being continued: leave the section as it is and only run the check below.\n\nOtherwise split the plan into parts that coders implement one at a time, in order. Append a `## Parts` section at the end of the plan, after `## Acceptance criteria`.\n\nA script reads this section, so keep the format exact:\n- each part starts with the line `- [ ] [N] <title>`, N = 1, 2, 3 in order;\n- its details follow as lines indented by two spaces: the files to change, what to change in each and how to tell the part is done;\n- nothing else goes in the section.\n\n- As few parts as the work allows; one is fine for a small change. At most 12. The project compiles after every part.\n- New strings and their translations go in the part that adds the strings.\n\nThen run `sh .claude/pipelines/gates.sh check-plan {{run.input}}` and fix the section until it passes. Reply with the titles of the parts.",
+      "permission_mode": "bypassPermissions"
+    },
+    {
+      "id": "has_parts",
+      "title": "Етапи є?",
+      "kind": "condition",
+      "position": [
+        720,
+        0
+      ],
+      "max_runs": 1,
+      "rule": {
+        "type": "status_ok"
+      }
+    },
+    {
+      "id": "coders",
+      "title": "Кодери",
+      "kind": "block",
+      "position": [
+        960,
+        0
+      ],
+      "max_runs": 4,
+      "pipeline": "blocks/parts.json",
+      "input": "{{run.input}}"
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "review"
+    },
+    {
+      "from": "review",
+      "to": "split"
+    },
+    {
+      "from": "split",
+      "to": "has_parts"
+    },
+    {
+      "from": "has_parts",
+      "port": "ok",
+      "to": "coders"
+    }
+  ]
+}

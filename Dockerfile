@@ -11,7 +11,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
       pipewire-gstreamer \
       mesa-dri-drivers mesa-vulkan-drivers \
       file findutils glibc-common glibc-langpack-en glibc-langpack-uk perf \
-      gettext gettext-devel \
+      gettext gettext-devel unzip \
  && dnf clean all
 
 # AppImage tooling (make appimage). linuxdeploy only publishes rolling "continuous" builds.

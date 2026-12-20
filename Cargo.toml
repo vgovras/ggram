@@ -2,6 +2,7 @@
 name = "ggram"
 version = "0.1.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
 
 [features]
 # make bench: synthetic chats and the layout benchmark, left out of normal builds.
@@ -14,12 +15,13 @@ static-tdlib = ["tdlib-rs/static"]
 [dependencies]
 gettext-rs = { version = "0.8", features = ["gettext-system"] }
 gstreamer = "0.25"
+oo7 = "0.7.3"
 qrcode = { version = "0.15", default-features = false }
 relm4 = { version = "0.11", features = ["libadwaita", "gnome_50"] }
-tdlib-rs = { version = "1.4", features = ["download-tdlib"] }
+tdlib-rs = { version = "1.4", features = ["local-tdlib"] }
 
 [build-dependencies]
-tdlib-rs = { version = "1.4", features = ["download-tdlib"] }
+tdlib-rs = { version = "1.4", features = ["local-tdlib"] }
 
 # gtk-rs and relm4 are slow unoptimized: optimize dependencies fully and our own code
 # lightly, so debug runs animate smoothly while still building fast.

@@ -597,11 +597,10 @@ impl MessageHistory {
             MediaState::Active => media::downloads::cancel(&media.file),
             MediaState::Open => match media.kind {
                 MediaKind::Document => {
-                    let window = root.root().and_downcast::<gtk::Window>();
-                    media::playback::open_with_default_app(window.as_ref(), &file.local.path);
+                    media::playback::open_file(root, &file.local.path);
                 }
                 MediaKind::Audio | MediaKind::VoiceNote => {
-                    media::player::toggle_play(&file)
+                    media::player::toggle_play(&file, root)
                         .iter()
                         .for_each(media::downloads::touch);
                 }

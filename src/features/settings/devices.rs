@@ -51,6 +51,7 @@ impl Devices {
 
     fn session_row(&self, session: &Session) -> adw::ActionRow {
         let row = adw::ActionRow::builder()
+            .use_markup(false)
             .title(&session.device_model)
             .subtitle(
                 gettext("{application} {version} · {location} · Active {time}")

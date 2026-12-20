@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "name": "ggram: кодери по етапах",
+  "nodes": [
+    {
+      "id": "start",
+      "title": "План",
+      "kind": "start",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "next_part",
+      "title": "Наступний етап",
+      "kind": "command",
+      "position": [
+        240,
+        0
+      ],
+      "max_runs": 13,
+      "command": "sh .claude/pipelines/gates.sh next-part {{start.output}}",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "has_part",
+      "title": "Є етап?",
+      "kind": "condition",
+      "position": [
+        480,
+        0
+      ],
+      "max_runs": 13,
+      "rule": {
+        "type": "status_ok"
+      }
+    },
+    {
+      "id": "code",
+      "title": "Кодер",
+      "kind": "agent",
+      "position": [
+        720,
+        0
+      ],
+      "max_runs": 12,
+      "model": "sonnet",
+      "effort": "medium",
+      "auto_context": false,
+      "prompt": "Implement one part of the plan `{{start.output}}`. Read the plan for context, then implement only this part:\n\n{{next_part.output}}\n\n- Follow AGENTS.md, the clean-code skill and the ponytail skill: the smallest change that fully does the job; the best code is the code you don't write.\n- Run `make fmt && make fast-check` and fix what it reports.\n- Do not edit the plan and do not commit.\n\nIf the plan leaves something open, take the simplest choice and say so. Reply in at most 5 lines.",
+      "allowed_tools": [
+        "Bash(make fmt)",
+        "Bash(make fast-check)",
+        "Bash(make lint)",
+        "Bash(make pot)",
+        "Bash(make po)"
+      ]
+    },
+    {
+      "id": "review_1",
+      "title": "Рев’ю",
+      "kind": "agent",
+      "position": [
+        960,
+        0
+      ],
+      "max_runs": 12,
+      "model": "sonnet",
+      "effort": "medium",
+      "auto_context": false,
+      "routes": [
+        "чисто",
+        "є проблеми"
+      ],
+      "prompt": "Review the code of one part of the plan `{{start.output}}`. Do not edit files.\n\nThe part:\n{{next_part.output}}\n\nRead the uncommitted changes (`git status`, `git diff HEAD` and new untracked files). Check that the part is implemented as described, with no stubs or TODOs, and that the code follows AGENTS.md, the clean-code skill and the ponytail skill (no code beyond the part, no dead code, no needless abstractions). If the part adds user-visible strings, run `sh .claude/pipelines/gates.sh translations`. Ignore later parts and what `make fast-check` enforces.\n\nList only must-fix problems, each as `file:line — problem — fix`. Exit `чисто` if there are none, `є проблеми` otherwise.",
+      "allowed_tools": [
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(sh .claude/pipelines/gates.sh translations)"
+      ]
+    },
+    {
+      "id": "fix_1",
+      "title": "Виправити",
+      "kind": "agent",
+      "position": [
+        1200,
+        160
+      ],
+      "max_runs": 12,
+      "auto_context": false,
+      "continue_session": "code",
+      "prompt": "The review found problems. Fix all of them, then run `make fmt && make fast-check`. Do not edit the plan and do not commit. Reply in at most 3 lines.\n\n{{review_1.output}}",
+      "allowed_tools": [
+        "Bash(make fmt)",
+        "Bash(make fast-check)",
+        "Bash(make lint)",
+        "Bash(make pot)",
+        "Bash(make po)"
+      ]
+    },
+    {
+      "id": "review_2",
+      "title": "Повторне рев’ю",
+      "kind": "agent",
+      "position": [
+        1440,
+        160
+      ],
+      "max_runs": 12,
+      "auto_context": false,
+      "continue_session": "review_1",
+      "routes": [
+        "чисто",
+        "є проблеми"
+      ],
+      "prompt": "The coder fixed the problems you listed. Check the uncommitted changes again the same way and list only the must-fix problems that remain or are new. Exit `чисто` if there are none, `є проблеми` otherwise.",
+      "allowed_tools": [
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(sh .claude/pipelines/gates.sh translations)"
+      ]
+    },
+    {
+      "id": "fix_2",
+      "title": "Виправити ще раз",
+      "kind": "agent",
+      "position": [
+        1680,
+        160
+      ],
+      "max_runs": 12,
+      "auto_context": false,
+      "continue_session": "code",
+      "prompt": "The review found problems. Fix all of them, then run `make fmt && make fast-check`. Do not edit the plan and do not commit. Reply in at most 3 lines.\n\n{{review_2.output}}",
+      "allowed_tools": [
+        "Bash(make fmt)",
+        "Bash(make fast-check)",
+        "Bash(make lint)",
+        "Bash(make pot)",
+        "Bash(make po)"
+      ]
+    },
+    {
+      "id": "mark_done",
+      "title": "Етап готовий",
+      "kind": "command",
+      "position": [
+        1920,
+        0
+      ],
+      "max_runs": 12,
+      "command": "sh .claude/pipelines/gates.sh mark-done {{start.output}} {{next_part.output}}",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "done",
+      "title": "Усі етапи готові",
+      "kind": "command",
+      "position": [
+        720,
+        240
+      ],
+      "max_runs": 1,
+      "command": "echo 'Усі етапи виконано.'",
+      "timeout_seconds": 60
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "next_part"
+    },
+    {
+      "from": "next_part",
+      "to": "has_part"
+    },
+    {
+      "from": "has_part",
+      "port": "ok",
+      "to": "code"
+    },
+    {
+      "from": "has_part",
+      "port": "fail",
+      "to": "done"
+    },
+    {
+      "from": "code",
+      "to": "review_1"
+    },
+    {
+      "from": "review_1",
+      "port": "чисто",
+      "to": "mark_done"
+    },
+    {
+      "from": "review_1",
+      "port": "є проблеми",
+      "to": "fix_1"
+    },
+    {
+      "from": "fix_1",
+      "to": "review_2"
+    },
+    {
+      "from": "review_2",
+      "port": "чисто",
+      "to": "mark_done"
+    },
+    {
+      "from": "review_2",
+      "port": "є проблеми",
+      "to": "fix_2"
+    },
+    {
+      "from": "fix_2",
+      "to": "mark_done"
+    },
+    {
+      "from": "mark_done",
+      "to": "next_part"
+    }
+  ]
+}

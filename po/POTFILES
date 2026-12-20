@@ -1,4 +1,5 @@
 src/app/mod.rs
+src/app/notifications.rs
 src/app/router.rs
 src/components/chat_header.rs
 src/components/chat_tile.rs
@@ -6,6 +7,7 @@ src/components/composer/attach_preview.rs
 src/components/composer/attach.rs
 src/components/composer/mod.rs
 src/components/composer/record.rs
+src/components/links.rs
 src/components/message_bubble/mod.rs
 src/components/widgets.rs
 src/features/auth/mod.rs
@@ -23,6 +25,7 @@ src/features/contacts/mod.rs
 src/features/forward/mod.rs
 src/features/forward/request.rs
 src/features/media/mod.rs
+src/features/media/playback.rs
 src/features/media/viewer.rs
 src/features/new_group/mod.rs
 src/features/profile/mod.rs

@@ -838,6 +838,7 @@ impl Composer {
 
     fn send_voice(&mut self, clip: Clip, sender: &ComponentSender<Self>) {
         let Some(chat_id) = self.chat_id else {
+            let _ = std::fs::remove_file(&clip.path);
             return;
         };
         let reply = self.state.reply_id().map(reply_to);

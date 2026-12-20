@@ -11,8 +11,8 @@ use tdlib_rs::enums::{self, AuthenticationCodeType, AuthorizationState, ResendCo
 use tdlib_rs::functions;
 use tdlib_rs::types::CountryInfo;
 
-use crate::libs::tdlib;
 use crate::libs::tdlib::TdError;
+use crate::libs::{keyring, tdlib};
 use crate::modules::phone;
 use crate::modules::preferences::{self, Language};
 use countries::{country_label, digits};
@@ -572,7 +572,11 @@ impl Component for AuthPage {
                     Step::Code if self.shows_cells() => widgets.code_text.text(),
                     _ => widgets.entry.text(),
                 };
-                let text = text.trim().to_owned();
+                let text = if self.step == Step::Password {
+                    text.to_string()
+                } else {
+                    text.trim().to_owned()
+                };
                 // The phone field shows spaces and a plus; TDLib wants the digits.
                 let text = if self.step == Step::Phone {
                     digits(&text)
@@ -890,32 +894,78 @@ fn language_actions(sender: &ComponentSender<AuthPage>) -> gio::SimpleActionGrou
     group
 }
 
+const UNAUTHORIZED_CODE: i32 = 401;
+
 fn send_tdlib_parameters(sender: &ComponentSender<AuthPage>) {
     let database = gtk::glib::user_data_dir().join("ggram");
     let id = tdlib::client_id();
 
     sender.oneshot_command(async move {
-        let result = functions::set_tdlib_parameters(
-            false,
-            database.to_string_lossy().into_owned(),
-            String::new(),
-            String::new(),
-            true,
-            true,
-            true,
-            false,
-            // Baked in at build time from .env; TDLib reports a missing or wrong value as an error toast.
-            option_env!("API_ID")
-                .and_then(|id| id.parse().ok())
-                .unwrap_or_default(),
-            option_env!("API_HASH").unwrap_or_default().into(),
-            "en".into(),
-            "Desktop".into(),
-            String::new(),
-            env!("CARGO_PKG_VERSION").into(),
-            id,
-        )
-        .await;
-        RequestDone(result.err().map(|e| TdError::from(e).to_string()))
+        let directory = database.to_string_lossy().into_owned();
+        let stored_key = match keyring::database_key(&directory).await {
+            Ok(key) => key,
+            Err(error) => {
+                gtk::glib::g_warning!("ggram", "No Secret Service, database unencrypted: {error}");
+                let error = set_parameters(&directory, String::new(), id).await.err();
+                return RequestDone(error.map(|e| TdError::from(e).to_string()));
+            }
+        };
+        let result = set_parameters(&directory, stored_key.clone().unwrap_or_default(), id).await;
+        let error = match (result, stored_key) {
+            (Ok(()), Some(_)) => None,
+            (Ok(()), None) => encrypt_database(&directory, id).await,
+            (Err(error), Some(_)) if error.code == UNAUTHORIZED_CODE => {
+                keyring::delete_database_key(&directory).await;
+                functions::destroy(id).await.err()
+            }
+            (Err(error), _) => Some(error),
+        };
+        RequestDone(error.map(|e| TdError::from(e).to_string()))
     });
+}
+
+async fn set_parameters(
+    directory: &str,
+    key: String,
+    id: i32,
+) -> Result<(), tdlib_rs::types::Error> {
+    functions::set_tdlib_parameters(
+        false,
+        directory.into(),
+        String::new(),
+        key,
+        true,
+        true,
+        true,
+        false,
+        // Baked in at build time from .env; TDLib reports a missing or wrong value as an error toast.
+        option_env!("API_ID")
+            .and_then(|id| id.parse().ok())
+            .unwrap_or_default(),
+        option_env!("API_HASH").unwrap_or_default().into(),
+        "en".into(),
+        "Desktop".into(),
+        String::new(),
+        env!("CARGO_PKG_VERSION").into(),
+        id,
+    )
+    .await
+}
+
+async fn encrypt_database(directory: &str, id: i32) -> Option<tdlib_rs::types::Error> {
+    let mut bytes = [0u8; 32];
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut file| std::io::Read::read_exact(&mut file, &mut bytes))
+        .ok()?;
+    let key = gtk::glib::base64_encode(&bytes).to_string();
+    if let Err(error) = functions::set_database_encryption_key(key.clone(), id).await {
+        return Some(error);
+    }
+    // The database stays encrypted only while the keyring holds its key.
+    if keyring::store_database_key(directory, &key).await.is_err() {
+        return functions::set_database_encryption_key(String::new(), id)
+            .await
+            .err();
+    }
+    None
 }

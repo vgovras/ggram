@@ -46,6 +46,7 @@ impl Folders {
 
     fn folder_row(&self, folder: &ChatFolderInfo) -> adw::ActionRow {
         let row = adw::ActionRow::builder()
+            .use_markup(false)
             .title(&folder.name.text.text)
             .build();
 

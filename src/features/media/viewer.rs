@@ -95,7 +95,7 @@ pub fn present(
         stack,
         progress,
         dialog: dialog.clone(),
-        window,
+        parent: parent.clone().upcast(),
         content,
         chat_id,
         counter,
@@ -176,7 +176,7 @@ struct Viewer {
     stack: gtk::Stack,
     progress: gtk::ProgressBar,
     dialog: adw::Dialog,
-    window: Option<gtk::Window>,
+    parent: gtk::Widget,
     content: (i32, i32),
     chat_id: i64,
     counter: gtk::Label,
@@ -339,7 +339,7 @@ impl Viewer {
 
     fn show_video(&self, path: &str, is_looped: bool) {
         let viewer = self.clone();
-        let stream = open_stream(path, self.window.clone(), move || {
+        let stream = open_stream(path, &self.parent, move || {
             viewer.dialog.close();
         });
         stream.set_loop(is_looped);

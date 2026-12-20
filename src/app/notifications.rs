@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use relm4::ComponentSender;
 use relm4::adw::prelude::*;
 use relm4::gtk::{gio, glib};
@@ -25,11 +26,16 @@ impl App {
             return;
         }
 
-        let text = message_body::message_text(&message.content);
-        let body = if store::is_group(chat) {
-            format!("{}: {text}", store.sender_name(&message.sender_id))
+        let body = if !preferences::load().show_preview {
+            gettext("New message")
         } else {
-            text
+            let text = message_body::message_text(&message.content);
+            let body = if store::is_group(chat) {
+                format!("{}: {text}", store.sender_name(&message.sender_id))
+            } else {
+                text
+            };
+            glib::markup_escape_text(&body).to_string()
         };
         let notification = gio::Notification::new(&store.display_title(chat));
         notification.set_body(Some(&body));

@@ -18,8 +18,8 @@ use crate::features::new_group::{NewGroup, NewGroupMsg, NewGroupOutput};
 use crate::features::profile;
 use crate::features::settings::{self, Settings, SettingsMsg, SettingsOutput};
 use crate::features::sidebar::{Page, SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
-use crate::libs::tdlib;
 use crate::libs::tdlib::{fire, run};
+use crate::libs::{recorder, tdlib};
 use crate::modules::preferences;
 use crate::modules::store::SharedStore;
 
@@ -223,6 +223,7 @@ impl Component for App {
     }
 
     fn init(_: (), root: Self::Root, sender: ComponentSender<Self>) -> ComponentParts<Self> {
+        recorder::remove_stale_recordings();
         let store = SharedStore::default();
         let auth = AuthPage::builder()
             .launch(())
@@ -382,7 +383,9 @@ impl Component for App {
             }
             AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
             AppMsg::Search => self.sidebar.emit(SidebarMsg::FocusSearch),
-            AppMsg::Toast(text) => widgets.toasts.add_toast(adw::Toast::new(&text)),
+            AppMsg::Toast(text) => widgets
+                .toasts
+                .add_toast(adw::Toast::builder().title(&text).use_markup(false).build()),
             AppMsg::DeletePending(message_id) => {
                 self.show_delete_toast(message_id, &widgets.toasts);
             }
@@ -643,5 +646,7 @@ fn about_dialog() -> adw::AboutDialog {
         .comments(gettext(
             "A native GNOME Telegram client proof of concept, inspired by Unigram",
         ))
+        .license_type(gtk::License::Gpl30)
+        .copyright("© 2026 ggram contributors")
         .build()
 }

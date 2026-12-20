@@ -30,9 +30,13 @@ msgfmt --check -o "$LOCALE_DIR/ggram.mo" po/uk.po
 # The GTK hook forces X11 and GTK_THEME=Adwaita: keep native Wayland and libadwaita's own styling.
 sed -i '/^export GDK_BACKEND=/d; /^export GTK_THEME=/d' "$HOOK"
 
+install -Dm644 LICENSE "$APPDIR/usr/share/licenses/ggram/LICENSE"
+
 # Pass 2: pack the AppDir.
 OUTPUT=dist/ggram-x86_64.AppImage linuxdeploy-x86_64.AppImage \
   --appdir "$APPDIR" \
   --output appimage
+
+(cd dist && sha256sum ggram-x86_64.AppImage > ggram-x86_64.AppImage.sha256)
 
 echo "Built dist/ggram-x86_64.AppImage"

@@ -19,8 +19,9 @@ pub fn is_playing(file: &File) -> bool {
 }
 
 /// Plays the local file, or pauses it when it is the one playing. Starting another one
-/// stops the first. Returns the files whose rows need a refresh.
-pub fn toggle_play(file: &File) -> Vec<File> {
+/// stops the first; `parent` hosts the dialog of a failed risky file. Returns the files whose rows
+/// need a refresh.
+pub fn toggle_play(file: &File, parent: &impl IsA<gtk::Widget>) -> Vec<File> {
     let file = latest(file);
     let mut changed = vec![file.clone()];
 
@@ -38,7 +39,7 @@ pub fn toggle_play(file: &File) -> Vec<File> {
         }
         let notified = file.clone();
         let failed = file.clone();
-        let stream = open_stream(&file.local.path, None, move || notify(&latest(&failed)));
+        let stream = open_stream(&file.local.path, parent, move || notify(&latest(&failed)));
         // The end of the track pauses it: its row goes back to the play icon.
         stream.connect_playing_notify(move |_| notify(&latest(&notified)));
         stream.set_playing(true);

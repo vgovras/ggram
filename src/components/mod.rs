@@ -6,5 +6,6 @@ pub mod avatar;
 pub mod chat_header;
 pub mod chat_tile;
 pub mod composer;
+pub mod links;
 pub mod message_bubble;
 pub mod widgets;

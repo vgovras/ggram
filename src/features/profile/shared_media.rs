@@ -3,7 +3,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use relm4::adw::prelude::*;
-use relm4::gtk::{gdk, gio};
+use relm4::gtk::gdk;
 use relm4::typed_view::grid::{RelmGridItem, TypedGridView};
 use relm4::typed_view::list::{RelmListItem, TypedListView};
 use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, adw, gtk};
@@ -11,6 +11,7 @@ use tdlib_rs::enums::{FoundChatMessages, MessageContent, SearchMessagesFilter};
 use tdlib_rs::functions;
 use tdlib_rs::types::Message;
 
+use crate::components::links;
 use crate::features::media::downloads::{self, Watch};
 use crate::features::media::{self as media, Media, MediaKind, MediaState, viewer};
 use crate::libs::format;
@@ -299,8 +300,7 @@ impl SharedMedia {
         };
         let row = item.borrow();
         if let Some(url) = &row.url {
-            let window = self.list.view.root().and_downcast::<gtk::Window>();
-            gtk::UriLauncher::new(url).launch(window.as_ref(), gio::Cancellable::NONE, |_| {});
+            links::open(&self.list.view, url);
         } else if let Some(media) = &row.media {
             file_action(media, &self.list.view);
         }
@@ -314,10 +314,9 @@ fn file_action(media: &Media, parent: &impl IsA<gtk::Widget>) {
         MediaState::Download => downloads::download(&media.file),
         MediaState::Active => downloads::cancel(&media.file),
         MediaState::Open if media.kind == MediaKind::Document => {
-            let window = parent.root().and_downcast::<gtk::Window>();
-            media::playback::open_with_default_app(window.as_ref(), &file.local.path);
+            media::playback::open_file(parent, &file.local.path);
         }
-        MediaState::Open => media::player::toggle_play(&file)
+        MediaState::Open => media::player::toggle_play(&file, parent)
             .iter()
             .for_each(downloads::touch),
     }
