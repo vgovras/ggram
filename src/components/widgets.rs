@@ -256,3 +256,15 @@ pub fn confirm(
 pub fn animations_enabled() -> bool {
     gtk::Settings::default().is_some_and(|settings| settings.is_gtk_enable_animations())
 }
+
+/// The desktop's window button layout ("close,minimize:menu") without minimize and maximize.
+pub fn close_only_layout() -> Option<String> {
+    let layout = gtk::Settings::default()?.gtk_decoration_layout()?;
+    let sides = layout.split(':').map(|side| {
+        side.split(',')
+            .filter(|button| !matches!(*button, "minimize" | "maximize"))
+            .collect::<Vec<_>>()
+            .join(",")
+    });
+    Some(sides.collect::<Vec<_>>().join(":"))
+}
