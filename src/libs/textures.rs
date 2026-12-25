@@ -15,6 +15,8 @@ pub struct TextureCache<K>(Rc<State<K>>);
 
 struct State<K> {
     textures: RefCell<Lru<K, gdk::Texture>>,
+    /// Textures over the budget that a widget still shows: a rebound row must find its own.
+    shown: RefCell<HashMap<K, glib::WeakRef<gdk::Texture>>>,
     loading: RefCell<HashMap<K, Vec<Waiter>>>,
 }
 
@@ -28,12 +30,14 @@ impl<K: Hash + Eq + Clone + 'static> TextureCache<K> {
     pub fn new(limit_bytes: usize) -> Self {
         Self(Rc::new(State {
             textures: RefCell::new(Lru::new(limit_bytes)),
+            shown: RefCell::default(),
             loading: RefCell::default(),
         }))
     }
 
     pub fn get(&self, key: &K) -> Option<gdk::Texture> {
-        self.0.textures.borrow_mut().get(key)
+        let cached = self.0.textures.borrow_mut().get(key);
+        cached.or_else(|| self.0.shown.borrow().get(key)?.upgrade())
     }
 
     /// One load per key: the first caller's `decode` runs, later callers only queue their
@@ -63,6 +67,10 @@ impl<K: Hash + Eq + Clone + 'static> TextureCache<K> {
             };
 
             let bytes = texture_bytes((texture.width(), texture.height()));
+            let mut shown = state.shown.borrow_mut();
+            shown.retain(|_, texture| texture.upgrade().is_some());
+            shown.insert(key.clone(), texture.downgrade());
+            drop(shown);
             state.textures.borrow_mut().insert(key, texture, bytes);
             waiters.into_iter().for_each(|notify| notify());
         });
@@ -70,6 +78,7 @@ impl<K: Hash + Eq + Clone + 'static> TextureCache<K> {
 
     pub fn clear(&self) {
         self.0.textures.borrow_mut().clear();
+        self.0.shown.borrow_mut().clear();
         self.0.loading.borrow_mut().clear();
     }
 }

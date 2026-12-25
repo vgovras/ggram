@@ -27,9 +27,14 @@ impl MessageHistory {
                 let _ = sender.output(HistoryOutput::PinChanged);
             }
             Update::MessageInteractionInfo(u) if self.chat_id == Some(u.chat_id) => {
-                self.update_row(u.message_id, |row| {
-                    row.reactions = reactions::from_info(u.interaction_info.as_ref());
-                });
+                let reactions = reactions::from_info(u.interaction_info.as_ref());
+                // Channels report every new view this way: no reason to rebuild the row.
+                let is_changed = self
+                    .find_row(u.message_id)
+                    .is_some_and(|(_, row)| row.reactions != reactions);
+                if is_changed {
+                    self.update_row(u.message_id, |row| row.reactions = reactions);
+                }
             }
             _ => {}
         }

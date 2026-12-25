@@ -4,6 +4,8 @@ use super::*;
 /// Every alive row is re-measured on a width change, so fewer rows open a chat faster:
 /// 50 → 25 took chat switching from 28 to 19 ms p95 (make bench).
 pub(super) const PAGE_SIZE: i32 = 25;
+/// Screens of history kept loaded ahead of the view, enough for a fast scroll.
+const PREFETCH_SCREENS: f64 = 3.0;
 /// Keep loading history until the viewport has at least this many messages.
 pub(super) const MIN_LOADED: u32 = 20;
 
@@ -216,6 +218,7 @@ impl MessageHistory {
     }
 
     pub(super) fn reset_history(&mut self) {
+        self.glide.stop();
         self.messages.clear();
         self.generation += 1;
         self.shows_skeleton = false;
@@ -412,6 +415,7 @@ impl MessageHistory {
             return false;
         };
         self.pending_target = None;
+        self.glide.stop();
         // Opened at the last read message: its successor, the first unread, shows.
         let scroll_to = match self.reveals_unread.take() {
             Some(unread_count) => {
@@ -449,6 +453,9 @@ impl MessageHistory {
         let next = self.row_at(position);
         group_rows(&mut rows, previous.as_ref(), next.as_ref());
         let count = u32::try_from(rows.len()).unwrap_or_default();
+        if position == 0 {
+            self.glide.leave_top();
+        }
         splice_rows(&self.messages, position, 0, rows);
 
         if let Some(previous) = position.checked_sub(1) {
@@ -527,17 +534,17 @@ impl MessageHistory {
         self.load_older(sender);
     }
 
-    /// Prefetches a screen ahead in both directions, tracks the jump button and the sticky
+    /// Prefetches ahead in both directions, tracks the jump button and the sticky
     /// day. Returns whether the visible state changed.
     pub(super) fn on_scroll(&mut self, sender: &ComponentSender<Self>) -> bool {
         let Some(adjustment) = self.messages.view.vadjustment() else {
             return false;
         };
         let (value, page) = (adjustment.value(), adjustment.page_size());
-        if value < page {
+        if value < PREFETCH_SCREENS * page {
             self.load_older(sender);
         }
-        if value + 2.0 * page > adjustment.upper() {
+        if value + (PREFETCH_SCREENS + 1.0) * page > adjustment.upper() {
             self.load_newer(sender);
         }
 
@@ -608,6 +615,7 @@ impl MessageHistory {
         if count == 0 {
             return;
         }
+        self.glide.stop();
 
         self.messages
             .view
