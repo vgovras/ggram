@@ -39,6 +39,15 @@
   box-shadow: var(--shadow-float);
 }
 
+/* Mute, the only action in a channel the user just reads: the pill without the text. */
+.composer > button.channel-mute {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  background-color: var(--glass);
+  box-shadow: var(--shadow-float);
+}
+
 /* Send is the accent action (the design's gradient circle) while it can send. */
 button.send-button {
   background-image: linear-gradient(135deg, var(--accent-bg), var(--accent-2));

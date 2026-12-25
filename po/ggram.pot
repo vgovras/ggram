@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-25 16:08+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -66,44 +66,44 @@ msgstr ""
 msgid "Pick a contact to start a chat"
 msgstr ""
 
-#: src/app/mod.rs:469
+#: src/app/mod.rs:470
 msgid "Message deleted"
 msgstr ""
 
-#: src/app/mod.rs:470
+#: src/app/mod.rs:471
 msgid "Undo"
 msgstr ""
 
-#: src/app/mod.rs:612
+#: src/app/mod.rs:613
 msgid "General"
 msgstr ""
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:614 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr ""
 
-#: src/app/mod.rs:614
+#: src/app/mod.rs:615
 msgid "Composer"
 msgstr ""
 
-#: src/app/mod.rs:627 src/components/chat_header.rs:70
+#: src/app/mod.rs:628 src/components/chat_header.rs:70
 #: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
 #: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr ""
 
-#: src/app/mod.rs:628 src/components/composer/record.rs:40
+#: src/app/mod.rs:629 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr ""
 
-#: src/app/mod.rs:630
+#: src/app/mod.rs:631
 msgid "New Line"
 msgstr ""
 
-#: src/app/mod.rs:647
+#: src/app/mod.rs:648
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr ""
 
@@ -161,8 +161,8 @@ msgid "Caption"
 msgstr ""
 
 #: src/components/composer/attach_preview.rs:62
-#: src/components/composer/mod.rs:192 src/components/composer/mod.rs:193
-#: src/components/composer/mod.rs:349 src/features/chat/selection/mod.rs:93
+#: src/components/composer/mod.rs:199 src/components/composer/mod.rs:200
+#: src/components/composer/mod.rs:397 src/features/chat/selection/mod.rs:93
 #: src/features/chat/selection/mod.rs:94 src/features/new_group/mod.rs:83
 #: src/features/sidebar/mod.rs:262
 msgid "Cancel"
@@ -172,41 +172,59 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
-#: src/components/composer/mod.rs:202
+#: src/components/composer/channel.rs:12 src/features/profile/mod.rs:293
+#: src/features/sidebar/row_actions/mod.rs:73
+msgid "Unmute"
+msgstr ""
+
+#: src/components/composer/channel.rs:14 src/features/profile/mod.rs:295
+#: src/features/sidebar/row_actions/mod.rs:75
+msgid "Mute"
+msgstr ""
+
+#: src/components/composer/mod.rs:209
 msgid "Join Channel"
 msgstr ""
 
-#: src/components/composer/mod.rs:202
+#: src/components/composer/mod.rs:209
 msgid "Join Group"
 msgstr ""
 
-#: src/components/composer/mod.rs:234 src/components/composer/mod.rs:235
+#: src/components/composer/mod.rs:231 src/components/composer/mod.rs:232
+msgid "Message Channel"
+msgstr ""
+
+#: src/components/composer/mod.rs:282 src/components/composer/mod.rs:283
 msgid "Attach File"
 msgstr ""
 
-#: src/components/composer/mod.rs:276 src/components/composer/mod.rs:306
-#: src/features/chat/history/live.rs:276 src/features/profile/mod.rs:136
+#: src/components/composer/mod.rs:324 src/components/composer/mod.rs:354
+#: src/features/chat/history/live.rs:277 src/features/profile/mod.rs:136
 msgid "Message"
 msgstr ""
 
-#: src/components/composer/mod.rs:286 src/components/composer/mod.rs:287
+#: src/components/composer/mod.rs:334 src/components/composer/mod.rs:335
 msgid "Insert Emoji"
 msgstr ""
 
-#: src/components/composer/mod.rs:454 src/components/composer/mod.rs:669
+#: src/components/composer/mod.rs:502 src/components/composer/mod.rs:770
 #, rust-format
 msgid "Reply to {author}"
 msgstr ""
 
-#: src/components/composer/mod.rs:642 src/features/chat/history/menu.rs:35
+#: src/components/composer/mod.rs:647
+msgid "This channel has no direct messages"
+msgstr ""
+
+#: src/components/composer/mod.rs:743 src/features/chat/history/menu.rs:35
 msgid "Reply"
 msgstr ""
 
-#: src/components/composer/mod.rs:695
+#: src/components/composer/mod.rs:796
 msgid "Edit Message"
 msgstr ""
 
-#: src/components/composer/mod.rs:804
+#: src/components/composer/mod.rs:905
 msgid "Could not stop recording"
 msgstr ""
 
@@ -222,11 +240,11 @@ msgstr ""
 msgid "_Open"
 msgstr ""
 
-#: src/components/message_bubble/mod.rs:170
+#: src/components/message_bubble/mod.rs:171
 msgid "edited"
 msgstr ""
 
-#: src/components/message_bubble/mod.rs:551
+#: src/components/message_bubble/mod.rs:552
 #, rust-format
 msgid "Forwarded from <b>{name}</b>"
 msgstr ""
@@ -424,11 +442,11 @@ msgstr ""
 msgid "Try a different search"
 msgstr ""
 
-#: src/features/chat/mod.rs:138
+#: src/features/chat/mod.rs:141
 msgid "No Chat Selected"
 msgstr ""
 
-#: src/features/chat/mod.rs:139
+#: src/features/chat/mod.rs:142
 msgid "Select a chat to start messaging"
 msgstr ""
 
@@ -628,14 +646,6 @@ msgstr ""
 
 #: src/features/profile/mod.rs:160
 msgid "Search"
-msgstr ""
-
-#: src/features/profile/mod.rs:293 src/features/sidebar/row_actions/mod.rs:73
-msgid "Unmute"
-msgstr ""
-
-#: src/features/profile/mod.rs:295 src/features/sidebar/row_actions/mod.rs:75
-msgid "Mute"
 msgstr ""
 
 #: src/features/profile/shared_media.rs:53
@@ -1189,60 +1199,60 @@ msgstr ""
 msgid "You"
 msgstr ""
 
-#: src/modules/store.rs:359
+#: src/modules/store.rs:385
 msgid "Unknown"
 msgstr ""
 
-#: src/modules/store.rs:408
+#: src/modules/store.rs:434
 msgid "Channel"
 msgstr ""
 
-#: src/modules/store.rs:430
+#: src/modules/store.rs:456
 msgid "Group"
 msgstr ""
 
-#: src/modules/store.rs:435
+#: src/modules/store.rs:461
 #, rust-format
 msgid "{members}, {online} online"
 msgstr ""
 
-#: src/modules/store.rs:511
+#: src/modules/store.rs:537
 msgid "online"
 msgstr ""
 
-#: src/modules/store.rs:513
+#: src/modules/store.rs:539
 #, rust-format
 msgid "last seen {when}"
 msgstr ""
 
-#: src/modules/store.rs:515
+#: src/modules/store.rs:541
 msgid "last seen recently"
 msgstr ""
 
-#: src/modules/store.rs:516
+#: src/modules/store.rs:542
 msgid "last seen within a week"
 msgstr ""
 
-#: src/modules/store.rs:517
+#: src/modules/store.rs:543
 msgid "last seen within a month"
 msgstr ""
 
-#: src/modules/store.rs:518
+#: src/modules/store.rs:544
 msgid "last seen a long time ago"
 msgstr ""
 
-#: src/modules/store.rs:526
+#: src/modules/store.rs:552
 msgid "recording"
 msgstr ""
 
-#: src/modules/store.rs:531
+#: src/modules/store.rs:557
 msgid "sending a file"
 msgstr ""
 
-#: src/modules/store.rs:532
+#: src/modules/store.rs:558
 msgid "choosing a sticker"
 msgstr ""
 
-#: src/modules/store.rs:533
+#: src/modules/store.rs:559
 msgid "typing"
 msgstr ""

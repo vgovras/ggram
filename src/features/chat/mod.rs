@@ -53,6 +53,8 @@ pub struct ChatPage {
 #[derive(Debug)]
 pub enum ChatPageMsg {
     Open(i64),
+    /// Leaves this chat for another one.
+    OpenOther(i64),
     Close,
     /// Log out: also drops the cached history.
     Reset,
@@ -82,6 +84,7 @@ pub enum ChatPageMsg {
 #[derive(Debug)]
 pub enum ChatPageOutput {
     Toast(String),
+    OpenChat(i64),
     /// A message is hidden until its Undo toast ends.
     DeletePending(i64),
     /// The back button of the narrow layout.
@@ -173,6 +176,7 @@ impl Component for ChatPage {
                 .launch(store.clone())
                 .forward(sender.input_sender(), |output| match output {
                     ComposerOutput::Toast(text) => ChatPageMsg::Toast(text),
+                    ComposerOutput::OpenChat(chat_id) => ChatPageMsg::OpenOther(chat_id),
                     ComposerOutput::DraftSaved => ChatPageMsg::DraftSaved,
                 });
 
@@ -264,6 +268,9 @@ impl Component for ChatPage {
     fn update(&mut self, msg: ChatPageMsg, sender: ComponentSender<Self>, _root: &Self::Root) {
         match msg {
             ChatPageMsg::Open(chat_id) => self.open(chat_id),
+            ChatPageMsg::OpenOther(chat_id) => {
+                let _ = sender.output(ChatPageOutput::OpenChat(chat_id));
+            }
             ChatPageMsg::Close => self.close(),
             ChatPageMsg::Reset => {
                 self.close();

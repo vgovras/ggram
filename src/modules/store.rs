@@ -305,7 +305,10 @@ impl Store {
         };
         self.supergroups
             .get(&t.supergroup_id)
-            .is_some_and(|group| status_can_join(&group.status))
+            .is_some_and(|group| {
+                // A channel's direct messages are open to people who never joined them.
+                !group.is_direct_messages_group && status_can_join(&group.status)
+            })
             .then_some(t.is_channel)
     }
 
@@ -341,10 +344,33 @@ impl Store {
     pub fn can_send(&self, chat: &Chat) -> bool {
         match &chat.r#type {
             ChatType::Private(_) | ChatType::Secret(_) => true,
+            ChatType::Supergroup(t)
+                if self
+                    .supergroups
+                    .get(&t.supergroup_id)
+                    .is_some_and(|group| group.is_direct_messages_group) =>
+            {
+                !matches!(self.member_status(chat), Some(ChatMemberStatus::Banned(_)))
+            }
             _ => self
                 .member_status(chat)
                 .is_some_and(|status| status_can_send(status, &chat.permissions, is_channel(chat))),
         }
+    }
+
+    /// A channel the user only reads.
+    pub fn is_read_only(&self, chat: &Chat) -> bool {
+        is_channel(chat) && !self.can_send(chat)
+    }
+
+    /// Whether readers of the channel can write to its admins.
+    pub fn has_direct_messages(&self, chat: &Chat) -> bool {
+        let ChatType::Supergroup(t) = &chat.r#type else {
+            return false;
+        };
+        self.supergroups
+            .get(&t.supergroup_id)
+            .is_some_and(|group| group.has_direct_messages_group)
     }
 
     pub fn origin_name(&self, origin: &MessageOrigin) -> String {

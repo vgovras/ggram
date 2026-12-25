@@ -259,6 +259,7 @@ impl Component for App {
             |out| match out {
                 ChatPageOutput::Toast(text) => AppMsg::Toast(text),
                 ChatPageOutput::DeletePending(message_id) => AppMsg::DeletePending(message_id),
+                ChatPageOutput::OpenChat(chat_id) => AppMsg::ShowChat(chat_id),
                 ChatPageOutput::Back => AppMsg::CloseChat,
                 ChatPageOutput::DraftSaved => AppMsg::DraftSaved,
             },
