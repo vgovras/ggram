@@ -5,6 +5,7 @@ src/components/chat_header.rs
 src/components/chat_tile.rs
 src/components/composer/attach_preview.rs
 src/components/composer/attach.rs
+src/components/composer/format.rs
 src/components/composer/mod.rs
 src/components/composer/record.rs
 src/components/links.rs

@@ -12,6 +12,7 @@ use relm4::{
 use tdlib_rs::enums::{AuthorizationState, Update};
 
 use crate::bench;
+use crate::components::composer;
 use crate::features::auth::{AuthMsg, AuthOutput, AuthPage};
 use crate::features::chat::{ChatPage, ChatPageMsg, ChatPageOutput};
 use crate::features::new_group::{NewGroup, NewGroupMsg, NewGroupOutput};
@@ -611,7 +612,7 @@ fn add_actions(window: &adw::ApplicationWindow, sender: &ComponentSender<App>) {
 fn shortcuts_dialog() -> adw::ShortcutsDialog {
     let general = adw::ShortcutsSection::new(Some(&gettext("General")));
     let chats = adw::ShortcutsSection::new(Some(&gettext("Chats")));
-    let composer = adw::ShortcutsSection::new(Some(&gettext("Composer")));
+    let composer_section = adw::ShortcutsSection::new(Some(&gettext("Composer")));
 
     for action in ACTIONS.iter().filter(|a| !a.accels.is_empty()) {
         let section = if matches!(action.name, "quit" | "shortcuts") {
@@ -625,16 +626,19 @@ fn shortcuts_dialog() -> adw::ShortcutsDialog {
         ));
     }
     chats.add(adw::ShortcutsItem::new(&gettext("Back"), "Escape"));
-    composer.add(adw::ShortcutsItem::new(&gettext("Send Message"), "Return"));
-    composer.add(adw::ShortcutsItem::new(
+    composer_section.add(adw::ShortcutsItem::new(&gettext("Send Message"), "Return"));
+    composer_section.add(adw::ShortcutsItem::new(
         &gettext("New Line"),
         "<Shift>Return",
     ));
+    for (title, accel) in composer::format::shortcuts() {
+        composer_section.add(adw::ShortcutsItem::new(&title, accel));
+    }
 
     let dialog = adw::ShortcutsDialog::new();
     dialog.add(general);
     dialog.add(chats);
-    dialog.add(composer);
+    dialog.add(composer_section);
     dialog
 }
 

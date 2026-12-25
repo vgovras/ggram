@@ -1,8 +1,10 @@
 mod attach;
 mod attach_preview;
 mod drafts;
+pub mod format;
 mod join;
 mod record;
+mod rich_text;
 mod state;
 mod typing;
 
@@ -26,40 +28,18 @@ use crate::libs::tdlib;
 use crate::modules::message_body;
 use crate::modules::store::SharedStore;
 use attach::Attachment;
-use drafts::{DraftChange, DraftState, draft_change, markdown_source, parse_markdown, reply_to};
+use drafts::{DraftChange, DraftState, draft_change, parse_markdown, reply_to};
 use record::{elapsed_label, send_icon, send_label, voice_content};
+use rich_text::RichText;
 use state::{ComposeTarget, ComposerState, Event};
 use typing::Typing;
 
 const LEVEL_BARS: usize = 40;
 
-/// The composer's text; changes made by code are not reported as typing.
-struct ComposerText {
-    buffer: gtk::TextBuffer,
-    is_programmatic: Rc<Cell<bool>>,
-}
-
-impl ComposerText {
-    fn set(&self, text: &str) {
-        self.is_programmatic.set(true);
-        self.buffer.set_text(text);
-        self.is_programmatic.set(false);
-    }
-
-    fn get(&self) -> String {
-        let (start, end) = self.buffer.bounds();
-        self.buffer.text(&start, &end, false).trim().to_owned()
-    }
-
-    fn is_empty(&self) -> bool {
-        self.buffer.char_count() == 0
-    }
-}
-
 pub struct Composer {
     store: SharedStore,
     chat_id: Option<i64>,
-    text: ComposerText,
+    text: RichText,
     state: ComposerState,
     /// Mirrors `state != Idle` for the key handler, which must answer synchronously.
     is_composing: Rc<Cell<bool>>,
@@ -112,14 +92,6 @@ pub enum ComposerOutput {
 
 #[derive(Debug)]
 pub enum ComposerCmd {
-    EditText {
-        message_id: i64,
-        text: String,
-    },
-    DraftText {
-        chat_id: i64,
-        text: String,
-    },
     DraftReply {
         chat_id: i64,
         message_id: i64,
@@ -384,10 +356,7 @@ impl Component for Composer {
         let model = Composer {
             store,
             chat_id: None,
-            text: ComposerText {
-                buffer: gtk::TextBuffer::new(None),
-                is_programmatic: Rc::new(Cell::new(false)),
-            },
+            text: RichText::new(),
             state: ComposerState::Idle,
             is_composing: Rc::new(Cell::new(false)),
             draft: DraftState::None,
@@ -399,6 +368,7 @@ impl Component for Composer {
             elapsed: Duration::ZERO,
         };
         let widgets = view_output!();
+        format::install(&widgets.composer_view, &model.text);
 
         let levels = model.levels.clone();
         widgets
@@ -461,7 +431,7 @@ impl Component for Composer {
                 plain,
                 formatted,
             } => {
-                self.start_edit(message_id, &plain, formatted, &sender);
+                self.start_edit(message_id, &plain, &formatted);
                 widgets.composer_view.grab_focus();
             }
             ComposerMsg::Focus => {
@@ -505,25 +475,6 @@ impl Component for Composer {
 
     fn update_cmd(&mut self, cmd: ComposerCmd, sender: ComponentSender<Self>, _root: &Self::Root) {
         match cmd {
-            ComposerCmd::EditText { message_id, text } => {
-                if self.state.is_editing_message(message_id) {
-                    self.text.set(&text);
-                }
-            }
-            ComposerCmd::DraftText { chat_id, text } => {
-                if self.chat_id != Some(chat_id) {
-                    return;
-                }
-
-                self.draft = DraftState::None;
-                if self.text.is_empty() {
-                    self.text.set(&text);
-                    self.draft = DraftState::Restored {
-                        text: text.trim().to_owned(),
-                        reply_to: self.state.reply_id(),
-                    };
-                }
-            }
             ComposerCmd::DraftReply {
                 chat_id,
                 message_id,
@@ -573,7 +524,7 @@ impl Composer {
                 let _ = drafts::store_draft(chat_id, change).await;
             });
         }
-        self.text.set("");
+        self.text.clear();
         self.set_state(Event::Cancel);
     }
 
@@ -620,21 +571,11 @@ impl Composer {
             return;
         };
 
-        if text.entities.is_empty() {
-            self.text.set(&text.text);
-            self.draft = DraftState::Restored {
-                text: text.text.trim().to_owned(),
-                reply_to,
-            };
-        } else {
-            self.draft = DraftState::Pending;
-            sender.oneshot_command(async move {
-                match markdown_source(text).await {
-                    Ok(text) => ComposerCmd::DraftText { chat_id, text },
-                    Err(_) => ComposerCmd::Done,
-                }
-            });
-        }
+        self.text.set(&text);
+        self.draft = DraftState::Restored {
+            text: self.text.get(),
+            reply_to,
+        };
 
         if let Some(message_id) = reply_to {
             self.set_state(Event::Reply(ComposeTarget {
@@ -679,34 +620,21 @@ impl Composer {
             .on_text_changed(chat_id, self.text.is_empty(), self.state.is_editing());
     }
 
-    fn start_edit(
-        &mut self,
-        message_id: i64,
-        plain: &str,
-        formatted: FormattedText,
-        sender: &ComponentSender<Self>,
-    ) {
+    fn start_edit(&mut self, message_id: i64, plain: &str, formatted: &FormattedText) {
         if let Some(chat_id) = self.chat_id {
             self.typing.cancel(chat_id);
         }
-        self.text.set(plain);
+        self.text.set(formatted);
         self.set_state(Event::Edit(ComposeTarget {
             message_id,
             title: gettext("Edit Message"),
             text: message_body::snippet(plain),
         }));
-
-        sender.oneshot_command(async move {
-            match markdown_source(formatted).await {
-                Ok(text) => ComposerCmd::EditText { message_id, text },
-                Err(error) => ComposerCmd::Failed(error.message),
-            }
-        });
     }
 
     fn cancel(&mut self) {
         if self.state.is_editing() {
-            self.text.set("");
+            self.text.clear();
         }
         self.set_state(Event::Cancel);
     }
@@ -717,11 +645,11 @@ impl Composer {
         };
         let text = self.text.get();
 
-        if text.is_empty() {
+        if text.text.is_empty() {
             return;
         }
 
-        self.text.set("");
+        self.text.clear();
         self.typing.cancel(chat_id);
         let state = self.state.clone();
         self.set_state(Event::Sent);
@@ -769,7 +697,11 @@ impl Composer {
             let caption = if attachment.caption.is_empty() {
                 None
             } else {
-                Some(parse_markdown(attachment.caption, id).await)
+                let caption = FormattedText {
+                    text: attachment.caption,
+                    entities: Vec::new(),
+                };
+                Some(parse_markdown(caption, id).await)
             };
             let content = attach::file_content(&attachment.path, caption, attachment.as_photo);
             functions::send_message(chat_id, None, reply, None, content, id)
