@@ -1,5 +1,6 @@
 mod attach;
 mod attach_preview;
+mod channel;
 mod drafts;
 mod join;
 mod record;
@@ -15,16 +16,17 @@ use std::time::Duration;
 
 use relm4::adw::prelude::*;
 use relm4::gtk::{gdk, glib};
-use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, gtk};
+use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, adw, gtk};
 use tdlib_rs::enums::InputMessageContent;
 use tdlib_rs::functions;
-use tdlib_rs::types::{Error, FormattedText, InputMessageText, Message};
+use tdlib_rs::types::{Chat, Error, FormattedText, InputMessageText, Message};
 
 use crate::components::message_bubble::bubble_media::{BAR_STEP, draw_waveform};
 use crate::libs::recorder::{self, Clip, Recorder};
 use crate::libs::tdlib;
+use crate::modules::chats;
 use crate::modules::message_body;
-use crate::modules::store::SharedStore;
+use crate::modules::store::{self, SharedStore, Store};
 use attach::Attachment;
 use drafts::{DraftChange, DraftState, draft_change, markdown_source, parse_markdown, reply_to};
 use record::{elapsed_label, send_icon, send_label, voice_content};
@@ -99,6 +101,9 @@ pub enum ComposerMsg {
     /// The send button: records while the composer is empty, sends otherwise.
     SendButton,
     CancelRecording,
+    ToggleMute,
+    /// Opens the chat with the channel's admins.
+    DirectMessages,
     Voice(recorder::Event),
     Join,
 }
@@ -106,6 +111,7 @@ pub enum ComposerMsg {
 #[derive(Debug)]
 pub enum ComposerOutput {
     Toast(String),
+    OpenChat(i64),
     /// The draft is stored (or there was none): TDLib can close.
     DraftSaved,
 }
@@ -125,6 +131,7 @@ pub enum ComposerCmd {
         message_id: i64,
         replied: Option<Box<Message>>,
     },
+    OpenChat(i64),
     Failed(String),
     Done,
     DraftSaved,
@@ -209,6 +216,47 @@ impl Component for Composer {
                     connect_clicked => ComposerMsg::Join,
                 },
 
+                // A channel the user only reads: mute, and direct messages where it has them.
+                gtk::Box {
+                    add_css_class: "composer",
+                    set_spacing: 8,
+                    set_margin_start: 16,
+                    set_margin_end: 16,
+                    set_margin_top: 8,
+                    set_margin_bottom: 16,
+                    #[watch]
+                    set_visible: model.can_join().is_none() && model.is_read_only(),
+
+                    gtk::Button {
+                        set_tooltip_text: Some(&gettext("Message Channel")),
+                        update_property: &[gtk::accessible::Property::Label(&gettext("Message Channel"))],
+                        add_css_class: "flat",
+                        add_css_class: "composer-button",
+                        #[watch]
+                        set_visible: model.has_direct_messages(),
+                        connect_clicked => ComposerMsg::DirectMessages,
+
+                        gtk::Image {
+                            set_icon_name: Some("ggram-chats-symbolic"),
+                            set_pixel_size: 20,
+                        },
+                    },
+
+                    gtk::Button {
+                        add_css_class: "flat",
+                        add_css_class: "channel-mute",
+                        set_hexpand: true,
+                        connect_clicked => ComposerMsg::ToggleMute,
+
+                        adw::ButtonContent {
+                            #[watch]
+                            set_icon_name: channel::mute_icon(model.is_muted()),
+                            #[watch]
+                            set_label: &channel::mute_label(model.is_muted()),
+                        },
+                    },
+                },
+
                 // Unigram's composer: one 48 px bar with the buttons inside, bottom-aligned
                 // so they stay level with the last line while the text grows.
                 gtk::Box {
@@ -219,7 +267,7 @@ impl Component for Composer {
                     set_margin_top: 8,
                     set_margin_bottom: 16,
                     #[watch]
-                    set_visible: model.can_join().is_none(),
+                    set_visible: model.can_join().is_none() && !model.is_read_only(),
                     add_controller = gtk::EventControllerKey {
                         connect_key_pressed[sender, is_recording = model.is_recording.clone()] => move |_, key, _, _| {
                             if key == gdk::Key::Escape && is_recording.get() {
@@ -490,6 +538,8 @@ impl Component for Composer {
                 }
             }
             ComposerMsg::CancelRecording => self.discard_recording(),
+            ComposerMsg::ToggleMute => self.toggle_mute(),
+            ComposerMsg::DirectMessages => self.open_direct_messages(&sender),
             ComposerMsg::Voice(event) => self.voice(event, &sender),
             ComposerMsg::Join => self.join(&sender),
         }
@@ -536,6 +586,9 @@ impl Component for Composer {
             ComposerCmd::Failed(error) => {
                 let _ = sender.output(ComposerOutput::Toast(error));
             }
+            ComposerCmd::OpenChat(chat_id) => {
+                let _ = sender.output(ComposerOutput::OpenChat(chat_id));
+            }
             ComposerCmd::DraftSaved => {
                 let _ = sender.output(ComposerOutput::DraftSaved);
             }
@@ -547,6 +600,54 @@ impl Component for Composer {
 impl Composer {
     fn can_join(&self) -> Option<bool> {
         join::can_join(&self.store.borrow(), self.chat_id)
+    }
+
+    /// Reads the open chat; `false` without one.
+    fn chat_is(&self, test: impl Fn(&Store, &Chat) -> bool) -> bool {
+        let store = self.store.borrow();
+        self.chat_id
+            .and_then(|chat_id| store.chats.get(&chat_id))
+            .is_some_and(|chat| test(&store, chat))
+    }
+
+    /// Admins who can edit but not post still need the composer for an edit.
+    fn is_read_only(&self) -> bool {
+        !self.state.is_editing() && self.chat_is(Store::is_read_only)
+    }
+
+    fn has_direct_messages(&self) -> bool {
+        self.chat_is(Store::has_direct_messages)
+    }
+
+    fn is_muted(&self) -> bool {
+        self.chat_is(|_, chat| store::is_muted(chat))
+    }
+
+    fn toggle_mute(&self) {
+        let store = self.store.borrow();
+        let Some(chat) = self.chat_id.and_then(|id| store.chats.get(&id)) else {
+            return;
+        };
+        tdlib::fire(chats::set_muted(
+            chat.id,
+            chat.notification_settings.clone(),
+            !store::is_muted(chat),
+        ));
+    }
+
+    fn open_direct_messages(&self, sender: &ComponentSender<Self>) {
+        let store = self.store.borrow();
+        let Some(chat) = self.chat_id.and_then(|id| store.chats.get(&id)) else {
+            return;
+        };
+        let channel = chat.r#type.clone();
+        sender.oneshot_command(async move {
+            match channel::direct_messages_chat(channel).await {
+                Ok(Some(chat_id)) => ComposerCmd::OpenChat(chat_id),
+                Ok(None) => ComposerCmd::Failed(gettext("This channel has no direct messages")),
+                Err(error) => ComposerCmd::Failed(error.message),
+            }
+        });
     }
 
     fn set_state(&mut self, event: Event) {

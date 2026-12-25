@@ -32,7 +32,7 @@ fn reactions(row: &MessageRow) -> Option<MenuEntry> {
 }
 
 fn reply(row: &MessageRow) -> Option<MenuEntry> {
-    item(gettext("Reply"), "msg.reply", row)
+    item(gettext("Reply"), "msg.reply", row).filter(|_| row.can_reply)
 }
 
 fn forward(row: &MessageRow) -> Option<MenuEntry> {

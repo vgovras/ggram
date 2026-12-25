@@ -223,6 +223,7 @@ impl MessageHistory {
             is_edited: message.edit_date > 0,
             is_pinned: message.is_pinned,
             can_pin: chat.is_some_and(|chat| store.can_pin(chat)),
+            can_reply: chat.is_some_and(|chat| !store.is_read_only(chat)),
             can_forward: chat.is_some_and(|chat| !chat.has_protected_content),
             receipt: chat.map_or("", |chat| message_body::receipt(chat, message)),
             starts_day: true,

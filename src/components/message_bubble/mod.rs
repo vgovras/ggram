@@ -72,6 +72,7 @@ pub struct MessageRow {
     pub is_pinned: bool,
     /// The user may pin and unpin messages in this chat.
     pub can_pin: bool,
+    pub can_reply: bool,
     /// Protected chats can't forward their messages.
     pub can_forward: bool,
     /// ✓ sent, ✓✓ read, 🕓 sending; empty for incoming messages.
