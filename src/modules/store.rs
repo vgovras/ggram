@@ -360,6 +360,9 @@ impl Store {
     }
 
     pub fn is_online(&self, chat: &Chat) -> bool {
+        if self.is_saved_messages(chat) {
+            return false;
+        }
         let ChatType::Private(t) = &chat.r#type else {
             return false;
         };
@@ -392,6 +395,9 @@ impl Store {
     }
 
     pub fn chat_subtitle(&self, chat: &Chat) -> String {
+        if self.is_saved_messages(chat) {
+            return String::new();
+        }
         match &chat.r#type {
             ChatType::Private(t) => self
                 .users
@@ -534,8 +540,12 @@ fn action_verb(action: &ChatAction) -> String {
     }
 }
 impl Store {
+    fn is_saved_messages(&self, chat: &Chat) -> bool {
+        chat.id == self.my_id && self.my_id != 0
+    }
+
     pub fn special(&self, chat: &Chat) -> Option<Special> {
-        if chat.id == self.my_id && self.my_id != 0 {
+        if self.is_saved_messages(chat) {
             return Some(Special::SavedMessages);
         }
         if chat.id == self.replies_chat_id && self.replies_chat_id != 0 {
