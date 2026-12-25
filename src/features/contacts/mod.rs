@@ -89,6 +89,7 @@ impl Component for Contacts {
 
                 pack_end = &gtk::Button {
                     set_icon_name: "ggram-person-add-symbolic",
+                    set_valign: gtk::Align::Center,
                     add_css_class: "flat",
                     set_tooltip_text: Some(&gettext("Add Contact")),
                     update_property: &[gtk::accessible::Property::Label(&gettext("Add Contact"))],

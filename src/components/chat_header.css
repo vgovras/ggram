@@ -58,39 +58,37 @@ toolbarview.chat-pane > .top-bar searchbar > revealer > box {
   padding: 0 6px;
 }
 
-/* The design's header: 47 px, 12 px at the start, 6 px at the end, 34 px buttons with 6 px
- * corners. The profile button has no padding of its own, so the avatar sits at 12 px. */
-toolbarview.chat-pane > .top-bar headerbar {
-  min-height: 47px;
-  padding: 0 6px 0 12px;
-}
-
-toolbarview.chat-pane > .top-bar headerbar button {
-  min-width: 34px;
-  min-height: 34px;
-  margin: 0;
-  border-radius: 6px;
-}
-
-toolbarview.chat-pane > .top-bar headerbar button.chat-info {
-  padding: 0;
-}
-
 /* The design's 47 px header: libadwaita pads the header's window handle and its boxes. */
 toolbarview.chat-pane > .top-bar headerbar,
 toolbarview.chat-pane > .top-bar headerbar > windowhandle,
 toolbarview.chat-pane > .top-bar headerbar > windowhandle > box {
   min-height: 47px;
-  padding-top: 0;
-  padding-bottom: 0;
+  padding: 0;
 }
 
-toolbarview.chat-pane > .top-bar headerbar button,
-toolbarview.chat-pane > .top-bar headerbar windowcontrols {
+/* The highlights sit 4 px inside the card on every side, as in the pinned card below. */
+toolbarview.chat-pane > .top-bar headerbar {
+  padding: 0 4px;
+}
+
+toolbarview.chat-pane > .top-bar headerbar button {
+  min-width: 39px;
+  min-height: 39px;
+  margin: 4px 0;
+  padding: 0;
+  border-radius: 8px;
+}
+
+toolbarview.chat-pane > .top-bar headerbar button.chat-info {
+  padding: 0 12px 0 6px;
+}
+
+toolbarview.chat-pane > .top-bar headerbar windowcontrols,
+toolbarview.chat-pane > .top-bar headerbar windowcontrols > button {
   margin-top: 0;
   margin-bottom: 0;
 }
 
 toolbarview.chat-pane > .top-bar headerbar > windowhandle > box > box {
-  border-spacing: 0;
+  border-spacing: 4px;
 }

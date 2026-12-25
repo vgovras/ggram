@@ -5,7 +5,7 @@ use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 
 use crate::components::avatar;
 use crate::components::chat_tile::avatar_text;
-use crate::components::widgets::animations_enabled;
+use crate::components::widgets::{animations_enabled, drag_moves_window};
 use crate::features::chat_info;
 use crate::modules::store;
 use crate::modules::store::SharedStore;
@@ -74,6 +74,7 @@ impl Component for Header {
                 connect_clicked => HeaderMsg::Back,
             },
 
+            #[name = "profile_button"]
             pack_start = &gtk::Button {
                 add_css_class: "flat",
                 add_css_class: "chat-info",
@@ -100,13 +101,16 @@ impl Component for Header {
                         set_valign: gtk::Align::Center,
                         set_margin_start: 4,
 
-                        gtk::Label {
+                        // Header bars ignore hexpand, so the title asks for more width than there
+                        // is: the button then fills the bar, and all of it opens the profile.
+                        gtk::Inscription {
                             add_css_class: "heading",
                             add_css_class: "chat-title",
                             set_xalign: 0.0,
-                            set_ellipsize: gtk::pango::EllipsizeMode::End,
+                            set_nat_chars: 1000,
+                            set_text_overflow: gtk::InscriptionOverflow::EllipsizeEnd,
                             #[watch]
-                            set_label: &model.title,
+                            set_text: Some(&model.title),
                         },
 
                         gtk::Box {
@@ -188,6 +192,7 @@ impl Component for Header {
             is_selecting: false,
         };
         let widgets = view_output!();
+        drag_moves_window(&widgets.profile_button);
 
         ComponentParts { model, widgets }
     }
