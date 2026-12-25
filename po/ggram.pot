@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-25 16:27+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,16 +22,16 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: src/app/mod.rs:49 src/features/sidebar/mod.rs:436
+#: src/app/mod.rs:49 src/features/sidebar/mod.rs:447
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: src/app/mod.rs:55 src/features/sidebar/mod.rs:437
+#: src/app/mod.rs:55 src/features/sidebar/mod.rs:448
 msgid "About ggram"
 msgstr ""
 
 #: src/app/mod.rs:61 src/features/settings/mod.rs:275
-#: src/features/sidebar/mod.rs:440
+#: src/features/sidebar/mod.rs:451
 msgid "Log Out"
 msgstr ""
 
@@ -49,8 +49,8 @@ msgstr ""
 
 #: src/app/mod.rs:85 src/features/contacts/mod.rs:133
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
-#: src/features/sidebar/mod.rs:130 src/features/sidebar/mod.rs:131
-#: src/features/sidebar/mod.rs:434
+#: src/features/sidebar/mod.rs:135 src/features/sidebar/mod.rs:136
+#: src/features/sidebar/mod.rs:445
 msgid "New Group"
 msgstr ""
 
@@ -58,52 +58,56 @@ msgstr ""
 msgid "Close Chat"
 msgstr ""
 
-#: src/app/mod.rs:195
+#: src/app/mod.rs:197
 msgid "Choose a Contact"
 msgstr ""
 
-#: src/app/mod.rs:196
+#: src/app/mod.rs:198
 msgid "Pick a contact to start a chat"
 msgstr ""
 
-#: src/app/mod.rs:469
+#: src/app/mod.rs:474
 msgid "Message deleted"
 msgstr ""
 
-#: src/app/mod.rs:470
+#: src/app/mod.rs:475
 msgid "Undo"
 msgstr ""
 
-#: src/app/mod.rs:612
+#: src/app/mod.rs:632
 msgid "General"
 msgstr ""
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:633 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
-#: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
+#: src/features/sidebar/mod.rs:118 src/features/sidebar/mod.rs:120
 #: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr ""
 
-#: src/app/mod.rs:614
+#: src/app/mod.rs:634
 msgid "Composer"
 msgstr ""
 
-#: src/app/mod.rs:627 src/components/chat_header.rs:70
+#: src/app/mod.rs:648
+msgid "Switch Folder"
+msgstr ""
+
+#: src/app/mod.rs:651 src/components/chat_header.rs:70
 #: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
 #: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr ""
 
-#: src/app/mod.rs:628 src/components/composer/record.rs:40
+#: src/app/mod.rs:652 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr ""
 
-#: src/app/mod.rs:630
+#: src/app/mod.rs:654
 msgid "New Line"
 msgstr ""
 
-#: src/app/mod.rs:647
+#: src/app/mod.rs:671
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr ""
 
@@ -164,7 +168,7 @@ msgstr ""
 #: src/components/composer/mod.rs:192 src/components/composer/mod.rs:193
 #: src/components/composer/mod.rs:349 src/features/chat/selection/mod.rs:93
 #: src/features/chat/selection/mod.rs:94 src/features/new_group/mod.rs:83
-#: src/features/sidebar/mod.rs:262
+#: src/features/sidebar/mod.rs:267
 msgid "Cancel"
 msgstr ""
 
@@ -569,7 +573,7 @@ msgstr ""
 msgid "Not implemented yet"
 msgstr ""
 
-#: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:257
+#: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:262
 msgid "Search chats"
 msgstr ""
 
@@ -881,23 +885,23 @@ msgstr ""
 msgid "Global Search"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:115 src/features/sidebar/mod.rs:435
+#: src/features/sidebar/mod.rs:120 src/features/sidebar/mod.rs:446
 msgid "Archived Chats"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:121 src/features/sidebar/mod.rs:122
+#: src/features/sidebar/mod.rs:126 src/features/sidebar/mod.rs:127
 msgid "Main Menu"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:183 src/features/sidebar/nav.rs:29
+#: src/features/sidebar/mod.rs:188 src/features/sidebar/nav.rs:29
 msgid "Calls"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:189
+#: src/features/sidebar/mod.rs:194
 msgid "No Calls"
 msgstr ""
 
-#: src/features/sidebar/mod.rs:190
+#: src/features/sidebar/mod.rs:195
 msgid "Calls aren't supported yet"
 msgstr ""
 
