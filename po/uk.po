@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-25 16:23+0000\n"
 "PO-Revision-Date: 2026-11-29 00:00+0200\n"
 "Last-Translator: ggram\n"
 "Language-Team: Ukrainian\n"
@@ -61,44 +61,44 @@ msgstr "Оберіть контакт"
 msgid "Pick a contact to start a chat"
 msgstr "Виберіть контакт, щоб почати розмову"
 
-#: src/app/mod.rs:469
+#: src/app/mod.rs:470
 msgid "Message deleted"
 msgstr "Повідомлення видалено"
 
-#: src/app/mod.rs:470
+#: src/app/mod.rs:471
 msgid "Undo"
 msgstr "Скасувати"
 
-#: src/app/mod.rs:612
+#: src/app/mod.rs:613
 msgid "General"
 msgstr "Загальні"
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:614 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr "Чати"
 
-#: src/app/mod.rs:614
+#: src/app/mod.rs:615
 msgid "Composer"
 msgstr "Поле вводу"
 
-#: src/app/mod.rs:627 src/components/chat_header.rs:70
+#: src/app/mod.rs:628 src/components/chat_header.rs:70
 #: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
 #: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr "Назад"
 
-#: src/app/mod.rs:628 src/components/composer/record.rs:40
+#: src/app/mod.rs:629 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr "Надіслати повідомлення"
 
-#: src/app/mod.rs:630
+#: src/app/mod.rs:631
 msgid "New Line"
 msgstr "Новий рядок"
 
-#: src/app/mod.rs:647
+#: src/app/mod.rs:648
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr "Нативний клієнт Telegram для GNOME, прототип за зразком Unigram"
 
@@ -180,7 +180,8 @@ msgid "Attach File"
 msgstr "Прикріпити файл"
 
 #: src/components/composer/mod.rs:276 src/components/composer/mod.rs:306
-#: src/features/chat/history/live.rs:276 src/features/profile/mod.rs:136
+#: src/features/chat/history/live.rs:276 src/features/chat_info/mod.rs:33
+#: src/features/profile/mod.rs:136
 msgid "Message"
 msgstr "Повідомлення"
 
@@ -193,7 +194,7 @@ msgstr "Вставити емодзі"
 msgid "Reply to {author}"
 msgstr "Відповідь {author}"
 
-#: src/components/composer/mod.rs:642 src/features/chat/history/menu.rs:35
+#: src/components/composer/mod.rs:642 src/features/chat/history/menu.rs:37
 msgid "Reply"
 msgstr "Відповісти"
 
@@ -221,7 +222,7 @@ msgstr "_Відкрити"
 msgid "edited"
 msgstr "ред."
 
-#: src/components/message_bubble/mod.rs:551
+#: src/components/message_bubble/mod.rs:555
 #, rust-format
 msgid "Forwarded from <b>{name}</b>"
 msgstr "Переслано від <b>{name}</b>"
@@ -339,49 +340,53 @@ msgstr ""
 msgid "Restart to apply"
 msgstr "Перезапустіть, щоб застосувати"
 
-#: src/features/chat/history/menu.rs:43
+#: src/features/chat/history/menu.rs:46
+msgid "View Profile"
+msgstr "Переглянути профіль"
+
+#: src/features/chat/history/menu.rs:50
 msgid "Copy Text"
 msgstr "Копіювати текст"
 
-#: src/features/chat/history/menu.rs:47
+#: src/features/chat/history/menu.rs:54
 msgid "Edit"
 msgstr "Редагувати"
 
-#: src/features/chat/history/menu.rs:59 src/features/chat/selection/mod.rs:110
+#: src/features/chat/history/menu.rs:66 src/features/chat/selection/mod.rs:110
 #: src/features/chat/selection/mod.rs:111
 msgid "Delete"
 msgstr "Видалити"
 
-#: src/features/chat/history/mod.rs:276
+#: src/features/chat/history/mod.rs:282
 msgid "No Messages Yet"
 msgstr "Ще немає повідомлень"
 
-#: src/features/chat/history/mod.rs:277
+#: src/features/chat/history/mod.rs:283
 msgid "Say hello to start the conversation"
 msgstr "Надішліть повідомлення або привітайтеся одним дотиком"
 
-#: src/features/chat/history/mod.rs:283 src/features/chat/history/mod.rs:284
+#: src/features/chat/history/mod.rs:289 src/features/chat/history/mod.rs:290
 msgid "Say Hello"
 msgstr "Привітатися"
 
-#: src/features/chat/history/mod.rs:299 src/features/chat/history/mod.rs:300
+#: src/features/chat/history/mod.rs:305 src/features/chat/history/mod.rs:306
 msgid "Scroll to Bottom"
 msgstr "Прокрутити вниз"
 
-#: src/features/chat/history/mod.rs:426
+#: src/features/chat/history/mod.rs:437
 msgid "Delete Message?"
 msgstr "Видалити повідомлення?"
 
-#: src/features/chat/history/mod.rs:427
+#: src/features/chat/history/mod.rs:438
 msgid "The message will be deleted for everyone in this chat"
 msgstr "Повідомлення буде видалено для всіх у цьому чаті"
 
-#: src/features/chat/history/mod.rs:428 src/features/chat/history/mod.rs:462
+#: src/features/chat/history/mod.rs:439 src/features/chat/history/mod.rs:473
 #: src/features/settings/folders.rs:65
 msgid "_Delete"
 msgstr "_Видалити"
 
-#: src/features/chat/history/mod.rs:452
+#: src/features/chat/history/mod.rs:463
 #, rust-format
 msgid "Delete {count} message?"
 msgid_plural "Delete {count} messages?"
@@ -389,23 +394,23 @@ msgstr[0] "Видалити {count} повідомлення?"
 msgstr[1] "Видалити {count} повідомлення?"
 msgstr[2] "Видалити {count} повідомлень?"
 
-#: src/features/chat/history/mod.rs:461
+#: src/features/chat/history/mod.rs:472
 msgid "The messages will be deleted for everyone in this chat"
 msgstr "Повідомлення буде видалено для всіх у цьому чаті"
 
-#: src/features/chat/history/mod.rs:665
+#: src/features/chat/history/mod.rs:720
 msgid "Message copied"
 msgstr "Повідомлення скопійовано"
 
-#: src/features/chat/history/mod.rs:727
+#: src/features/chat/history/mod.rs:782
 msgid "Messages copied"
 msgstr "Повідомлення скопійовано"
 
-#: src/features/chat/history/mod.rs:828
+#: src/features/chat/history/mod.rs:883
 msgid "Message forwarded"
 msgstr "Повідомлення переслано"
 
-#: src/features/chat/history/mod.rs:830
+#: src/features/chat/history/mod.rs:885
 msgid "Messages forwarded"
 msgstr "Повідомлення переслано"
 
@@ -423,11 +428,11 @@ msgstr "Нічого не знайдено"
 msgid "Try a different search"
 msgstr "Спробуйте інший запит"
 
-#: src/features/chat/mod.rs:138
+#: src/features/chat/mod.rs:139
 msgid "No Chat Selected"
 msgstr "Чат не обрано"
 
-#: src/features/chat/mod.rs:139
+#: src/features/chat/mod.rs:140
 msgid "Select a chat to start messaging"
 msgstr "Оберіть чат, щоб почати спілкування"
 
