@@ -50,6 +50,8 @@ pub enum SidebarMsg {
     Changed(i64),
     FoldersChanged,
     SelectList(TdChatList),
+    /// Counts the folder tabs from 0.
+    SelectFolder(i32),
     Restore(Option<i64>),
     Loaded,
     Show(i64),
@@ -64,7 +66,10 @@ pub enum SidebarMsg {
     FocusSearch,
     Search(String),
     OpenFound(i64),
-    OpenMessage { chat_id: i64, message_id: i64 },
+    OpenMessage {
+        chat_id: i64,
+        message_id: i64,
+    },
     Toast(String),
 }
 
@@ -325,6 +330,12 @@ impl SimpleComponent for Sidebar {
                     self.list = list;
                     self.show_list();
                 }
+            }
+            SidebarMsg::SelectFolder(position) => {
+                self.show_page(Page::Chats, &sender);
+                // Search results would hide the folder.
+                self.search_entry.set_text("");
+                self.folders.emit(FoldersMsg::Select(position));
             }
             SidebarMsg::Restore(chat_id) => self.chat_list.emit(ChatListMsg::Restore(chat_id)),
             SidebarMsg::Loaded => {

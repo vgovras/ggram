@@ -30,6 +30,8 @@ struct Tab {
 #[derive(Debug)]
 pub enum FoldersMsg {
     Refresh,
+    /// Counts the tabs from 0; the tabs are hidden in the archive, so nothing happens there.
+    Select(i32),
     ArchiveShown(bool),
     Clear,
 }
@@ -106,6 +108,16 @@ impl SimpleComponent for Folders {
     fn update(&mut self, msg: FoldersMsg, sender: ComponentSender<Self>) {
         match msg {
             FoldersMsg::Refresh => self.refresh(&sender),
+            FoldersMsg::Select(position) if !self.is_archive_shown => {
+                let tab = usize::try_from(position)
+                    .ok()
+                    .and_then(|i| self.tabs.get(i));
+                if let Some(tab) = tab {
+                    // The button's toggled signal sends `Select`.
+                    tab.button.set_active(true);
+                }
+            }
+            FoldersMsg::Select(_) => {}
             FoldersMsg::ArchiveShown(is_shown) => self.is_archive_shown = is_shown,
             FoldersMsg::Clear => {
                 self.selected = TdChatList::Main;

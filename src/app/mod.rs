@@ -83,7 +83,7 @@ const ACTIONS: &[WindowAction] = &[
     WindowAction {
         name: "new-group",
         title: || gettext("New Group"),
-        accels: &[],
+        accels: &["<Control>n"],
         msg: || AppMsg::NewGroup,
     },
     WindowAction {
@@ -134,6 +134,8 @@ pub enum AppMsg {
     Page(Page),
     SettingsBack,
     SelectChat(SelectDirection),
+    /// Counts the folder tabs from 0, "All Chats" included.
+    SelectFolder(i32),
     Search,
     Toast(String),
     DeletePending(i64),
@@ -382,6 +384,9 @@ impl Component for App {
                 self.sidebar.emit(SidebarMsg::Collapsed(is_collapsed));
             }
             AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
+            AppMsg::SelectFolder(position) => {
+                self.sidebar.emit(SidebarMsg::SelectFolder(position));
+            }
             AppMsg::Search => self.sidebar.emit(SidebarMsg::FocusSearch),
             AppMsg::Toast(text) => widgets
                 .toasts
@@ -598,6 +603,21 @@ fn add_actions(window: &adw::ApplicationWindow, sender: &ComponentSender<App>) {
     });
     window.add_action(&archived);
 
+    let folder = gio::SimpleAction::new("folder", Some(glib::VariantTy::INT32));
+    let input = sender.input_sender().clone();
+    folder.connect_activate(move |_, position| {
+        if let Some(position) = position.and_then(|v| v.get::<i32>()) {
+            input.emit(AppMsg::SelectFolder(position));
+        }
+    });
+    window.add_action(&folder);
+    for number in 1..=9 {
+        app.set_accels_for_action(
+            &format!("win.folder({})", number - 1),
+            &[&format!("<Control>{number}")],
+        );
+    }
+
     // Escape goes through a bubble-phase controller so focused entries and popovers handle it first.
     let escape = gtk::Shortcut::new(
         gtk::ShortcutTrigger::parse_string("Escape"),
@@ -624,6 +644,10 @@ fn shortcuts_dialog() -> adw::ShortcutsDialog {
             &action.accels.join(" "),
         ));
     }
+    chats.add(adw::ShortcutsItem::new(
+        &gettext("Switch Folder"),
+        "<Control>1...9",
+    ));
     chats.add(adw::ShortcutsItem::new(&gettext("Back"), "Escape"));
     composer.add(adw::ShortcutsItem::new(&gettext("Send Message"), "Return"));
     composer.add(adw::ShortcutsItem::new(
