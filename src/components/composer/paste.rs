@@ -17,53 +17,79 @@ const IMAGES: [(&str, &str); 3] = [
     ("image/webp", "webp"),
 ];
 
-/// Pasting an image or a copied file opens the attachment preview; text is pasted as usual.
+/// What the clipboard holds besides text.
+#[derive(Clone, Copy)]
+pub struct Offer {
+    has_files: bool,
+    has_image: bool,
+}
+
+/// `None` when only text can be pasted.
+pub fn offer(clipboard: &gdk::Clipboard) -> Option<Offer> {
+    let formats = clipboard.formats().union_deserialize_types();
+    let offer = Offer {
+        has_files: formats.contains_type(gdk::FileList::static_type()),
+        // Office apps offer copied text as a picture too: the text wins.
+        has_image: !formats.contains_type(glib::Type::STRING)
+            && IMAGES
+                .iter()
+                .any(|(mime, _)| formats.contain_mime_type(mime)),
+    };
+    (offer.has_files || offer.has_image).then_some(offer)
+}
+
+/// The copied local files, or the image stored as a file. Empty when the files are elsewhere.
+pub async fn read(clipboard: &gdk::Clipboard, offer: Offer) -> Result<Vec<PathBuf>, glib::Error> {
+    if offer.has_files {
+        let files = copied_files(clipboard).await;
+        if !files.is_empty() {
+            return Ok(files);
+        }
+    }
+    if offer.has_image {
+        return save_image(clipboard).await.map(|path| vec![path]);
+    }
+    Ok(Vec::new())
+}
+
+/// Pasting images or copied files opens the attachment preview; text is pasted as usual.
 pub fn install(view: &gtk::TextView, sender: &ComponentSender<Composer>) {
     let sender = sender.clone();
     view.connect_paste_clipboard(move |view| {
         let clipboard = view.clipboard();
-        let formats = clipboard.formats().union_deserialize_types();
-        let has_files = formats.contains_type(gdk::FileList::static_type());
-        // Office apps offer copied text as a picture too: the text wins.
-        let has_image = !formats.contains_type(glib::Type::STRING)
-            && IMAGES
-                .iter()
-                .any(|(mime, _)| formats.contain_mime_type(mime));
-        if !has_files && !has_image {
+        let Some(offer) = offer(&clipboard) else {
             return;
-        }
+        };
 
         view.stop_signal_emission_by_name("paste-clipboard");
         let (view, sender) = (view.clone(), sender.clone());
         glib::spawn_future_local(async move {
-            if has_files && let Some(path) = copied_file(&clipboard).await {
-                sender.input(ComposerMsg::Preview(path));
-            } else if has_image {
-                match save_image(&clipboard).await {
-                    Ok(path) => sender.input(ComposerMsg::Preview(path)),
-                    Err(_) => {
-                        let error = gettext("Could not paste the image");
-                        let _ = sender.output(ComposerOutput::Toast(error));
-                    }
+            match read(&clipboard, offer).await {
+                Ok(paths) if paths.is_empty() => {
+                    view.buffer().paste_clipboard(&clipboard, None, true);
                 }
-            } else {
-                view.buffer().paste_clipboard(&clipboard, None, true);
+                Ok(paths) => sender.input(ComposerMsg::Preview(paths)),
+                Err(_) => {
+                    let error = gettext("Could not paste the image");
+                    let _ = sender.output(ComposerOutput::Toast(error));
+                }
             }
         });
     });
 }
 
-/// The copied file, if it is a single local one: the preview shows one file.
-async fn copied_file(clipboard: &gdk::Clipboard) -> Option<PathBuf> {
+async fn copied_files(clipboard: &gdk::Clipboard) -> Vec<PathBuf> {
     let value = clipboard
         .read_value_future(gdk::FileList::static_type(), glib::Priority::DEFAULT)
-        .await
-        .ok()?;
-    let files = value.get::<gdk::FileList>().ok()?.files();
-    let [file] = files.as_slice() else {
-        return None;
+        .await;
+    let Some(list) = value
+        .ok()
+        .and_then(|value| value.get::<gdk::FileList>().ok())
+    else {
+        return Vec::new();
     };
-    file.path().filter(|path| path.is_file())
+    let paths = list.files().into_iter().filter_map(|file| file.path());
+    paths.filter(|path| path.is_file()).collect()
 }
 
 /// Stores the clipboard's image as it is, without decoding it on the main thread.

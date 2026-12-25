@@ -27,7 +27,7 @@ use crate::libs::recorder::{self, Clip, Recorder};
 use crate::libs::tdlib;
 use crate::modules::message_body;
 use crate::modules::store::SharedStore;
-use attach::Attachment;
+use attach::Attachments;
 use drafts::{DraftChange, DraftState, draft_change, markdown_source, parse_markdown, reply_to};
 use record::{elapsed_label, send_icon, send_label, voice_content};
 use state::{ComposeTarget, ComposerState, Event};
@@ -97,9 +97,9 @@ pub enum ComposerMsg {
     Send,
     Cancel,
     Attach,
-    /// Shows a picked or pasted file before it is sent.
-    Preview(PathBuf),
-    SendFile(Attachment),
+    /// Shows picked or pasted files before they are sent.
+    Preview(Vec<PathBuf>),
+    SendFiles(Attachments),
     /// The send button: records while the composer is empty, sends otherwise.
     SendButton,
     CancelRecording,
@@ -476,15 +476,15 @@ impl Component for Composer {
             ComposerMsg::Cancel => self.cancel(),
             ComposerMsg::Attach => {
                 let sender = sender.clone();
-                attach::pick_file(root, move |path| sender.input(ComposerMsg::Preview(path)));
+                attach::pick_files(root, move |paths| sender.input(ComposerMsg::Preview(paths)));
             }
-            ComposerMsg::Preview(path) => {
+            ComposerMsg::Preview(paths) => {
                 let sender = sender.clone();
-                attach_preview::present(root, path, move |attachment| {
-                    sender.input(ComposerMsg::SendFile(attachment));
+                attach_preview::present(root, paths, move |attachments| {
+                    sender.input(ComposerMsg::SendFiles(attachments));
                 });
             }
-            ComposerMsg::SendFile(attachment) => self.send_file(attachment, &sender),
+            ComposerMsg::SendFiles(attachments) => self.send_files(attachments, &sender),
             ComposerMsg::SendButton => {
                 if self.recorder.is_some() {
                     self.stop_recording(&sender);
@@ -761,26 +761,33 @@ impl Composer {
         });
     }
 
-    fn send_file(&mut self, attachment: Attachment, sender: &ComponentSender<Self>) {
+    fn send_files(&mut self, mut attachments: Attachments, sender: &ComponentSender<Self>) {
         let Some(chat_id) = self.chat_id else {
             return;
         };
-        let reply = self.state.reply_id().map(reply_to);
+        let mut reply = self.state.reply_id().map(reply_to);
 
         if reply.is_some() {
             self.set_state(Event::Sent);
         }
         run(sender, async move {
             let id = tdlib::client_id();
-            let caption = if attachment.caption.is_empty() {
+            let caption = std::mem::take(&mut attachments.caption);
+            let caption = if caption.is_empty() {
                 None
             } else {
-                Some(parse_markdown(attachment.caption, id).await)
+                Some(parse_markdown(caption, id).await)
             };
-            let content = attach::file_content(&attachment.path, caption, attachment.as_photo);
-            functions::send_message(chat_id, None, reply, None, content, id)
-                .await
-                .map(drop)
+            // One after another, so they arrive in this order; only the first is a reply.
+            for mut contents in attachments.into_messages(caption) {
+                let reply = reply.take();
+                if contents.len() > 1 {
+                    functions::send_message_album(chat_id, None, reply, None, contents, id).await?;
+                } else if let Some(content) = contents.pop() {
+                    functions::send_message(chat_id, None, reply, None, content, id).await?;
+                }
+            }
+            Ok(())
         });
     }
 

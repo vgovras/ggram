@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:08+0000\n"
+"POT-Creation-Date: 2026-12-25 23:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -147,20 +147,20 @@ msgstr ""
 msgid "FAKE"
 msgstr ""
 
-#: src/components/composer/attach.rs:23
-#: src/components/composer/attach_preview.rs:73
-msgid "Send File"
+#: src/components/composer/attach.rs:53
+#: src/components/composer/attach_preview.rs:60
+msgid "Add Files"
 msgstr ""
 
-#: src/components/composer/attach_preview.rs:52
-msgid "Compress Image"
+#: src/components/composer/attach_preview.rs:55
+msgid "Group Images"
 msgstr ""
 
 #: src/components/composer/attach_preview.rs:58
 msgid "Caption"
 msgstr ""
 
-#: src/components/composer/attach_preview.rs:62
+#: src/components/composer/attach_preview.rs:69
 #: src/components/composer/mod.rs:196 src/components/composer/mod.rs:197
 #: src/components/composer/mod.rs:353 src/features/chat/selection/mod.rs:93
 #: src/features/chat/selection/mod.rs:94 src/features/new_group/mod.rs:83
@@ -168,9 +168,34 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: src/components/composer/attach_preview.rs:63
+#: src/components/composer/attach_preview.rs:70
 msgid "Send"
 msgstr ""
+
+#: src/components/composer/attach_preview.rs:171
+#: src/components/composer/attach_preview.rs:174
+msgid "Remove"
+msgstr ""
+
+#: src/components/composer/attach_preview.rs:254
+msgid "Compress Image"
+msgid_plural "Compress Images"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/components/composer/attach_preview.rs:262
+#, rust-format
+msgid "Send Image"
+msgid_plural "Send {count} Images"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/components/composer/attach_preview.rs:264
+#, rust-format
+msgid "Send File"
+msgid_plural "Send {count} Files"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/components/composer/mod.rs:206
 msgid "Join Channel"
@@ -206,11 +231,11 @@ msgstr ""
 msgid "Edit Message"
 msgstr ""
 
-#: src/components/composer/mod.rs:810
+#: src/components/composer/mod.rs:817
 msgid "Could not stop recording"
 msgstr ""
 
-#: src/components/composer/paste.rs:45
+#: src/components/composer/paste.rs:73
 msgid "Could not paste the image"
 msgstr ""
 
