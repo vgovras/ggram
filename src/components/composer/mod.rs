@@ -2,6 +2,7 @@ mod attach;
 mod attach_preview;
 mod drafts;
 mod join;
+pub mod paste;
 mod record;
 mod state;
 mod typing;
@@ -10,6 +11,7 @@ use gettextrs::gettext;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::future::Future;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -95,6 +97,8 @@ pub enum ComposerMsg {
     Send,
     Cancel,
     Attach,
+    /// Shows a picked or pasted file before it is sent.
+    Preview(PathBuf),
     SendFile(Attachment),
     /// The send button: records while the composer is empty, sends otherwise.
     SendButton,
@@ -399,6 +403,7 @@ impl Component for Composer {
             elapsed: Duration::ZERO,
         };
         let widgets = view_output!();
+        paste::install(&widgets.composer_view, &sender);
 
         let levels = model.levels.clone();
         widgets
@@ -470,12 +475,13 @@ impl Component for Composer {
             ComposerMsg::Send => self.send(&sender),
             ComposerMsg::Cancel => self.cancel(),
             ComposerMsg::Attach => {
-                let (parent, sender) = (root.clone(), sender.clone());
-                attach::pick_file(root, move |path| {
-                    let sender = sender.clone();
-                    attach_preview::present(&parent, path, move |attachment| {
-                        sender.input(ComposerMsg::SendFile(attachment));
-                    });
+                let sender = sender.clone();
+                attach::pick_file(root, move |path| sender.input(ComposerMsg::Preview(path)));
+            }
+            ComposerMsg::Preview(path) => {
+                let sender = sender.clone();
+                attach_preview::present(root, path, move |attachment| {
+                    sender.input(ComposerMsg::SendFile(attachment));
                 });
             }
             ComposerMsg::SendFile(attachment) => self.send_file(attachment, &sender),

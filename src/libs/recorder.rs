@@ -4,13 +4,14 @@
 //! bus message, so nothing waits on the main thread.
 
 use gettextrs::gettext;
-use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use gstreamer as gst;
 use gstreamer::prelude::*;
 use relm4::gtk::glib;
+
+use crate::libs::paths;
 
 /// Samples of a voice message's waveform.
 pub const WAVEFORM_SAMPLES: usize = 100;
@@ -20,7 +21,8 @@ pub const MAX_SAMPLE: u8 = 31;
 /// Source elements in order of preference: PulseAudio, then autodetection, then PipeWire.
 const SOURCES: [&str; 3] = ["pulsesrc", "autoaudiosrc", "pipewiresrc"];
 
-const STALE_AFTER: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+/// The cache directory of the recordings.
+pub const DIRECTORY: &str = "voice";
 
 #[derive(Debug)]
 pub enum Event {
@@ -53,7 +55,7 @@ impl Recorder {
     /// Starts recording; `on_event` gets the meter readings and the end, on the main loop.
     pub fn start(on_event: impl Fn(Event) + 'static) -> Result<Self, String> {
         gst::init().map_err(|error| error.to_string())?;
-        let path = voice_file()?;
+        let path = paths::new_cache_file(DIRECTORY, "ogg").map_err(|error| error.to_string())?;
         let location = path.to_string_lossy().into_owned();
 
         let sink = make("filesink")?;
@@ -174,37 +176,6 @@ fn source() -> Result<gst::Element, String> {
         .iter()
         .find_map(|name| make(name).ok())
         .ok_or_else(|| gettext("No microphone found"))
-}
-
-fn voice_directory() -> PathBuf {
-    glib::user_cache_dir().join("ggram").join("voice")
-}
-
-/// Deletes recordings left behind by a crash or an unsent clip.
-pub fn remove_stale_recordings() {
-    let Ok(entries) = std::fs::read_dir(voice_directory()) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let is_stale = entry
-            .metadata()
-            .and_then(|metadata| metadata.modified())
-            .and_then(|modified| modified.elapsed().map_err(std::io::Error::other))
-            .is_ok_and(|age| age > STALE_AFTER);
-        if is_stale {
-            let _ = std::fs::remove_file(entry.path());
-        }
-    }
-}
-
-fn voice_file() -> Result<PathBuf, String> {
-    let directory = voice_directory();
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(&directory)
-        .map_err(|error| error.to_string())?;
-    Ok(directory.join(format!("voice-{}.ogg", glib::real_time())))
 }
 
 /// A meter reading in dB (-60 is silent, 0 full scale) as a 5-bit sample.
