@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-25 23:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,92 +18,92 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/app/mod.rs:43
+#: src/app/mod.rs:44
 msgid "Quit"
 msgstr ""
 
-#: src/app/mod.rs:49 src/features/sidebar/mod.rs:436
+#: src/app/mod.rs:50 src/features/sidebar/mod.rs:436
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: src/app/mod.rs:55 src/features/sidebar/mod.rs:437
+#: src/app/mod.rs:56 src/features/sidebar/mod.rs:437
 msgid "About ggram"
 msgstr ""
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:275
+#: src/app/mod.rs:62 src/features/settings/mod.rs:275
 #: src/features/sidebar/mod.rs:440
 msgid "Log Out"
 msgstr ""
 
-#: src/app/mod.rs:67
+#: src/app/mod.rs:68
 msgid "Search Chats"
 msgstr ""
 
-#: src/app/mod.rs:73
+#: src/app/mod.rs:74
 msgid "Next Chat"
 msgstr ""
 
-#: src/app/mod.rs:79
+#: src/app/mod.rs:80
 msgid "Previous Chat"
 msgstr ""
 
-#: src/app/mod.rs:85 src/features/contacts/mod.rs:133
+#: src/app/mod.rs:86 src/features/contacts/mod.rs:133
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
 #: src/features/sidebar/mod.rs:130 src/features/sidebar/mod.rs:131
 #: src/features/sidebar/mod.rs:434
 msgid "New Group"
 msgstr ""
 
-#: src/app/mod.rs:91 src/components/chat_header.rs:281
+#: src/app/mod.rs:92 src/components/chat_header.rs:281
 msgid "Close Chat"
 msgstr ""
 
-#: src/app/mod.rs:195
+#: src/app/mod.rs:196
 msgid "Choose a Contact"
 msgstr ""
 
-#: src/app/mod.rs:196
+#: src/app/mod.rs:197
 msgid "Pick a contact to start a chat"
 msgstr ""
 
-#: src/app/mod.rs:469
+#: src/app/mod.rs:472
 msgid "Message deleted"
 msgstr ""
 
-#: src/app/mod.rs:470
+#: src/app/mod.rs:473
 msgid "Undo"
 msgstr ""
 
-#: src/app/mod.rs:612
+#: src/app/mod.rs:615
 msgid "General"
 msgstr ""
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:616 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr ""
 
-#: src/app/mod.rs:614
+#: src/app/mod.rs:617
 msgid "Composer"
 msgstr ""
 
-#: src/app/mod.rs:627 src/components/chat_header.rs:70
+#: src/app/mod.rs:630 src/components/chat_header.rs:70
 #: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
 #: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr ""
 
-#: src/app/mod.rs:628 src/components/composer/record.rs:40
+#: src/app/mod.rs:631 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr ""
 
-#: src/app/mod.rs:630
+#: src/app/mod.rs:633
 msgid "New Line"
 msgstr ""
 
-#: src/app/mod.rs:647
+#: src/app/mod.rs:650
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr ""
 
@@ -147,67 +147,96 @@ msgstr ""
 msgid "FAKE"
 msgstr ""
 
-#: src/components/composer/attach.rs:23
-#: src/components/composer/attach_preview.rs:73
-msgid "Send File"
+#: src/components/composer/attach.rs:53
+#: src/components/composer/attach_preview.rs:60
+msgid "Add Files"
 msgstr ""
 
-#: src/components/composer/attach_preview.rs:52
-msgid "Compress Image"
+#: src/components/composer/attach_preview.rs:55
+msgid "Group Images"
 msgstr ""
 
 #: src/components/composer/attach_preview.rs:58
 msgid "Caption"
 msgstr ""
 
-#: src/components/composer/attach_preview.rs:62
-#: src/components/composer/mod.rs:192 src/components/composer/mod.rs:193
-#: src/components/composer/mod.rs:349 src/features/chat/selection/mod.rs:93
+#: src/components/composer/attach_preview.rs:69
+#: src/components/composer/mod.rs:196 src/components/composer/mod.rs:197
+#: src/components/composer/mod.rs:353 src/features/chat/selection/mod.rs:93
 #: src/features/chat/selection/mod.rs:94 src/features/new_group/mod.rs:83
 #: src/features/sidebar/mod.rs:262
 msgid "Cancel"
 msgstr ""
 
-#: src/components/composer/attach_preview.rs:63
+#: src/components/composer/attach_preview.rs:70
 msgid "Send"
 msgstr ""
 
-#: src/components/composer/mod.rs:202
+#: src/components/composer/attach_preview.rs:171
+#: src/components/composer/attach_preview.rs:174
+msgid "Remove"
+msgstr ""
+
+#: src/components/composer/attach_preview.rs:254
+msgid "Compress Image"
+msgid_plural "Compress Images"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/components/composer/attach_preview.rs:262
+#, rust-format
+msgid "Send Image"
+msgid_plural "Send {count} Images"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/components/composer/attach_preview.rs:264
+#, rust-format
+msgid "Send File"
+msgid_plural "Send {count} Files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/components/composer/mod.rs:206
 msgid "Join Channel"
 msgstr ""
 
-#: src/components/composer/mod.rs:202
+#: src/components/composer/mod.rs:206
 msgid "Join Group"
 msgstr ""
 
-#: src/components/composer/mod.rs:234 src/components/composer/mod.rs:235
+#: src/components/composer/mod.rs:238 src/components/composer/mod.rs:239
 msgid "Attach File"
 msgstr ""
 
-#: src/components/composer/mod.rs:276 src/components/composer/mod.rs:306
+#: src/components/composer/mod.rs:280 src/components/composer/mod.rs:310
 #: src/features/chat/history/live.rs:276 src/features/profile/mod.rs:136
 msgid "Message"
 msgstr ""
 
-#: src/components/composer/mod.rs:286 src/components/composer/mod.rs:287
+#: src/components/composer/mod.rs:290 src/components/composer/mod.rs:291
 msgid "Insert Emoji"
 msgstr ""
 
-#: src/components/composer/mod.rs:454 src/components/composer/mod.rs:669
+#: src/components/composer/mod.rs:459 src/components/composer/mod.rs:675
 #, rust-format
 msgid "Reply to {author}"
 msgstr ""
 
-#: src/components/composer/mod.rs:642 src/features/chat/history/menu.rs:35
+#: src/components/composer/mod.rs:648 src/features/chat/history/menu.rs:35
 msgid "Reply"
 msgstr ""
 
-#: src/components/composer/mod.rs:695
+#: src/components/composer/mod.rs:701
 msgid "Edit Message"
 msgstr ""
 
-#: src/components/composer/mod.rs:804
+#: src/components/composer/mod.rs:817
 msgid "Could not stop recording"
+msgstr ""
+
+#: src/components/composer/paste.rs:73
+msgid "Could not paste the image"
 msgstr ""
 
 #: src/components/composer/record.rs:38
@@ -1024,15 +1053,15 @@ msgstr ""
 msgid "Sun"
 msgstr ""
 
-#: src/libs/recorder.rs:78
+#: src/libs/recorder.rs:80
 msgid "The recording pipeline has no bus"
 msgstr ""
 
-#: src/libs/recorder.rs:89
+#: src/libs/recorder.rs:91
 msgid "Could not start recording"
 msgstr ""
 
-#: src/libs/recorder.rs:176
+#: src/libs/recorder.rs:178
 msgid "No microphone found"
 msgstr ""
 

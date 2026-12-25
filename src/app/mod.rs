@@ -12,6 +12,7 @@ use relm4::{
 use tdlib_rs::enums::{AuthorizationState, Update};
 
 use crate::bench;
+use crate::components::composer;
 use crate::features::auth::{AuthMsg, AuthOutput, AuthPage};
 use crate::features::chat::{ChatPage, ChatPageMsg, ChatPageOutput};
 use crate::features::new_group::{NewGroup, NewGroupMsg, NewGroupOutput};
@@ -19,7 +20,7 @@ use crate::features::profile;
 use crate::features::settings::{self, Settings, SettingsMsg, SettingsOutput};
 use crate::features::sidebar::{Page, SelectDirection, Sidebar, SidebarMsg, SidebarOutput};
 use crate::libs::tdlib::{fire, run};
-use crate::libs::{recorder, tdlib};
+use crate::libs::{paths, recorder, tdlib};
 use crate::modules::preferences;
 use crate::modules::store::SharedStore;
 
@@ -223,7 +224,9 @@ impl Component for App {
     }
 
     fn init(_: (), root: Self::Root, sender: ComponentSender<Self>) -> ComponentParts<Self> {
-        recorder::remove_stale_recordings();
+        for directory in [recorder::DIRECTORY, composer::paste::DIRECTORY] {
+            paths::remove_stale_cache_files(directory);
+        }
         let store = SharedStore::default();
         let auth = AuthPage::builder()
             .launch(())

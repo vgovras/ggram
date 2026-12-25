@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-25 23:09+0000\n"
 "PO-Revision-Date: 2026-11-29 00:00+0200\n"
 "Last-Translator: ggram\n"
 "Language-Team: Ukrainian\n"
@@ -13,92 +13,92 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: src/app/mod.rs:43
+#: src/app/mod.rs:44
 msgid "Quit"
 msgstr "Завершити"
 
-#: src/app/mod.rs:49 src/features/sidebar/mod.rs:436
+#: src/app/mod.rs:50 src/features/sidebar/mod.rs:436
 msgid "Keyboard Shortcuts"
 msgstr "Комбінації клавіш"
 
-#: src/app/mod.rs:55 src/features/sidebar/mod.rs:437
+#: src/app/mod.rs:56 src/features/sidebar/mod.rs:437
 msgid "About ggram"
 msgstr "Про ggram"
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:275
+#: src/app/mod.rs:62 src/features/settings/mod.rs:275
 #: src/features/sidebar/mod.rs:440
 msgid "Log Out"
 msgstr "Вийти з акаунта"
 
-#: src/app/mod.rs:67
+#: src/app/mod.rs:68
 msgid "Search Chats"
 msgstr "Пошук чатів"
 
-#: src/app/mod.rs:73
+#: src/app/mod.rs:74
 msgid "Next Chat"
 msgstr "Наступний чат"
 
-#: src/app/mod.rs:79
+#: src/app/mod.rs:80
 msgid "Previous Chat"
 msgstr "Попередній чат"
 
-#: src/app/mod.rs:85 src/features/contacts/mod.rs:133
+#: src/app/mod.rs:86 src/features/contacts/mod.rs:133
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
 #: src/features/sidebar/mod.rs:130 src/features/sidebar/mod.rs:131
 #: src/features/sidebar/mod.rs:434
 msgid "New Group"
 msgstr "Нова група"
 
-#: src/app/mod.rs:91 src/components/chat_header.rs:281
+#: src/app/mod.rs:92 src/components/chat_header.rs:281
 msgid "Close Chat"
 msgstr "Закрити чат"
 
-#: src/app/mod.rs:195
+#: src/app/mod.rs:196
 msgid "Choose a Contact"
 msgstr "Оберіть контакт"
 
-#: src/app/mod.rs:196
+#: src/app/mod.rs:197
 msgid "Pick a contact to start a chat"
 msgstr "Виберіть контакт, щоб почати розмову"
 
-#: src/app/mod.rs:469
+#: src/app/mod.rs:472
 msgid "Message deleted"
 msgstr "Повідомлення видалено"
 
-#: src/app/mod.rs:470
+#: src/app/mod.rs:473
 msgid "Undo"
 msgstr "Скасувати"
 
-#: src/app/mod.rs:612
+#: src/app/mod.rs:615
 msgid "General"
 msgstr "Загальні"
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:616 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr "Чати"
 
-#: src/app/mod.rs:614
+#: src/app/mod.rs:617
 msgid "Composer"
 msgstr "Поле вводу"
 
-#: src/app/mod.rs:627 src/components/chat_header.rs:70
+#: src/app/mod.rs:630 src/components/chat_header.rs:70
 #: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
 #: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr "Назад"
 
-#: src/app/mod.rs:628 src/components/composer/record.rs:40
+#: src/app/mod.rs:631 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr "Надіслати повідомлення"
 
-#: src/app/mod.rs:630
+#: src/app/mod.rs:633
 msgid "New Line"
 msgstr "Новий рядок"
 
-#: src/app/mod.rs:647
+#: src/app/mod.rs:650
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr "Нативний клієнт Telegram для GNOME, прототип за зразком Unigram"
 
@@ -142,68 +142,100 @@ msgstr "ШАХРАЙ"
 msgid "FAKE"
 msgstr "ФЕЙК"
 
-#: src/components/composer/attach.rs:23
-#: src/components/composer/attach_preview.rs:73
-msgid "Send File"
-msgstr "Надіслати файл"
+#: src/components/composer/attach.rs:53
+#: src/components/composer/attach_preview.rs:60
+msgid "Add Files"
+msgstr "Додати файли"
 
-#: src/components/composer/attach_preview.rs:52
-msgid "Compress Image"
-msgstr "Стиснути зображення"
+#: src/components/composer/attach_preview.rs:55
+msgid "Group Images"
+msgstr "Групувати зображення"
 
 #: src/components/composer/attach_preview.rs:58
 msgid "Caption"
 msgstr "Підпис"
 
-#: src/components/composer/attach_preview.rs:62
-#: src/components/composer/mod.rs:192 src/components/composer/mod.rs:193
-#: src/components/composer/mod.rs:349 src/features/chat/selection/mod.rs:93
+#: src/components/composer/attach_preview.rs:69
+#: src/components/composer/mod.rs:196 src/components/composer/mod.rs:197
+#: src/components/composer/mod.rs:353 src/features/chat/selection/mod.rs:93
 #: src/features/chat/selection/mod.rs:94 src/features/new_group/mod.rs:83
 #: src/features/sidebar/mod.rs:262
 msgid "Cancel"
 msgstr "Скасувати"
 
-#: src/components/composer/attach_preview.rs:63
+#: src/components/composer/attach_preview.rs:70
 msgid "Send"
 msgstr "Надіслати"
 
-#: src/components/composer/mod.rs:202
+#: src/components/composer/attach_preview.rs:171
+#: src/components/composer/attach_preview.rs:174
+msgid "Remove"
+msgstr "Вилучити"
+
+#: src/components/composer/attach_preview.rs:254
+msgid "Compress Image"
+msgid_plural "Compress Images"
+msgstr[0] "Стиснути зображення"
+msgstr[1] "Стиснути зображення"
+msgstr[2] "Стиснути зображення"
+
+#: src/components/composer/attach_preview.rs:262
+#, rust-format
+msgid "Send Image"
+msgid_plural "Send {count} Images"
+msgstr[0] "Надіслати {count} зображення"
+msgstr[1] "Надіслати {count} зображення"
+msgstr[2] "Надіслати {count} зображень"
+
+#: src/components/composer/attach_preview.rs:264
+#, rust-format
+msgid "Send File"
+msgid_plural "Send {count} Files"
+msgstr[0] "Надіслати {count} файл"
+msgstr[1] "Надіслати {count} файли"
+msgstr[2] "Надіслати {count} файлів"
+
+#: src/components/composer/mod.rs:206
 msgid "Join Channel"
 msgstr "Приєднатися до каналу"
 
-#: src/components/composer/mod.rs:202
+#: src/components/composer/mod.rs:206
 msgid "Join Group"
 msgstr "Приєднатися до групи"
 
-#: src/components/composer/mod.rs:234 src/components/composer/mod.rs:235
+#: src/components/composer/mod.rs:238 src/components/composer/mod.rs:239
 msgid "Attach File"
 msgstr "Прикріпити файл"
 
-#: src/components/composer/mod.rs:276 src/components/composer/mod.rs:306
+#: src/components/composer/mod.rs:280 src/components/composer/mod.rs:310
 #: src/features/chat/history/live.rs:276 src/features/profile/mod.rs:136
 msgid "Message"
 msgstr "Повідомлення"
 
-#: src/components/composer/mod.rs:286 src/components/composer/mod.rs:287
+#: src/components/composer/mod.rs:290 src/components/composer/mod.rs:291
 msgid "Insert Emoji"
 msgstr "Вставити емодзі"
 
-#: src/components/composer/mod.rs:454 src/components/composer/mod.rs:669
+#: src/components/composer/mod.rs:459 src/components/composer/mod.rs:675
 #, rust-format
 msgid "Reply to {author}"
 msgstr "Відповідь {author}"
 
-#: src/components/composer/mod.rs:642 src/features/chat/history/menu.rs:35
+#: src/components/composer/mod.rs:648 src/features/chat/history/menu.rs:35
 msgid "Reply"
 msgstr "Відповісти"
 
-#: src/components/composer/mod.rs:695
+#: src/components/composer/mod.rs:701
 msgid "Edit Message"
 msgstr "Редагування"
 
-#: src/components/composer/mod.rs:804
+#: src/components/composer/mod.rs:817
 msgid "Could not stop recording"
 msgstr "Не вдалося зупинити запис"
+
+#: src/components/composer/paste.rs:73
+msgid "Could not paste the image"
+msgstr "Не вдалося вставити зображення"
 
 #: src/components/composer/record.rs:38
 msgid "Record Voice Message"
@@ -1028,15 +1060,15 @@ msgstr "Сб"
 msgid "Sun"
 msgstr "Нд"
 
-#: src/libs/recorder.rs:78
+#: src/libs/recorder.rs:80
 msgid "The recording pipeline has no bus"
 msgstr "Конвеєр запису не має шини"
 
-#: src/libs/recorder.rs:89
+#: src/libs/recorder.rs:91
 msgid "Could not start recording"
 msgstr "Не вдалося почати запис"
 
-#: src/libs/recorder.rs:176
+#: src/libs/recorder.rs:178
 msgid "No microphone found"
 msgstr "Мікрофон не знайдено"
 
