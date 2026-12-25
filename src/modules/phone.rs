@@ -18,9 +18,14 @@ pub async fn info(prefix: &str) -> Option<NumberInfo> {
     .await
     .ok()?;
 
+    // TDLib formats only the part after the calling code, with "-" for each missing digit.
+    let national = info.formatted_phone_number.trim_end_matches(['-', ' ']);
+    let parts = [info.country_calling_code.as_str(), national];
+    let parts: Vec<_> = parts.into_iter().filter(|part| !part.is_empty()).collect();
+
     Some(NumberInfo {
         country_code: info.country.map(|country| country.country_code),
-        formatted: info.formatted_phone_number,
+        formatted: parts.join(" "),
     })
 }
 

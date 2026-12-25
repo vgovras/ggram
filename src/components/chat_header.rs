@@ -111,6 +111,8 @@ impl Component for Header {
 
                         gtk::Box {
                             set_spacing: 4,
+                            #[watch]
+                            set_visible: !model.subtitle.is_empty(),
 
                             gtk::Label {
                                 #[watch]
