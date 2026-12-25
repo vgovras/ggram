@@ -8,32 +8,35 @@ use crate::libs::tdlib;
 
 pub enum DraftChange {
     Clear,
-    Set { text: String, reply_to: Option<i64> },
+    Set {
+        text: FormattedText,
+        reply_to: Option<i64>,
+    },
 }
 
 #[derive(Debug, Default, PartialEq)]
 pub enum DraftState {
     #[default]
     None,
-    /// A formatted draft is still being turned into Markdown: the composer is empty only
-    /// because the answer hasn't arrived, so it must not clear the stored draft.
-    Pending,
     /// Storing it again would give it a new date and move the chat up the list.
-    Restored { text: String, reply_to: Option<i64> },
+    Restored {
+        text: FormattedText,
+        reply_to: Option<i64>,
+    },
 }
 
 /// What leaving the chat does to its stored draft. Edit mode is never a draft.
 pub fn draft_change(
     draft: &DraftState,
     is_editing: bool,
-    text: String,
+    text: FormattedText,
     reply_to: Option<i64>,
     has_stored_draft: bool,
 ) -> Option<DraftChange> {
-    if is_editing || *draft == DraftState::Pending {
+    if is_editing {
         return None;
     }
-    if text.is_empty() {
+    if text.text.is_empty() {
         return has_stored_draft.then_some(DraftChange::Clear);
     }
 
@@ -105,21 +108,11 @@ pub fn reply_to(message_id: i64) -> InputMessageReplyTo {
     })
 }
 
-/// Parses `**bold**`, `__italic__`, `` `code` `` and `[text](url)`; on error sends the text as is.
-pub async fn parse_markdown(text: String, client_id: i32) -> FormattedText {
-    let plain = FormattedText {
-        text,
-        entities: Vec::new(),
-    };
-
-    match functions::parse_markdown(plain.clone(), client_id).await {
+/// Also formats typed `**bold**`, `__italic__`, `` `code` `` and `[text](url)`; on error sends
+/// the text as is.
+pub async fn parse_markdown(text: FormattedText, client_id: i32) -> FormattedText {
+    match functions::parse_markdown(text.clone(), client_id).await {
         Ok(enums::FormattedText::FormattedText(parsed)) => parsed,
-        Err(_) => plain,
+        Err(_) => text,
     }
-}
-
-pub async fn markdown_source(formatted: FormattedText) -> Result<String, Error> {
-    let enums::FormattedText::FormattedText(markdown) =
-        functions::get_markdown_text(formatted, tdlib::client_id()).await?;
-    Ok(markdown.text)
 }

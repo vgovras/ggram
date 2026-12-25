@@ -41,10 +41,6 @@ impl ComposerState {
         }
     }
 
-    pub fn is_editing_message(&self, message_id: i64) -> bool {
-        matches!(self, Self::Edit(target) if target.message_id == message_id)
-    }
-
     pub fn next(self, event: Event) -> Self {
         match (self, event) {
             (_, Event::Reply(target)) => Self::Reply(target),
