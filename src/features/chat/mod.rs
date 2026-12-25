@@ -9,6 +9,7 @@ use tdlib_rs::functions;
 
 use crate::components::chat_header::{Header, HeaderMsg, HeaderOutput};
 use crate::components::composer::{Composer, ComposerMsg, ComposerOutput};
+use crate::components::widgets::close_only_layout;
 use crate::features::profile::{PANEL_WIDTH, Profile, ProfileMsg, ProfileOutput};
 use crate::libs::tdlib;
 use crate::modules::store::SharedStore;
@@ -271,6 +272,11 @@ impl Component for ChatPage {
             }
             ChatPageMsg::SetCollapsed(is_collapsed) => {
                 self.header.emit(HeaderMsg::SetCollapsed(is_collapsed));
+                // Three window buttons leave no room for the chat title in a narrow window.
+                let layout = is_collapsed.then(close_only_layout).flatten();
+                for bar in [self.header.widget(), self.selection.widget()] {
+                    bar.set_decoration_layout(layout.as_deref());
+                }
             }
             ChatPageMsg::Back => {
                 let _ = sender.output(ChatPageOutput::Back);
