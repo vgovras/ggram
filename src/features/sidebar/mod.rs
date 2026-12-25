@@ -120,6 +120,8 @@ impl SimpleComponent for Sidebar {
                                 set_icon_name: "ggram-menu-symbolic",
                                 set_tooltip_text: Some(&gettext("Main Menu")),
                                 update_property: &[gtk::accessible::Property::Label(&gettext("Main Menu"))],
+                                // Square: this header is taller than its buttons.
+                                set_valign: gtk::Align::Center,
                                 set_primary: true,
                                 set_menu_model: Some(&primary_menu()),
                             },
@@ -129,6 +131,7 @@ impl SimpleComponent for Sidebar {
                                 set_icon_name: "ggram-edit-symbolic",
                                 set_tooltip_text: Some(&gettext("New Group")),
                                 update_property: &[gtk::accessible::Property::Label(&gettext("New Group"))],
+                                set_valign: gtk::Align::Center,
                                 add_css_class: "flat",
                                 connect_clicked => SidebarMsg::NewGroup,
                             },

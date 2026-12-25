@@ -1,6 +1,6 @@
 use gettextrs::gettext;
 use relm4::adw::prelude::*;
-use relm4::gtk::{gdk, gio, glib};
+use relm4::gtk::{gdk, gio, glib, graphene};
 use relm4::{adw, gtk};
 
 pub struct IdAction<M> {
@@ -255,4 +255,39 @@ pub fn confirm(
 /// Off when the desktop asks for reduced motion (`gtk-enable-animations`).
 pub fn animations_enabled() -> bool {
     gtk::Settings::default().is_some_and(|settings| settings.is_gtk_enable_animations())
+}
+
+/// Lets a drag that starts on a header bar button move the window, as on the empty part of
+/// the bar. A plain click still reaches the button.
+pub fn drag_moves_window(button: &gtk::Button) {
+    let drag = gtk::GestureDrag::new();
+    drag.set_propagation_phase(gtk::PropagationPhase::Capture);
+    drag.connect_drag_update(|drag, dx, dy| {
+        let Some(button) = drag.widget() else {
+            return;
+        };
+        if button.drag_check_threshold(0, 0, dx as i32, dy as i32) {
+            drag.set_state(gtk::EventSequenceState::Claimed);
+            begin_window_move(drag, &button);
+        }
+    });
+    button.add_controller(drag);
+}
+
+fn begin_window_move(drag: &gtk::GestureDrag, widget: &gtk::Widget) -> Option<()> {
+    let native = widget.native()?;
+    let toplevel = native.surface()?.downcast::<gdk::Toplevel>().ok()?;
+    let (x, y) = drag.start_point()?;
+    let point = graphene::Point::new(x as f32, y as f32);
+    let point = widget.compute_point(&native, &point)?;
+    let (offset_x, offset_y) = native.surface_transform();
+    toplevel.begin_move(
+        &drag.device()?,
+        drag.current_button() as i32,
+        f64::from(point.x()) + offset_x,
+        f64::from(point.y()) + offset_y,
+        drag.current_event_time(),
+    );
+    drag.reset();
+    Some(())
 }
