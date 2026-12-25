@@ -7,19 +7,21 @@ use relm4::adw::prelude::*;
 use relm4::gtk::{gio, glib};
 use relm4::typed_view::list::TypedListView;
 use relm4::{Component, ComponentParts, ComponentSender, RelmWidgetExt, adw, gtk};
-use tdlib_rs::enums::{self, InputMessageContent, MessageReplyTo, Messages, Update};
+use tdlib_rs::enums::{self, InputMessageContent, MessageReplyTo, MessageSender, Messages, Update};
 use tdlib_rs::functions;
 use tdlib_rs::types::{FormattedText, InputMessageText, Message};
 
 use crate::bench;
+use crate::components::avatar;
 use crate::components::message_bubble::{MessageRow, Reply};
 use crate::components::widgets::{confirm, id_actions};
 use crate::features::chat::selection::{self, Summary};
+use crate::features::chat_info;
 use crate::features::forward;
 use crate::features::media::{self, Media, MediaKind, MediaState, viewer};
 use crate::features::reactions::{self, Pick};
 use crate::libs::format;
-use crate::libs::tdlib;
+use crate::libs::tdlib::{self, TdError, call};
 use crate::modules::message_body;
 use crate::modules::store;
 use crate::modules::store::SharedStore;
@@ -90,6 +92,9 @@ pub enum HistoryMsg {
         message_ids: Vec<i64>,
         to_chat_id: i64,
     },
+    /// A click on the sender's name or photo: their profile.
+    OpenSender(i64),
+    ShowProfile(Result<i64, TdError>),
     Pin(i64),
     Unpin(i64),
     /// A click on a message's picture: the viewer.
@@ -123,6 +128,7 @@ pub enum HistoryMsg {
 #[derive(Debug)]
 pub enum HistoryOutput {
     Toast(String),
+    OpenChat(i64),
     /// The message is hidden; the Undo toast decides whether it is deleted.
     DeletePending(i64),
     Reply {
@@ -410,6 +416,11 @@ impl Component for MessageHistory {
                 self.end_selection();
                 forward(from_chat_id, message_ids, to_chat_id, &sender);
             }
+            HistoryMsg::OpenSender(message_id) => self.open_sender(message_id, &sender),
+            HistoryMsg::ShowProfile(Ok(chat_id)) => self.show_profile(chat_id, root, &sender),
+            HistoryMsg::ShowProfile(Err(error)) => {
+                let _ = sender.output(HistoryOutput::Toast(error.to_string()));
+            }
             HistoryMsg::Pin(message_id) => {
                 let _ = sender.output(HistoryOutput::Pin(message_id));
             }
@@ -618,6 +629,50 @@ impl MessageHistory {
             message_id,
             author: row.author,
             summary: row.summary,
+        });
+    }
+
+    fn open_sender(&self, message_id: i64, sender: &ComponentSender<Self>) {
+        if self.selection.is_some() {
+            return;
+        }
+        let Some((_, row)) = self.find_row(message_id) else {
+            return;
+        };
+
+        // A private chat's id is its user's id.
+        let (chat_id, user_id) = match row.sender {
+            MessageSender::User(user) => (user.user_id, user.user_id),
+            MessageSender::Chat(chat) => (chat.chat_id, 0),
+        };
+        if user_id == 0 || self.store.borrow().chats.contains_key(&chat_id) {
+            sender.input(HistoryMsg::ShowProfile(Ok(chat_id)));
+            return;
+        }
+        let sender = sender.clone();
+        relm4::spawn(async move {
+            let chat = call(functions::create_private_chat(
+                user_id,
+                false,
+                tdlib::client_id(),
+            ))
+            .await
+            .map(|enums::Chat::Chat(chat)| chat.id);
+            sender.input(HistoryMsg::ShowProfile(chat));
+        });
+    }
+
+    fn show_profile(&self, chat_id: i64, root: &gtk::Overlay, sender: &ComponentSender<Self>) {
+        let store = self.store.borrow();
+        let Some(chat) = store.chats.get(&chat_id) else {
+            return;
+        };
+
+        // The message's own photo is this one, so it is decoded already.
+        let photo = store::chat_photo(chat).and_then(|file| avatar::get(file, || ()));
+        let sender = sender.clone();
+        chat_info::present_with_message(root, &store, chat, photo.as_ref(), move || {
+            let _ = sender.output(HistoryOutput::OpenChat(chat_id));
         });
     }
 

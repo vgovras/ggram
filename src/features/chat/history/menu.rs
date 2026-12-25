@@ -11,7 +11,9 @@ use crate::features::reactions;
 type EntryOf = fn(&MessageRow) -> Option<MenuEntry>;
 
 /// The message context menu, top to bottom. A feature adds its item with one line here.
-const ENTRIES: &[EntryOf] = &[reactions, reply, copy, pin, forward, select, edit, delete];
+const ENTRIES: &[EntryOf] = &[
+    reactions, reply, copy, pin, forward, profile, select, edit, delete,
+];
 
 pub fn fill_message_menu(menu: &gio::Menu, row: &MessageRow) {
     let entries: Vec<MenuEntry> = ENTRIES.iter().filter_map(|entry| entry(row)).collect();
@@ -37,6 +39,11 @@ fn reply(row: &MessageRow) -> Option<MenuEntry> {
 
 fn forward(row: &MessageRow) -> Option<MenuEntry> {
     forward::menu_entry(row.id, row.can_forward)
+}
+
+/// The keyboard's way to what a click on the sender's name or photo does.
+fn profile(row: &MessageRow) -> Option<MenuEntry> {
+    item(gettext("View Profile"), "msg.profile", row).filter(|_| row.shows_author)
 }
 
 fn copy(row: &MessageRow) -> Option<MenuEntry> {
@@ -75,6 +82,10 @@ pub(super) const MESSAGE_ACTIONS: &[IdAction<HistoryMsg>] = &[
     IdAction {
         name: "forward",
         msg: HistoryMsg::Forward,
+    },
+    IdAction {
+        name: "profile",
+        msg: HistoryMsg::OpenSender,
     },
     IdAction {
         name: "pin",

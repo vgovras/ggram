@@ -458,6 +458,9 @@ impl RelmListItem for MessageRow {
         });
         let message_id: Rc<Cell<i64>> = Rc::default();
         add_select_click(&bubble, message_id.clone());
+        for sender in [avatar.upcast_ref::<gtk::Widget>(), author.upcast_ref()] {
+            add_profile_click(sender, message_id.clone());
+        }
         (
             root,
             MessageRowWidgets {
@@ -531,6 +534,7 @@ impl RelmListItem for MessageRow {
         widgets
             .avatar
             .set_opacity(if self.ends_group { 1.0 } else { 0.0 });
+        widgets.avatar.set_can_target(self.ends_group);
         widgets.avatar.set_text(Some(&self.author));
         let photo = self.photo.as_ref().filter(|_| self.ends_group);
         avatar::bind(&widgets.avatar, &widgets.avatar_file, photo);
@@ -598,6 +602,20 @@ fn add_select_click(bubble: &gtk::Box, message_id: Rc<Cell<i64>>) {
         }
     });
     bubble.add_controller(click);
+}
+
+/// A click on the sender's name or photo opens their profile; in selection mode the history
+/// ignores it, and the bubble's own click still picks the message.
+fn add_profile_click(sender: &gtk::Widget, message_id: Rc<Cell<i64>>) {
+    sender.set_cursor_from_name(Some("pointer"));
+    let click = gtk::GestureClick::new();
+    click.connect_released(move |gesture, _, _, _| {
+        if let Some(widget) = gesture.widget() {
+            let target = glib::Variant::from(message_id.get());
+            let _ = widget.activate_action("msg.profile", Some(&target));
+        }
+    });
+    sender.add_controller(click);
 }
 
 /// Damping 0.75 and stiffness 380 are the design's send spring.

@@ -82,6 +82,7 @@ pub enum ChatPageMsg {
 #[derive(Debug)]
 pub enum ChatPageOutput {
     Toast(String),
+    OpenChat(i64),
     /// A message is hidden until its Undo toast ends.
     DeletePending(i64),
     /// The back button of the narrow layout.
@@ -376,6 +377,9 @@ impl ChatPage {
         match output {
             HistoryOutput::Toast(text) => {
                 let _ = sender.output(ChatPageOutput::Toast(text));
+            }
+            HistoryOutput::OpenChat(chat_id) => {
+                let _ = sender.output(ChatPageOutput::OpenChat(chat_id));
             }
             HistoryOutput::DeletePending(message_id) => {
                 let _ = sender.output(ChatPageOutput::DeletePending(message_id));

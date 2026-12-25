@@ -18,6 +18,39 @@ pub fn present(
     chat: &Chat,
     avatar: Option<&gdk::Texture>,
 ) {
+    show(parent, store, chat, avatar, None);
+}
+
+/// The same for someone else than the open chat, with a button that opens the chat with them.
+pub fn present_with_message(
+    parent: &impl IsA<gtk::Widget>,
+    store: &Store,
+    chat: &Chat,
+    avatar: Option<&gdk::Texture>,
+    on_message: impl Fn() + 'static,
+) {
+    let button = gtk::Button::builder()
+        .label(gettext("Message"))
+        .halign(gtk::Align::Center)
+        .margin_top(8)
+        .css_classes(["pill", "suggested-action"])
+        .build();
+    button.connect_clicked(move |button| {
+        if let Some(dialog) = button.ancestor(adw::Dialog::static_type()) {
+            dialog.downcast::<adw::Dialog>().unwrap().close();
+        }
+        on_message();
+    });
+    show(parent, store, chat, avatar, Some(&button));
+}
+
+fn show(
+    parent: &impl IsA<gtk::Widget>,
+    store: &Store,
+    chat: &Chat,
+    avatar: Option<&gdk::Texture>,
+    message: Option<&gtk::Button>,
+) {
     let special = store.special(chat);
     let title = store.display_title(chat);
     let badge = IdentityBadge::new();
@@ -30,6 +63,7 @@ pub fn present(
         avatar.filter(|_| special.is_none()),
         special,
         &badge,
+        message,
         &details,
     );
     details.add(&notifications_row(chat));
@@ -59,9 +93,15 @@ fn dialog(
     avatar: Option<&gdk::Texture>,
     special: Option<Special>,
     badge: &IdentityBadge,
+    message: Option<&gtk::Button>,
     details: &adw::PreferencesGroup,
 ) -> (adw::Dialog, adw::ToastOverlay) {
     let badge_root = &badge.root;
+    let actions = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    actions.set_visible(message.is_some());
+    if let Some(message) = message {
+        actions.append(message);
+    }
     relm4::view! {
         dialog = adw::Dialog {
             set_title: &gettext("Chat Info"),
@@ -111,6 +151,9 @@ fn dialog(
                                 set_label: subtitle,
                                 add_css_class: "dim-label",
                             },
+
+                            #[local_ref]
+                            actions -> gtk::Box {},
 
                             #[local_ref]
                             details -> adw::PreferencesGroup {
