@@ -22,6 +22,7 @@ src/features/chat/pinned/geometry.rs
 src/features/chat/pinned/mod.rs
 src/features/chat/selection/mod.rs
 src/features/contacts/mod.rs
+src/features/contacts/picker.rs
 src/features/forward/mod.rs
 src/features/forward/request.rs
 src/features/media/mod.rs
@@ -35,7 +36,10 @@ src/features/settings/devices.rs
 src/features/settings/folders.rs
 src/features/settings/mod.rs
 src/features/settings/notifications.rs
-src/features/settings/privacy.rs
+src/features/settings/privacy/lists.rs
+src/features/settings/privacy/mod.rs
+src/features/settings/privacy/rule_page.rs
+src/features/settings/privacy/rules.rs
 src/features/sidebar/chat_list/mod.rs
 src/features/sidebar/folders/mod.rs
 src/features/sidebar/global_search/mod.rs

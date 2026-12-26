@@ -1,4 +1,5 @@
 pub mod load;
+pub mod picker;
 
 use gettextrs::gettext;
 use std::cell::RefCell;
