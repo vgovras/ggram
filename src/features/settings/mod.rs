@@ -12,6 +12,7 @@ use gettextrs::gettext;
 use relm4::adw::prelude::*;
 use relm4::{ComponentParts, ComponentSender, Sender, SimpleComponent, adw, gtk};
 
+use crate::components::widgets::sidebar_button;
 use crate::libs::tdlib;
 use crate::modules::preferences::{self, Language};
 use crate::modules::store::SharedStore;
@@ -62,6 +63,7 @@ impl SimpleComponent for Settings {
                 #[wrap(Some)]
                 set_child = &adw::ToolbarView {
                     add_top_bar = &adw::HeaderBar {
+                        pack_start = &sidebar_button(false),
                         pack_start = &gtk::Button {
                             set_icon_name: "ggram-back-symbolic",
                             add_css_class: "flat",
@@ -206,7 +208,9 @@ fn section_page(title: &str, group: &adw::PreferencesGroup) -> adw::NavigationPa
     let content = adw::PreferencesPage::new();
     content.add(group);
     let view = adw::ToolbarView::new();
-    view.add_top_bar(&adw::HeaderBar::new());
+    let header = adw::HeaderBar::new();
+    header.pack_start(&sidebar_button(false));
+    view.add_top_bar(&header);
     view.set_content(Some(&content));
     adw::NavigationPage::new(&view, title)
 }

@@ -7,6 +7,8 @@ use crate::libs::paths::data_file;
 
 const APPEARANCE: &str = "appearance";
 const NOTIFICATIONS: &str = "notifications";
+const WINDOW: &str = "window";
+pub const SIDEBAR_WIDTH: i32 = 340;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Theme {
@@ -133,6 +135,8 @@ pub struct Preferences {
     pub show_notifications: bool,
     pub show_preview: bool,
     pub language: Language,
+    /// The chat list's width in a window wide enough for two panes.
+    pub sidebar_width: i32,
 }
 
 impl Default for Preferences {
@@ -144,6 +148,7 @@ impl Default for Preferences {
             show_notifications: true,
             show_preview: true,
             language: Language::Ukrainian,
+            sidebar_width: SIDEBAR_WIDTH,
         }
     }
 }
@@ -176,6 +181,9 @@ pub fn load() -> Preferences {
         language: file
             .string(APPEARANCE, "language")
             .map_or(defaults.language, |key| Language::from_key(&key)),
+        sidebar_width: file
+            .integer(WINDOW, "sidebar-width")
+            .unwrap_or(defaults.sidebar_width),
     }
 }
 
@@ -195,5 +203,6 @@ pub fn save(preferences: &Preferences) {
     file.set_boolean(NOTIFICATIONS, "show", preferences.show_notifications);
     file.set_boolean(NOTIFICATIONS, "preview", preferences.show_preview);
     file.set_string(APPEARANCE, "language", preferences.language.key());
+    file.set_integer(WINDOW, "sidebar-width", preferences.sidebar_width);
     let _ = file.save_to_file(path());
 }
