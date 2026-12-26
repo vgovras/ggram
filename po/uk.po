@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-26 12:31+0000\n"
 "PO-Revision-Date: 2026-11-29 00:00+0200\n"
 "Last-Translator: ggram\n"
 "Language-Team: Ukrainian\n"
@@ -25,7 +25,7 @@ msgstr "Комбінації клавіш"
 msgid "About ggram"
 msgstr "Про ggram"
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:275
+#: src/app/mod.rs:61 src/features/settings/mod.rs:280
 #: src/features/sidebar/mod.rs:440
 msgid "Log Out"
 msgstr "Вийти з акаунта"
@@ -42,7 +42,7 @@ msgstr "Наступний чат"
 msgid "Previous Chat"
 msgstr "Попередній чат"
 
-#: src/app/mod.rs:85 src/features/contacts/mod.rs:133
+#: src/app/mod.rs:85 src/features/contacts/mod.rs:134
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
 #: src/features/sidebar/mod.rs:130 src/features/sidebar/mod.rs:131
 #: src/features/sidebar/mod.rs:434
@@ -73,7 +73,8 @@ msgstr "Скасувати"
 msgid "General"
 msgstr "Загальні"
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:613 src/features/settings/privacy/mod.rs:62
+#: src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
@@ -231,7 +232,7 @@ msgid "_Cancel"
 msgstr "_Скасувати"
 
 #: src/features/auth/mod.rs:160 src/features/auth/mod.rs:162
-#: src/features/settings/mod.rs:137 src/features/settings/mod.rs:251
+#: src/features/settings/mod.rs:137 src/features/settings/mod.rs:256
 msgid "Language"
 msgstr "Мова"
 
@@ -335,7 +336,7 @@ msgstr ""
 "зновуЗавершіть реєстрацію в офіційному застосунку Telegram і спробуйте ще "
 "разЗавершіть реєстрацію в офіційному застосунку Telegram і спробуйте ще раз"
 
-#: src/features/auth/mod.rs:890 src/features/settings/mod.rs:266
+#: src/features/auth/mod.rs:890 src/features/settings/mod.rs:271
 msgid "Restart to apply"
 msgstr "Перезапустіть, щоб застосувати"
 
@@ -377,7 +378,7 @@ msgid "The message will be deleted for everyone in this chat"
 msgstr "Повідомлення буде видалено для всіх у цьому чаті"
 
 #: src/features/chat/history/mod.rs:428 src/features/chat/history/mod.rs:462
-#: src/features/settings/folders.rs:65
+#: src/features/settings/folders.rs:65 src/features/settings/privacy/mod.rs:308
 msgid "_Delete"
 msgstr "_Видалити"
 
@@ -529,6 +530,7 @@ msgid "Copied to clipboard"
 msgstr "Скопійовано в буфер обміну"
 
 #: src/features/chat_info/rows.rs:112
+#: src/features/settings/privacy/rule_page.rs:52
 msgid "Bio"
 msgstr "Про себе"
 
@@ -536,38 +538,43 @@ msgstr "Про себе"
 msgid "Description"
 msgstr "Опис"
 
-#: src/features/contacts/mod.rs:88 src/features/sidebar/nav.rs:28
+#: src/features/contacts/mod.rs:89 src/features/sidebar/nav.rs:28
 msgid "Contacts"
 msgstr "Контакти"
 
-#: src/features/contacts/mod.rs:93 src/features/contacts/mod.rs:94
+#: src/features/contacts/mod.rs:94 src/features/contacts/mod.rs:95
 msgid "Add Contact"
 msgstr "Додати контакт"
 
-#: src/features/contacts/mod.rs:103 src/features/new_group/mod.rs:97
+#: src/features/contacts/mod.rs:104 src/features/contacts/picker.rs:98
+#: src/features/new_group/mod.rs:97
 msgid "Search contacts"
 msgstr "Пошук контактів"
 
-#: src/features/contacts/mod.rs:134
+#: src/features/contacts/mod.rs:135
 msgid "Invite Friends"
 msgstr "Запросити друзів"
 
-#: src/features/contacts/mod.rs:138
+#: src/features/contacts/mod.rs:139
 msgid "Sorted by Name"
 msgstr "Відсортовано за іменем"
 
-#: src/features/contacts/mod.rs:166
+#: src/features/contacts/mod.rs:167 src/features/contacts/picker.rs:126
 msgid "No Contacts"
 msgstr "Немає контактів"
 
-#: src/features/contacts/mod.rs:167
+#: src/features/contacts/mod.rs:168
 msgid "Contacts you add in Telegram appear here"
 msgstr "Контакти, які ви додасте в Telegram, зʼявляться тут"
 
-#: src/features/contacts/mod.rs:284 src/features/settings/appearance.rs:183
+#: src/features/contacts/mod.rs:285 src/features/settings/appearance.rs:183
 #: src/features/settings/appearance.rs:234
 msgid "Not implemented yet"
 msgstr "Ще не реалізовано"
+
+#: src/features/contacts/picker.rs:58
+msgid "Done"
+msgstr "Готово"
 
 #: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:257
 msgid "Search chats"
@@ -793,11 +800,11 @@ msgstr "Налаштування"
 msgid "Notifications and Sounds"
 msgstr "Сповіщення і звуки"
 
-#: src/features/settings/mod.rs:119 src/features/settings/privacy.rs:68
+#: src/features/settings/mod.rs:119 src/features/settings/privacy/mod.rs:60
 msgid "Privacy"
 msgstr "Конфіденційність"
 
-#: src/features/settings/mod.rs:244
+#: src/features/settings/mod.rs:249
 msgid "Follows the system language"
 msgstr "Слідує мові системи"
 
@@ -825,33 +832,314 @@ msgstr "Попередній перегляд повідомлень"
 msgid "Show message text in notifications"
 msgstr "Показувати текст повідомлень у сповіщеннях"
 
-#: src/features/settings/privacy.rs:13
-msgid "Last Seen"
-msgstr "Востаннє в мережі"
+#: src/features/settings/privacy/lists.rs:33
+msgid "Block User…"
+msgstr "Заблокувати користувача…"
 
-#: src/features/settings/privacy.rs:14
+#: src/features/settings/privacy/lists.rs:42
+msgid "Block User"
+msgstr "Заблокувати користувача"
+
+#: src/features/settings/privacy/lists.rs:51
+msgid "Blocked people can't message you or see your photo and last seen time"
+msgstr ""
+"Заблоковані люди не можуть писати вам і не бачать ваше фото та час "
+"останнього відвідування"
+
+#: src/features/settings/privacy/lists.rs:61
+#: src/features/settings/privacy/mod.rs:143
+msgid "Blocked Users"
+msgstr "Заблоковані користувачі"
+
+#: src/features/settings/privacy/lists.rs:111
+msgid "Unblock"
+msgstr "Розблокувати"
+
+#: src/features/settings/privacy/lists.rs:152
+msgid "Websites where you signed in with Telegram"
+msgstr "Вебсайти, на які ви увійшли через Telegram"
+
+#: src/features/settings/privacy/lists.rs:158
+#: src/features/settings/privacy/mod.rs:81
+msgid "Connected Websites"
+msgstr "Під'єднані вебсайти"
+
+#: src/features/settings/privacy/lists.rs:174
+msgid "No Connected Websites"
+msgstr "Немає під'єднаних вебсайтів"
+
+#: src/features/settings/privacy/lists.rs:196
+msgid "Disconnect"
+msgstr "Від'єднати"
+
+#: src/features/settings/privacy/lists.rs:205
+msgid "Disconnect Website?"
+msgstr "Від'єднати вебсайт?"
+
+#: src/features/settings/privacy/lists.rs:206
+msgid "You will be signed out of this website"
+msgstr "Ви вийдете з акаунта на цьому вебсайті"
+
+#: src/features/settings/privacy/lists.rs:207
+msgid "_Disconnect"
+msgstr "_Від'єднати"
+
+#: src/features/settings/privacy/mod.rs:59
+msgid "Security"
+msgstr "Безпека"
+
+#: src/features/settings/privacy/mod.rs:61
+msgid "Delete My Account"
+msgstr "Видалення мого акаунта"
+
+#: src/features/settings/privacy/mod.rs:65
+msgid ""
+"If you don't use Telegram for this long, your account and all its messages "
+"are deleted"
+msgstr ""
+"Якщо ви не користуватиметеся Telegram протягом цього часу, ваш акаунт і всі "
+"його повідомлення буде видалено"
+
+#: src/features/settings/privacy/mod.rs:169
+msgid "Auto-Delete Messages"
+msgstr "Автовидалення повідомлень"
+
+#: src/features/settings/privacy/mod.rs:170
+msgid "For everyone, in chats you start from now on"
+msgstr "Для всіх, у чатах, які ви почнете відтепер"
+
+#: src/features/settings/privacy/mod.rs:197
+msgid "If Away For"
+msgstr "Якщо мене немає"
+
+#: src/features/settings/privacy/mod.rs:219
+msgid "Messages From Strangers"
+msgstr "Повідомлення від незнайомців"
+
+#: src/features/settings/privacy/mod.rs:221
+msgid ""
+"When off, only your contacts and Premium subscribers can write to you first"
+msgstr ""
+"Якщо вимкнено, першими вам можуть писати лише контакти та передплатники "
+"Premium"
+
+#: src/features/settings/privacy/mod.rs:235
+#: src/features/settings/privacy/rule_page.rs:131
+msgid "Only Telegram Premium subscribers can change this"
+msgstr "Змінити це можуть лише передплатники Telegram Premium"
+
+#: src/features/settings/privacy/mod.rs:241
+msgid "Strangers pay to write to you"
+msgstr "Незнайомці платять, щоб написати вам"
+
+#: src/features/settings/privacy/mod.rs:260
+msgid "Suggest Frequent Contacts"
+msgstr "Пропонувати часті контакти"
+
+#: src/features/settings/privacy/mod.rs:262
+msgid "Turning this off deletes Telegram's data about who you message most"
+msgstr "Вимкнення видаляє дані Telegram про те, кому ви пишете найчастіше"
+
+#: src/features/settings/privacy/mod.rs:278
+msgid "Show 18+ Content"
+msgstr "Показувати вміст 18+"
+
+#: src/features/settings/privacy/mod.rs:279
+msgid "Shows sensitive media in public channels"
+msgstr "Показує делікатні медіа в публічних каналах"
+
+#: src/features/settings/privacy/mod.rs:297
+msgid "Delete All Drafts"
+msgstr "Видалити всі чернетки"
+
+#: src/features/settings/privacy/mod.rs:306
+msgid "Delete All Drafts?"
+msgstr "Видалити всі чернетки?"
+
+#: src/features/settings/privacy/mod.rs:307
+msgid "Unsent messages will be deleted on all your devices"
+msgstr "Ненадіслані повідомлення буде видалено на всіх ваших пристроях"
+
+#: src/features/settings/privacy/mod.rs:391
+msgid "Off"
+msgstr "Вимкнено"
+
+#: src/features/settings/privacy/mod.rs:398
+#, rust-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} день"
+msgstr[1] "{count} дні"
+msgstr[2] "{count} днів"
+
+#: src/features/settings/privacy/mod.rs:402
+#, rust-format
+msgid "{count} month"
+msgid_plural "{count} months"
+msgstr[0] "{count} місяць"
+msgstr[1] "{count} місяці"
+msgstr[2] "{count} місяців"
+
+#: src/features/settings/privacy/rule_page.rs:33
 msgid "Phone Number"
 msgstr "Номер телефону"
 
-#: src/features/settings/privacy.rs:17
+#: src/features/settings/privacy/rule_page.rs:34
+msgid "Who can see your phone number"
+msgstr "Хто бачить ваш номер телефону"
+
+#: src/features/settings/privacy/rule_page.rs:38
+msgid "Last Seen"
+msgstr "Востаннє в мережі"
+
+#: src/features/settings/privacy/rule_page.rs:39
+msgid "Who can see when you were last online"
+msgstr "Хто бачить, коли ви востаннє були в мережі"
+
+#: src/features/settings/privacy/rule_page.rs:43
+msgid "Groups and Channels"
+msgstr "Групи та канали"
+
+#: src/features/settings/privacy/rule_page.rs:44
+msgid "Who can add you to groups and channels"
+msgstr "Хто може додавати вас до груп і каналів"
+
+#: src/features/settings/privacy/rule_page.rs:46
+#: src/features/sidebar/mod.rs:183 src/features/sidebar/nav.rs:29
+msgid "Calls"
+msgstr "Дзвінки"
+
+#: src/features/settings/privacy/rule_page.rs:46
+msgid "Who can call you"
+msgstr "Хто може вам телефонувати"
+
+#: src/features/settings/privacy/rule_page.rs:49
 msgid "Profile Photo"
 msgstr "Фото профілю"
 
-#: src/features/settings/privacy.rs:34
+#: src/features/settings/privacy/rule_page.rs:50
+msgid "Who can see your profile photo"
+msgstr "Хто бачить фото вашого профілю"
+
+#: src/features/settings/privacy/rule_page.rs:52
+msgid "Who can see your bio"
+msgstr "Хто бачить інформацію про вас"
+
+#: src/features/settings/privacy/rule_page.rs:55
+msgid "Gifts"
+msgstr "Подарунки"
+
+#: src/features/settings/privacy/rule_page.rs:56
+msgid "Whose gifts appear on your profile right away"
+msgstr "Чиї подарунки одразу з'являються у вашому профілі"
+
+#: src/features/settings/privacy/rule_page.rs:60
+msgid "Birthday"
+msgstr "День народження"
+
+#: src/features/settings/privacy/rule_page.rs:61
+msgid "Who can see your birthday"
+msgstr "Хто бачить ваш день народження"
+
+#: src/features/settings/privacy/rule_page.rs:65
+msgid "Saved Music"
+msgstr "Збережена музика"
+
+#: src/features/settings/privacy/rule_page.rs:66
+msgid "Who can see the music on your profile"
+msgstr "Хто бачить музику у вашому профілі"
+
+#: src/features/settings/privacy/rule_page.rs:70
+msgid "Forwarded Messages"
+msgstr "Переслані повідомлення"
+
+#: src/features/settings/privacy/rule_page.rs:71
+msgid "Who can link to your account when forwarding your messages"
+msgstr "Хто може посилатися на ваш акаунт, пересилаючи ваші повідомлення"
+
+#: src/features/settings/privacy/rule_page.rs:75
+msgid "Voice Messages"
+msgstr "Голосові повідомлення"
+
+#: src/features/settings/privacy/rule_page.rs:76
+msgid "Who can send you voice and round video messages"
+msgstr "Хто може надсилати вам голосові та круглі відеоповідомлення"
+
+#: src/features/settings/privacy/rule_page.rs:113
+msgid "Always Allow"
+msgstr "Завжди дозволяти"
+
+#: src/features/settings/privacy/rule_page.rs:114
+msgid "Never Allow"
+msgstr "Ніколи не дозволяти"
+
+#: src/features/settings/privacy/rule_page.rs:174
+msgid "Exceptions"
+msgstr "Винятки"
+
+#: src/features/settings/privacy/rule_page.rs:176
+msgid "These people keep their setting, whatever you choose above"
+msgstr "Для цих людей діє власне налаштування, хоч би що ви вибрали вище"
+
+#: src/features/settings/privacy/rule_page.rs:230
+msgid "Hide Read Time"
+msgstr "Приховати час прочитання"
+
+#: src/features/settings/privacy/rule_page.rs:232
+msgid ""
+"People who can't see your last seen time won't see when you read their "
+"messages"
+msgstr ""
+"Люди, які не бачать час вашого останнього відвідування, не бачитимуть, коли "
+"ви прочитали їхні повідомлення"
+
+#: src/features/settings/privacy/rule_page.rs:263
+msgid "Let Everybody Find Me by My Number"
+msgstr "Усі можуть знайти мене за номером"
+
+#: src/features/settings/privacy/rule_page.rs:265
+msgid "When off, only your contacts can find you on Telegram by your number"
+msgstr ""
+"Якщо вимкнено, знайти вас у Telegram за номером можуть лише ваші контакти"
+
+#: src/features/settings/privacy/rule_page.rs:301
+msgid "Peer-to-Peer Calls"
+msgstr "Прямі дзвінки"
+
+#: src/features/settings/privacy/rule_page.rs:302
+msgid "Who can connect to you directly in calls"
+msgstr "З ким дзвінки з'єднуються напряму"
+
+#: src/features/settings/privacy/rule_page.rs:307
+msgid ""
+"Direct calls sound better, but the other person can learn your IP address"
+msgstr ""
+"Прямі дзвінки мають кращий звук, але співрозмовник може дізнатися вашу IP-"
+"адресу"
+
+#: src/features/settings/privacy/rule_page.rs:352
+msgid "Add people"
+msgstr "Додати людей"
+
+#: src/features/settings/privacy/rule_page.rs:354
+#, rust-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} людина"
+msgstr[1] "{count} людини"
+msgstr[2] "{count} людей"
+
+#: src/features/settings/privacy/rules.rs:17
 msgid "Everybody"
 msgstr "Усі"
 
-#: src/features/settings/privacy.rs:35
+#: src/features/settings/privacy/rules.rs:18
 msgid "My Contacts"
 msgstr "Мої контакти"
 
-#: src/features/settings/privacy.rs:36
+#: src/features/settings/privacy/rules.rs:19
 msgid "Nobody"
 msgstr "Ніхто"
-
-#: src/features/settings/privacy.rs:37
-msgid "Custom"
-msgstr "Своє"
 
 #: src/features/sidebar/chat_list/mod.rs:350
 msgid "Draft"
@@ -890,10 +1178,6 @@ msgstr "Архівовані чати"
 #: src/features/sidebar/mod.rs:121 src/features/sidebar/mod.rs:122
 msgid "Main Menu"
 msgstr "Головне меню"
-
-#: src/features/sidebar/mod.rs:183 src/features/sidebar/nav.rs:29
-msgid "Calls"
-msgstr "Дзвінки"
 
 #: src/features/sidebar/mod.rs:189
 msgid "No Calls"
@@ -1250,6 +1534,9 @@ msgstr "обирає стікер"
 #: src/modules/store.rs:533
 msgid "typing"
 msgstr "друкує"
+
+#~ msgid "Custom"
+#~ msgstr "Своє"
 
 #~ msgid "ggram"
 #~ msgstr "ggram"

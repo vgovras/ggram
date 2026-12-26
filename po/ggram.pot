@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-26 12:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,7 @@ msgstr ""
 msgid "About ggram"
 msgstr ""
 
-#: src/app/mod.rs:61 src/features/settings/mod.rs:275
+#: src/app/mod.rs:61 src/features/settings/mod.rs:280
 #: src/features/sidebar/mod.rs:440
 msgid "Log Out"
 msgstr ""
@@ -47,7 +47,7 @@ msgstr ""
 msgid "Previous Chat"
 msgstr ""
 
-#: src/app/mod.rs:85 src/features/contacts/mod.rs:133
+#: src/app/mod.rs:85 src/features/contacts/mod.rs:134
 #: src/features/new_group/mod.rs:78 src/features/new_group/mod.rs:147
 #: src/features/sidebar/mod.rs:130 src/features/sidebar/mod.rs:131
 #: src/features/sidebar/mod.rs:434
@@ -78,7 +78,8 @@ msgstr ""
 msgid "General"
 msgstr ""
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:613 src/features/settings/privacy/mod.rs:62
+#: src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
@@ -236,7 +237,7 @@ msgid "_Cancel"
 msgstr ""
 
 #: src/features/auth/mod.rs:160 src/features/auth/mod.rs:162
-#: src/features/settings/mod.rs:137 src/features/settings/mod.rs:251
+#: src/features/settings/mod.rs:137 src/features/settings/mod.rs:256
 msgid "Language"
 msgstr ""
 
@@ -337,7 +338,7 @@ msgstr ""
 msgid "Finish signing up in the official Telegram app, then try again"
 msgstr ""
 
-#: src/features/auth/mod.rs:890 src/features/settings/mod.rs:266
+#: src/features/auth/mod.rs:890 src/features/settings/mod.rs:271
 msgid "Restart to apply"
 msgstr ""
 
@@ -379,7 +380,7 @@ msgid "The message will be deleted for everyone in this chat"
 msgstr ""
 
 #: src/features/chat/history/mod.rs:428 src/features/chat/history/mod.rs:462
-#: src/features/settings/folders.rs:65
+#: src/features/settings/folders.rs:65 src/features/settings/privacy/mod.rs:308
 msgid "_Delete"
 msgstr ""
 
@@ -529,6 +530,7 @@ msgid "Copied to clipboard"
 msgstr ""
 
 #: src/features/chat_info/rows.rs:112
+#: src/features/settings/privacy/rule_page.rs:52
 msgid "Bio"
 msgstr ""
 
@@ -536,37 +538,42 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-#: src/features/contacts/mod.rs:88 src/features/sidebar/nav.rs:28
+#: src/features/contacts/mod.rs:89 src/features/sidebar/nav.rs:28
 msgid "Contacts"
 msgstr ""
 
-#: src/features/contacts/mod.rs:93 src/features/contacts/mod.rs:94
+#: src/features/contacts/mod.rs:94 src/features/contacts/mod.rs:95
 msgid "Add Contact"
 msgstr ""
 
-#: src/features/contacts/mod.rs:103 src/features/new_group/mod.rs:97
+#: src/features/contacts/mod.rs:104 src/features/contacts/picker.rs:98
+#: src/features/new_group/mod.rs:97
 msgid "Search contacts"
 msgstr ""
 
-#: src/features/contacts/mod.rs:134
+#: src/features/contacts/mod.rs:135
 msgid "Invite Friends"
 msgstr ""
 
-#: src/features/contacts/mod.rs:138
+#: src/features/contacts/mod.rs:139
 msgid "Sorted by Name"
 msgstr ""
 
-#: src/features/contacts/mod.rs:166
+#: src/features/contacts/mod.rs:167 src/features/contacts/picker.rs:126
 msgid "No Contacts"
 msgstr ""
 
-#: src/features/contacts/mod.rs:167
+#: src/features/contacts/mod.rs:168
 msgid "Contacts you add in Telegram appear here"
 msgstr ""
 
-#: src/features/contacts/mod.rs:284 src/features/settings/appearance.rs:183
+#: src/features/contacts/mod.rs:285 src/features/settings/appearance.rs:183
 #: src/features/settings/appearance.rs:234
 msgid "Not implemented yet"
+msgstr ""
+
+#: src/features/contacts/picker.rs:58
+msgid "Done"
 msgstr ""
 
 #: src/features/forward/mod.rs:86 src/features/sidebar/mod.rs:257
@@ -791,11 +798,11 @@ msgstr ""
 msgid "Notifications and Sounds"
 msgstr ""
 
-#: src/features/settings/mod.rs:119 src/features/settings/privacy.rs:68
+#: src/features/settings/mod.rs:119 src/features/settings/privacy/mod.rs:60
 msgid "Privacy"
 msgstr ""
 
-#: src/features/settings/mod.rs:244
+#: src/features/settings/mod.rs:249
 msgid "Follows the system language"
 msgstr ""
 
@@ -823,32 +830,299 @@ msgstr ""
 msgid "Show message text in notifications"
 msgstr ""
 
-#: src/features/settings/privacy.rs:13
-msgid "Last Seen"
+#: src/features/settings/privacy/lists.rs:33
+msgid "Block User…"
 msgstr ""
 
-#: src/features/settings/privacy.rs:14
+#: src/features/settings/privacy/lists.rs:42
+msgid "Block User"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:51
+msgid "Blocked people can't message you or see your photo and last seen time"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:61
+#: src/features/settings/privacy/mod.rs:143
+msgid "Blocked Users"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:111
+msgid "Unblock"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:152
+msgid "Websites where you signed in with Telegram"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:158
+#: src/features/settings/privacy/mod.rs:81
+msgid "Connected Websites"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:174
+msgid "No Connected Websites"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:196
+msgid "Disconnect"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:205
+msgid "Disconnect Website?"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:206
+msgid "You will be signed out of this website"
+msgstr ""
+
+#: src/features/settings/privacy/lists.rs:207
+msgid "_Disconnect"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:59
+msgid "Security"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:61
+msgid "Delete My Account"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:65
+msgid ""
+"If you don't use Telegram for this long, your account and all its messages "
+"are deleted"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:169
+msgid "Auto-Delete Messages"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:170
+msgid "For everyone, in chats you start from now on"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:197
+msgid "If Away For"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:219
+msgid "Messages From Strangers"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:221
+msgid ""
+"When off, only your contacts and Premium subscribers can write to you first"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:235
+#: src/features/settings/privacy/rule_page.rs:131
+msgid "Only Telegram Premium subscribers can change this"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:241
+msgid "Strangers pay to write to you"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:260
+msgid "Suggest Frequent Contacts"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:262
+msgid "Turning this off deletes Telegram's data about who you message most"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:278
+msgid "Show 18+ Content"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:279
+msgid "Shows sensitive media in public channels"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:297
+msgid "Delete All Drafts"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:306
+msgid "Delete All Drafts?"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:307
+msgid "Unsent messages will be deleted on all your devices"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:391
+msgid "Off"
+msgstr ""
+
+#: src/features/settings/privacy/mod.rs:398
+#, rust-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/features/settings/privacy/mod.rs:402
+#, rust-format
+msgid "{count} month"
+msgid_plural "{count} months"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/features/settings/privacy/rule_page.rs:33
 msgid "Phone Number"
 msgstr ""
 
-#: src/features/settings/privacy.rs:17
+#: src/features/settings/privacy/rule_page.rs:34
+msgid "Who can see your phone number"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:38
+msgid "Last Seen"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:39
+msgid "Who can see when you were last online"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:43
+msgid "Groups and Channels"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:44
+msgid "Who can add you to groups and channels"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:46
+#: src/features/sidebar/mod.rs:183 src/features/sidebar/nav.rs:29
+msgid "Calls"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:46
+msgid "Who can call you"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:49
 msgid "Profile Photo"
 msgstr ""
 
-#: src/features/settings/privacy.rs:34
+#: src/features/settings/privacy/rule_page.rs:50
+msgid "Who can see your profile photo"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:52
+msgid "Who can see your bio"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:55
+msgid "Gifts"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:56
+msgid "Whose gifts appear on your profile right away"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:60
+msgid "Birthday"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:61
+msgid "Who can see your birthday"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:65
+msgid "Saved Music"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:66
+msgid "Who can see the music on your profile"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:70
+msgid "Forwarded Messages"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:71
+msgid "Who can link to your account when forwarding your messages"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:75
+msgid "Voice Messages"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:76
+msgid "Who can send you voice and round video messages"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:113
+msgid "Always Allow"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:114
+msgid "Never Allow"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:174
+msgid "Exceptions"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:176
+msgid "These people keep their setting, whatever you choose above"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:230
+msgid "Hide Read Time"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:232
+msgid ""
+"People who can't see your last seen time won't see when you read their "
+"messages"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:263
+msgid "Let Everybody Find Me by My Number"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:265
+msgid "When off, only your contacts can find you on Telegram by your number"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:301
+msgid "Peer-to-Peer Calls"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:302
+msgid "Who can connect to you directly in calls"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:307
+msgid ""
+"Direct calls sound better, but the other person can learn your IP address"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:352
+msgid "Add people"
+msgstr ""
+
+#: src/features/settings/privacy/rule_page.rs:354
+#, rust-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/features/settings/privacy/rules.rs:17
 msgid "Everybody"
 msgstr ""
 
-#: src/features/settings/privacy.rs:35
+#: src/features/settings/privacy/rules.rs:18
 msgid "My Contacts"
 msgstr ""
 
-#: src/features/settings/privacy.rs:36
+#: src/features/settings/privacy/rules.rs:19
 msgid "Nobody"
-msgstr ""
-
-#: src/features/settings/privacy.rs:37
-msgid "Custom"
 msgstr ""
 
 #: src/features/sidebar/chat_list/mod.rs:350
@@ -887,10 +1161,6 @@ msgstr ""
 
 #: src/features/sidebar/mod.rs:121 src/features/sidebar/mod.rs:122
 msgid "Main Menu"
-msgstr ""
-
-#: src/features/sidebar/mod.rs:183 src/features/sidebar/nav.rs:29
-msgid "Calls"
 msgstr ""
 
 #: src/features/sidebar/mod.rs:189
