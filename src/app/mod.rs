@@ -2,6 +2,7 @@ mod last_chat;
 mod notifications;
 mod router;
 mod session;
+mod sidebar_resize;
 
 use gettextrs::gettext;
 use relm4::adw::prelude::*;
@@ -23,7 +24,6 @@ use crate::libs::{recorder, tdlib};
 use crate::modules::preferences;
 use crate::modules::store::SharedStore;
 
-const SIDEBAR_WIDTH: f64 = 340.0;
 const COLLAPSED_SIDEBAR_MIN_WIDTH: f64 = 0.0;
 const COLLAPSED_SIDEBAR_MAX_WIDTH: f64 = 10_000.0;
 const QUIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
@@ -69,6 +69,12 @@ const ACTIONS: &[WindowAction] = &[
         msg: || AppMsg::Search,
     },
     WindowAction {
+        name: "toggle-sidebar",
+        title: || gettext("Toggle Chat List"),
+        accels: &["F9"],
+        msg: || AppMsg::ToggleSidebar,
+    },
+    WindowAction {
         name: "next-chat",
         title: || gettext("Next Chat"),
         accels: &["<Alt>Down"],
@@ -108,6 +114,8 @@ pub struct App {
     shows_chat: bool,
     /// Settings fill the content pane; a collapsed window then hides the list.
     shows_settings: bool,
+    /// The user hid the chat list in a window with room for it.
+    is_sidebar_hidden: bool,
     /// The sidebar's page; the content pane shows Settings or the Contacts empty state for theirs.
     page: Page,
     /// The chat behind Settings and Contacts; picking Chats brings it back.
@@ -135,6 +143,7 @@ pub enum AppMsg {
     SettingsBack,
     SelectChat(SelectDirection),
     Search,
+    ToggleSidebar,
     Toast(String),
     DeletePending(i64),
     /// The open chat's draft is stored: TDLib can close.
@@ -175,14 +184,14 @@ impl Component for App {
                     // sidebar into a full-width overlay that slides over the chat.
                     #[name = "split_view"]
                     add_named[Some("main")] = &adw::OverlaySplitView {
-                        // Fixed width: resizing the window never re-allocates the chat rows.
-                        set_min_sidebar_width: SIDEBAR_WIDTH,
-                        set_max_sidebar_width: SIDEBAR_WIDTH,
                         // Swiping the list away would only reveal an empty chat pane.
                         set_enable_hide_gesture: false,
                         set_sidebar: Some(model.sidebar.widget()),
                         #[wrap(Some)]
-                        set_content = &gtk::Stack {
+                        #[name = "content_overlay"]
+                        set_content = &gtk::Overlay {
+                            #[wrap(Some)]
+                            set_child = &gtk::Stack {
                             set_hhomogeneous: false,
                             set_vhomogeneous: false,
                             set_transition_type: gtk::StackTransitionType::None,
@@ -198,6 +207,7 @@ impl Component for App {
 
                             #[watch]
                             set_visible_child_name: model.content_name(),
+                            },
                         },
                         // Pinned, the list stays up when the window collapses; unpinned,
                         // collapsing shows the open chat. Neither case animates.
@@ -284,6 +294,7 @@ impl Component for App {
             is_quitting: false,
             shows_chat: false,
             shows_settings: false,
+            is_sidebar_hidden: false,
             page: Page::Chats,
             open_chat: None,
             delete_toast: None,
@@ -297,8 +308,15 @@ impl Component for App {
             settings.set_gtk_decoration_layout(Some(":close"));
         }
         // The last matching breakpoint wins: the narrow one goes after the profile's.
-        profile::add_breakpoint(&root, model.chat_page.widget());
-        add_breakpoint(&root, &widgets.split_view, model.chat_page.widget());
+        let panel_breakpoint = profile::add_breakpoint(&root, model.chat_page.widget());
+        let sidebar_breakpoint =
+            add_breakpoint(&root, &widgets.split_view, model.chat_page.widget());
+        sidebar_resize::install(
+            &widgets.split_view,
+            &widgets.content_overlay,
+            sidebar_breakpoint,
+            panel_breakpoint,
+        );
         add_actions(&root, &sender);
         let quit_sender = sender.input_sender().clone();
         root.connect_close_request(move |_| {
@@ -349,6 +367,7 @@ impl Component for App {
                 self.sidebar.emit(SidebarMsg::Unselect);
                 self.shows_chat = false;
                 self.open_chat = None;
+                self.is_sidebar_hidden = false;
                 widgets.split_view.set_show_sidebar(true);
             }
             AppMsg::Page(page) => {
@@ -373,16 +392,35 @@ impl Component for App {
             }
             AppMsg::SettingsBack => {
                 self.shows_settings = false;
+                self.is_sidebar_hidden = false;
                 widgets.split_view.set_show_sidebar(true);
                 self.sidebar.emit(SidebarMsg::ShowPage(Page::Chats));
             }
+            AppMsg::ToggleSidebar => {
+                let split_view = &widgets.split_view;
+                // One pane already shows either the list or the chat; Contacts needs its list.
+                if !split_view.is_collapsed() && self.page != Page::Contacts {
+                    self.is_sidebar_hidden = !self.is_sidebar_hidden;
+                    split_view.set_show_sidebar(!self.is_sidebar_hidden);
+                }
+            }
             AppMsg::Collapsed(is_collapsed) => {
+                // The split view shows the list again when the window grows back.
+                let shows_content = self.shows_chat || self.shows_settings;
+                widgets.split_view.set_show_sidebar(if is_collapsed {
+                    !shows_content
+                } else {
+                    !self.is_sidebar_hidden
+                });
                 self.chat_page.emit(ChatPageMsg::SetCollapsed(is_collapsed));
                 self.settings.emit(SettingsMsg::SetCollapsed(is_collapsed));
                 self.sidebar.emit(SidebarMsg::Collapsed(is_collapsed));
             }
             AppMsg::SelectChat(direction) => self.sidebar.emit(SidebarMsg::Select(direction)),
-            AppMsg::Search => self.sidebar.emit(SidebarMsg::FocusSearch),
+            AppMsg::Search => {
+                self.reveal_sidebar(&widgets.split_view);
+                self.sidebar.emit(SidebarMsg::FocusSearch);
+            }
             AppMsg::Toast(text) => widgets
                 .toasts
                 .add_toast(adw::Toast::builder().title(&text).use_markup(false).build()),
@@ -432,6 +470,13 @@ impl App {
             bench::shots::start(window, sender.input_sender(), &chat_ids);
         } else {
             bench::start(window, sender.input_sender(), &chat_ids);
+        }
+    }
+
+    fn reveal_sidebar(&mut self, split_view: &adw::OverlaySplitView) {
+        if self.is_sidebar_hidden && !split_view.is_collapsed() {
+            self.is_sidebar_hidden = false;
+            split_view.set_show_sidebar(true);
         }
     }
 
@@ -533,9 +578,10 @@ fn add_breakpoint(
     window: &adw::ApplicationWindow,
     split_view: &adw::OverlaySplitView,
     profile_panel: &adw::OverlaySplitView,
-) {
-    let condition = adw::BreakpointCondition::parse("max-width: 644sp").expect("valid breakpoint");
-    let breakpoint = adw::Breakpoint::new(condition);
+) -> adw::Breakpoint {
+    let breakpoint = adw::Breakpoint::new(sidebar_resize::collapse_condition(
+        preferences::SIDEBAR_WIDTH,
+    ));
     breakpoint.add_setter(split_view, "collapsed", Some(&true.to_value()));
     breakpoint.add_setter(
         split_view,
@@ -554,7 +600,8 @@ fn add_breakpoint(
         Some(&1.0_f64.to_value()),
     );
     profile::collapse_in(&breakpoint, profile_panel);
-    window.add_breakpoint(breakpoint);
+    window.add_breakpoint(breakpoint.clone());
+    breakpoint
 }
 
 /// CSS `prefers-color-scheme` follows the desktop, not a theme forced in Settings, so dark

@@ -13,15 +13,16 @@ use crate::components::chat_tile::avatar_text;
 use crate::features::chat_info::rows;
 use crate::libs::tdlib::fire;
 use crate::modules::chats;
+use crate::modules::preferences;
 use crate::modules::store::{self, SharedStore};
 use shared_media::{SharedMedia, SharedMediaMsg, SharedMediaOutput};
 
 /// The side panel's width; fixed, so the chat pane's width only changes with the window.
 pub const PANEL_WIDTH: f64 = 360.0;
 
-/// Below this window width the panel overlays the chat, and the header button opens the
+/// With less room than this beside the chat list, the panel overlays the chat, and the header button opens the
 /// chat info dialog instead: the chat pane would be narrower than its minimum otherwise.
-const COLLAPSE_CONDITION: &str = "max-width: 1060sp";
+const COLLAPSE_CONTENT_WIDTH: i32 = 720;
 
 pub struct Profile {
     store: SharedStore,
@@ -312,11 +313,23 @@ fn clear_box(container: &gtk::Box) {
 }
 
 /// Adds the panel's breakpoint: below it the panel is collapsed and the dialog takes over.
-pub fn add_breakpoint(window: &adw::ApplicationWindow, panel: &adw::OverlaySplitView) {
-    let condition = adw::BreakpointCondition::parse(COLLAPSE_CONDITION).expect("valid breakpoint");
-    let breakpoint = adw::Breakpoint::new(condition);
+pub fn add_breakpoint(
+    window: &adw::ApplicationWindow,
+    panel: &adw::OverlaySplitView,
+) -> adw::Breakpoint {
+    let breakpoint = adw::Breakpoint::new(collapse_condition(preferences::SIDEBAR_WIDTH));
     collapse_in(&breakpoint, panel);
-    window.add_breakpoint(breakpoint);
+    window.add_breakpoint(breakpoint.clone());
+    breakpoint
+}
+
+/// The panel needs the same room beside a chat list of any width.
+pub fn collapse_condition(sidebar_width: i32) -> adw::BreakpointCondition {
+    adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxWidth,
+        f64::from(sidebar_width + COLLAPSE_CONTENT_WIDTH),
+        adw::LengthUnit::Sp,
+    )
 }
 
 /// Only one breakpoint applies at a time: every narrower window breakpoint must collapse

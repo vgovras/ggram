@@ -5,7 +5,7 @@ use relm4::{Component, ComponentParts, ComponentSender, adw, gtk};
 
 use crate::components::avatar;
 use crate::components::chat_tile::avatar_text;
-use crate::components::widgets::animations_enabled;
+use crate::components::widgets::{animations_enabled, sidebar_button};
 use crate::features::chat_info;
 use crate::modules::store;
 use crate::modules::store::SharedStore;
@@ -65,6 +65,7 @@ impl Component for Header {
             #[watch]
             set_visible: !model.is_selecting,
 
+            pack_start = &sidebar_button(false),
             pack_start = &gtk::Button {
                 set_icon_name: "ggram-back-symbolic",
                 set_tooltip_text: Some(&gettext("Back")),

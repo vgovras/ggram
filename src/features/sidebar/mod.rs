@@ -13,6 +13,7 @@ use relm4::{
 };
 use tdlib_rs::enums::ChatList as TdChatList;
 
+use crate::components::widgets::sidebar_button;
 use crate::features::contacts::{Contacts, ContactsMsg, ContactsOutput};
 use crate::modules::store::SharedStore;
 use chat_list::{ChatList, ChatListMsg, ChatListOutput};
@@ -90,6 +91,7 @@ impl SimpleComponent for Sidebar {
 
     view! {
         // The page bar floats over the list, as in the design.
+        #[name = "overlay"]
         gtk::Overlay {
             #[watch]
             set_css_classes: if model.is_collapsed { &["chat-sidebar", "collapsed-sidebar"] } else { &["chat-sidebar"] },
@@ -115,6 +117,7 @@ impl SimpleComponent for Sidebar {
                                 set_title: &if model.is_archive_shown { gettext("Archived Chats") } else { gettext("Chats") },
                             },
 
+                            pack_start = &sidebar_button(true),
                             pack_start = &gtk::MenuButton {
                                 // Our own: themes like Fluent draw open-menu-symbolic as three dots.
                                 set_icon_name: "ggram-menu-symbolic",
@@ -301,6 +304,10 @@ impl SimpleComponent for Sidebar {
         };
         let widgets = view_output!();
         widgets.bottom_bar.append(&model.bottom_bar.root);
+        // The list is never narrower than the bar.
+        widgets
+            .overlay
+            .set_measure_overlay(&widgets.bottom_bar, true);
         widgets.search_box.append(&model.search_entry);
         widgets.search_box.append(&cancel_button);
         widgets.chats_page.append(model.folders.widget());

@@ -73,3 +73,15 @@ statuspage.status-icon-circle image.icon {
   background-color: var(--accent-tint);
   color: var(--accent);
 }
+
+/* The grip between the chat list and the chat; its line shows only while in use. */
+.sidebar-handle {
+  border-left: 2px solid transparent;
+  transition: border-color 150ms ease-out;
+}
+
+.sidebar-handle:hover,
+.sidebar-handle:focus-visible,
+.sidebar-handle.dragging {
+  border-left-color: var(--accent);
+}

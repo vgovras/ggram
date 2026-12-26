@@ -1,6 +1,7 @@
 src/app/mod.rs
 src/app/notifications.rs
 src/app/router.rs
+src/app/sidebar_resize.rs
 src/components/chat_header.rs
 src/components/chat_tile.rs
 src/components/composer/attach_preview.rs

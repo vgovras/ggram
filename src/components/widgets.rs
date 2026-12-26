@@ -235,6 +235,47 @@ fn menu_button(
     button
 }
 
+/// Hides or shows the chat list. Copies outside the list show only while it is hidden.
+pub fn sidebar_button(is_in_sidebar: bool) -> gtk::Button {
+    let button = gtk::Button::builder()
+        .icon_name("ggram-sidebar-symbolic")
+        .tooltip_text(gettext("Toggle Chat List"))
+        .action_name("win.toggle-sidebar")
+        .valign(gtk::Align::Center)
+        .visible(is_in_sidebar)
+        .build();
+    button.update_property(&[gtk::accessible::Property::Label(&gettext(
+        "Toggle Chat List",
+    ))]);
+
+    // The outermost split view holds the chat list, an inner one the profile panel.
+    button.connect_root_notify(move |button| {
+        let mut split = None;
+        let mut ancestor = button.parent();
+        while let Some(widget) = ancestor {
+            ancestor = widget.parent();
+            split = widget.downcast::<adw::OverlaySplitView>().ok().or(split);
+        }
+        let Some(split) = split else {
+            return;
+        };
+        let update = {
+            let button = button.downgrade();
+            move |split: &adw::OverlaySplitView| {
+                if let Some(button) = button.upgrade() {
+                    button.set_visible(
+                        !split.is_collapsed() && split.shows_sidebar() == is_in_sidebar,
+                    );
+                }
+            }
+        };
+        update(&split);
+        split.connect_show_sidebar_notify(update.clone());
+        split.connect_collapsed_notify(update);
+    });
+    button
+}
+
 pub fn confirm(
     parent: &impl IsA<gtk::Widget>,
     heading: &str,
