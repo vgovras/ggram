@@ -107,7 +107,12 @@ impl MessageHistory {
     }
 
     /// The message leaves the list now; TDLib deletes it when the Undo toast ends.
-    pub(super) fn hide_for_delete(&mut self, message_id: i64, sender: &ComponentSender<Self>) {
+    pub(super) fn hide_for_delete(
+        &mut self,
+        message_id: i64,
+        for_everyone: bool,
+        sender: &ComponentSender<Self>,
+    ) {
         let Some(chat_id) = self.chat_id else {
             return;
         };
@@ -121,7 +126,11 @@ impl MessageHistory {
             is_selected: false,
             ..row
         };
-        self.pending_delete = Some(PendingDelete { chat_id, row });
+        self.pending_delete = Some(PendingDelete {
+            chat_id,
+            row,
+            for_everyone,
+        });
         let _ = sender.output(HistoryOutput::DeletePending(message_id));
     }
 
@@ -153,12 +162,18 @@ impl MessageHistory {
     }
 
     pub(super) fn finish_delete(&mut self, sender: &ComponentSender<Self>) {
-        let Some(PendingDelete { chat_id, row }) = self.pending_delete.take() else {
+        let Some(PendingDelete {
+            chat_id,
+            row,
+            for_everyone,
+        }) = self.pending_delete.take()
+        else {
             return;
         };
 
         run(sender, async move {
-            functions::delete_messages(chat_id, vec![row.id], true, tdlib::client_id()).await
+            functions::delete_messages(chat_id, vec![row.id], for_everyone, tdlib::client_id())
+                .await
         });
     }
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-26 12:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -185,7 +185,7 @@ msgid "Attach File"
 msgstr ""
 
 #: src/components/composer/mod.rs:276 src/components/composer/mod.rs:306
-#: src/features/chat/history/live.rs:276 src/features/profile/mod.rs:136
+#: src/features/chat/history/live.rs:291 src/features/profile/mod.rs:136
 msgid "Message"
 msgstr ""
 
@@ -231,7 +231,8 @@ msgstr ""
 msgid "Forwarded from <b>{name}</b>"
 msgstr ""
 
-#: src/components/widgets.rs:246 src/features/settings/folders.rs:82
+#: src/components/widgets.rs:246 src/features/chat/history/delete.rs:82
+#: src/features/settings/folders.rs:82
 msgid "_Cancel"
 msgstr ""
 
@@ -341,6 +342,41 @@ msgstr ""
 msgid "Restart to apply"
 msgstr ""
 
+#: src/features/chat/history/delete.rs:38
+msgid "You can't delete this here"
+msgstr ""
+
+#: src/features/chat/history/delete.rs:67
+#, rust-format
+msgid "Delete {count} message?"
+msgid_plural "Delete {count} messages?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/features/chat/history/delete.rs:73
+msgid "Delete Message?"
+msgstr ""
+
+#: src/features/chat/history/delete.rs:76
+msgid "Delete only your copy, or remove it for everyone in this chat"
+msgstr ""
+
+#: src/features/chat/history/delete.rs:77
+msgid "Only your copy will be deleted"
+msgstr ""
+
+#: src/features/chat/history/delete.rs:78
+msgid "This removes it for everyone in this chat"
+msgstr ""
+
+#: src/features/chat/history/delete.rs:84
+msgid "Delete for _Me"
+msgstr ""
+
+#: src/features/chat/history/delete.rs:88
+msgid "Delete for _Everyone"
+msgstr ""
+
 #: src/features/chat/history/menu.rs:43
 msgid "Copy Text"
 msgstr ""
@@ -354,59 +390,35 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:276
+#: src/features/chat/history/mod.rs:285
 msgid "No Messages Yet"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:277
+#: src/features/chat/history/mod.rs:286
 msgid "Say hello to start the conversation"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:283 src/features/chat/history/mod.rs:284
+#: src/features/chat/history/mod.rs:292 src/features/chat/history/mod.rs:293
 msgid "Say Hello"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:299 src/features/chat/history/mod.rs:300
+#: src/features/chat/history/mod.rs:308 src/features/chat/history/mod.rs:309
 msgid "Scroll to Bottom"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:426
-msgid "Delete Message?"
-msgstr ""
-
-#: src/features/chat/history/mod.rs:427
-msgid "The message will be deleted for everyone in this chat"
-msgstr ""
-
-#: src/features/chat/history/mod.rs:428 src/features/chat/history/mod.rs:462
-#: src/features/settings/folders.rs:65
-msgid "_Delete"
-msgstr ""
-
-#: src/features/chat/history/mod.rs:452
-#, rust-format
-msgid "Delete {count} message?"
-msgid_plural "Delete {count} messages?"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/features/chat/history/mod.rs:461
-msgid "The messages will be deleted for everyone in this chat"
-msgstr ""
-
-#: src/features/chat/history/mod.rs:665
+#: src/features/chat/history/mod.rs:655
 msgid "Message copied"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:727
+#: src/features/chat/history/mod.rs:717
 msgid "Messages copied"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:828
+#: src/features/chat/history/mod.rs:818
 msgid "Message forwarded"
 msgstr ""
 
-#: src/features/chat/history/mod.rs:830
+#: src/features/chat/history/mod.rs:820
 msgid "Messages forwarded"
 msgstr ""
 
@@ -777,6 +789,10 @@ msgstr ""
 
 #: src/features/settings/folders.rs:64
 msgid "The chats in the folder stay in your chat list"
+msgstr ""
+
+#: src/features/settings/folders.rs:65
+msgid "_Delete"
 msgstr ""
 
 #: src/features/settings/folders.rs:83

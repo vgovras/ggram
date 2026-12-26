@@ -13,7 +13,7 @@ use tdlib_rs::types::{FormattedText, InputMessageText, Message};
 
 use crate::bench;
 use crate::components::message_bubble::{MessageRow, Reply};
-use crate::components::widgets::{confirm, id_actions};
+use crate::components::widgets::id_actions;
 use crate::features::chat::selection::{self, Summary};
 use crate::features::forward;
 use crate::features::media::{self, Media, MediaKind, MediaState, viewer};
@@ -24,9 +24,11 @@ use crate::modules::message_body;
 use crate::modules::store;
 use crate::modules::store::SharedStore;
 use cache::HistoryCache;
+use delete::DeleteChoice;
 use menu::MESSAGE_ACTIONS;
 
 mod cache;
+mod delete;
 mod live;
 pub mod menu;
 mod paging;
@@ -67,6 +69,7 @@ pub struct MessageHistory {
 struct PendingDelete {
     chat_id: i64,
     row: MessageRow,
+    for_everyone: bool,
 }
 
 #[derive(Debug)]
@@ -98,7 +101,10 @@ pub enum HistoryMsg {
     MediaAction(i64),
     Copy(i64),
     Delete(i64),
-    ConfirmDelete(i64),
+    ConfirmDelete {
+        message_id: i64,
+        for_everyone: bool,
+    },
     UndoDelete(i64),
     /// The Undo toast ended without Undo.
     FinishDelete(i64),
@@ -117,7 +123,9 @@ pub enum HistoryMsg {
     ForwardSelected,
     CopySelected,
     DeleteSelected,
-    ConfirmDeleteSelected,
+    ConfirmDeleteSelected {
+        for_everyone: bool,
+    },
 }
 
 #[derive(Debug)]
@@ -186,6 +194,7 @@ pub enum HistoryCmd {
         message_id: i64,
         replied: Box<Message>,
     },
+    DeleteChoice(DeleteChoice),
     Notice(String),
     Failed(String),
     Done,
@@ -419,17 +428,11 @@ impl Component for MessageHistory {
             HistoryMsg::OpenMedia(message_id) => self.open_media(message_id, root),
             HistoryMsg::MediaAction(message_id) => self.media_action(message_id, root),
             HistoryMsg::Copy(message_id) => self.copy(message_id, root, &sender),
-            HistoryMsg::Delete(message_id) => {
-                let sender = sender.clone();
-                confirm(
-                    root,
-                    &gettext("Delete Message?"),
-                    &gettext("The message will be deleted for everyone in this chat"),
-                    &gettext("_Delete"),
-                    move || sender.input(HistoryMsg::ConfirmDelete(message_id)),
-                );
-            }
-            HistoryMsg::ConfirmDelete(message_id) => self.hide_for_delete(message_id, &sender),
+            HistoryMsg::Delete(message_id) => self.ask_delete(vec![message_id], false, &sender),
+            HistoryMsg::ConfirmDelete {
+                message_id,
+                for_everyone,
+            } => self.hide_for_delete(message_id, for_everyone, &sender),
             HistoryMsg::UndoDelete(message_id) => self.undo_delete(message_id),
             HistoryMsg::FinishDelete(message_id) => self.finish_delete_of(message_id, &sender),
             HistoryMsg::FlushDelete => self.finish_delete(&sender),
@@ -446,31 +449,17 @@ impl Component for MessageHistory {
                 self.copy_selected(root, &sender);
                 self.end_selection();
             }
-            HistoryMsg::DeleteSelected => {
-                let count = self.picked_ids().len();
-                let heading = ngettext(
-                    "Delete {count} message?",
-                    "Delete {count} messages?",
-                    count as u32,
-                )
-                .replace("{count}", &count.to_string());
-                let sender = sender.clone();
-                confirm(
-                    root,
-                    &heading,
-                    &gettext("The messages will be deleted for everyone in this chat"),
-                    &gettext("_Delete"),
-                    move || sender.input(HistoryMsg::ConfirmDeleteSelected),
-                );
+            HistoryMsg::DeleteSelected => self.ask_delete(self.picked_ids(), true, &sender),
+            HistoryMsg::ConfirmDeleteSelected { for_everyone } => {
+                self.delete_selected(for_everyone, &sender)
             }
-            HistoryMsg::ConfirmDeleteSelected => self.delete_selected(&sender),
         }
 
         self.announce_selection(&sender);
         self.update_view(widgets, sender);
     }
 
-    fn update_cmd(&mut self, cmd: HistoryCmd, sender: ComponentSender<Self>, _root: &Self::Root) {
+    fn update_cmd(&mut self, cmd: HistoryCmd, sender: ComponentSender<Self>, root: &Self::Root) {
         match cmd {
             HistoryCmd::History { chat_id, messages } => {
                 self.prepend_history(chat_id, messages, &sender)
@@ -510,6 +499,7 @@ impl Component for MessageHistory {
                 message_id,
                 replied,
             } => self.set_reply(chat_id, message_id, &replied),
+            HistoryCmd::DeleteChoice(choice) => delete::present(root, choice, &sender),
             HistoryCmd::Notice(text) => {
                 let _ = sender.output(HistoryOutput::Toast(text));
             }
@@ -727,7 +717,7 @@ impl MessageHistory {
         let _ = sender.output(HistoryOutput::Toast(gettext("Messages copied")));
     }
 
-    fn delete_selected(&mut self, sender: &ComponentSender<Self>) {
+    fn delete_selected(&mut self, for_everyone: bool, sender: &ComponentSender<Self>) {
         let Some(chat_id) = self.chat_id else {
             return;
         };
@@ -739,7 +729,7 @@ impl MessageHistory {
             .iter()
             .for_each(|&message_id| self.remove_message(message_id));
         run(sender, async move {
-            functions::delete_messages(chat_id, message_ids, true, tdlib::client_id()).await
+            functions::delete_messages(chat_id, message_ids, for_everyone, tdlib::client_id()).await
         });
     }
 
