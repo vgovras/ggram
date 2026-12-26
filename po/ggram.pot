@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-26 12:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -66,44 +66,44 @@ msgstr ""
 msgid "Pick a contact to start a chat"
 msgstr ""
 
-#: src/app/mod.rs:469
+#: src/app/mod.rs:478
 msgid "Message deleted"
 msgstr ""
 
-#: src/app/mod.rs:470
+#: src/app/mod.rs:479
 msgid "Undo"
 msgstr ""
 
-#: src/app/mod.rs:612
+#: src/app/mod.rs:621
 msgid "General"
 msgstr ""
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:622 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr ""
 
-#: src/app/mod.rs:614
+#: src/app/mod.rs:623
 msgid "Composer"
 msgstr ""
 
-#: src/app/mod.rs:627 src/components/chat_header.rs:70
+#: src/app/mod.rs:636 src/components/chat_header.rs:70
 #: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
 #: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr ""
 
-#: src/app/mod.rs:628 src/components/composer/record.rs:40
+#: src/app/mod.rs:637 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr ""
 
-#: src/app/mod.rs:630
+#: src/app/mod.rs:639
 msgid "New Line"
 msgstr ""
 
-#: src/app/mod.rs:647
+#: src/app/mod.rs:656
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr ""
 
@@ -139,11 +139,11 @@ msgstr ""
 msgid "Search in Chat"
 msgstr ""
 
-#: src/components/chat_tile.rs:260
+#: src/components/chat_tile.rs:286
 msgid "SCAM"
 msgstr ""
 
-#: src/components/chat_tile.rs:261
+#: src/components/chat_tile.rs:287
 msgid "FAKE"
 msgstr ""
 
@@ -424,11 +424,11 @@ msgstr ""
 msgid "Try a different search"
 msgstr ""
 
-#: src/features/chat/mod.rs:138
+#: src/features/chat/mod.rs:139
 msgid "No Chat Selected"
 msgstr ""
 
-#: src/features/chat/mod.rs:139
+#: src/features/chat/mod.rs:140
 msgid "Select a chat to start messaging"
 msgstr ""
 
@@ -851,7 +851,7 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: src/features/sidebar/chat_list/mod.rs:350
+#: src/features/sidebar/chat_list/mod.rs:380
 msgid "Draft"
 msgstr ""
 

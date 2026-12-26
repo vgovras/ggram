@@ -68,6 +68,7 @@ pub enum ChatPageMsg {
     ChatChanged(i64),
     History(HistoryOutput),
     JumpTo(i64),
+    ScrollToBottom,
     Toast(String),
     SearchToggled(bool),
     SearchClosed,
@@ -272,6 +273,7 @@ impl Component for ChatPage {
             ChatPageMsg::SetCollapsed(is_collapsed) => {
                 self.header.emit(HeaderMsg::SetCollapsed(is_collapsed));
             }
+            ChatPageMsg::ScrollToBottom => self.history.emit(HistoryMsg::ScrollToBottom),
             ChatPageMsg::Back => {
                 let _ = sender.output(ChatPageOutput::Back);
             }

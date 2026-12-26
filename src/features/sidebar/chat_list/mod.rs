@@ -61,6 +61,8 @@ pub enum ChatListMsg {
     Show(i64),
     Clear,
     SelectionChanged,
+    /// A click on the chat that is open already.
+    ClickedOpen,
     Unselect,
     Select(SelectDirection),
     /// Open a chat found by search; it may not be in the list.
@@ -124,6 +126,8 @@ impl SimpleComponent for ChatList {
         list.selection_model.connect_selected_notify(move |_| {
             selection_sender.input(ChatListMsg::SelectionChanged)
         });
+
+        list.view.add_controller(open_row_click(sender.clone()));
 
         let model = ChatList {
             store,
@@ -207,6 +211,11 @@ impl SimpleComponent for ChatList {
                 self.open_chat_id = Some(chat_id);
                 let _ = sender.output(ChatListOutput::Open(chat_id));
             }
+            ChatListMsg::ClickedOpen => {
+                if let Some(chat_id) = self.open_chat_id {
+                    let _ = sender.output(ChatListOutput::Open(chat_id));
+                }
+            }
             ChatListMsg::Unselect => {
                 self.open_chat_id = None;
                 self.list
@@ -225,6 +234,27 @@ impl SimpleComponent for ChatList {
             }
         }
     }
+}
+
+/// The selection doesn't change on a click on the selected row, so the list doesn't tell.
+fn open_row_click(sender: ComponentSender<ChatList>) -> gtk::GestureClick {
+    // Capture phase: the row isn't selected by this very click yet.
+    let click = gtk::GestureClick::builder()
+        .propagation_phase(gtk::PropagationPhase::Capture)
+        .build();
+    click.connect_released(move |gesture, presses, x, y| {
+        let Some(view) = gesture.widget().filter(|_| presses == 1) else {
+            return;
+        };
+        let picked = view.pick(x, y, gtk::PickFlags::DEFAULT);
+        let is_selected = std::iter::successors(picked, |widget| widget.parent())
+            .find(|widget| widget.parent().as_ref() == Some(&view))
+            .is_some_and(|row| row.state_flags().contains(gtk::StateFlags::SELECTED));
+        if is_selected {
+            sender.input(ChatListMsg::ClickedOpen);
+        }
+    });
+    click
 }
 
 impl ChatList {
@@ -348,13 +378,14 @@ impl ChatList {
         let (preview_author, preview, date) = match draft {
             Some((text, date)) => (
                 Some(gettext("Draft")),
-                Some(message_body::snippet(text)),
+                Some(message_body::two_line_snippet(text)),
                 format_date(date),
             ),
             None => (
                 last_message.and_then(|m| store.preview_author(chat, m)),
-                last_message
-                    .map(|m| message_body::snippet(&message_body::message_text(&m.content))),
+                last_message.map(|m| {
+                    message_body::two_line_snippet(&message_body::message_text(&m.content))
+                }),
                 last_message
                     .map(|m| format!("{} {}", message_body::receipt(chat, m), format_date(m.date)))
                     .unwrap_or_default(),
