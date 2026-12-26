@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ggram\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:44+0000\n"
+"POT-Creation-Date: 2026-12-26 12:31+0000\n"
 "PO-Revision-Date: 2026-11-29 00:00+0200\n"
 "Last-Translator: ggram\n"
 "Language-Team: Ukrainian\n"
@@ -61,44 +61,44 @@ msgstr "Оберіть контакт"
 msgid "Pick a contact to start a chat"
 msgstr "Виберіть контакт, щоб почати розмову"
 
-#: src/app/mod.rs:469
+#: src/app/mod.rs:478
 msgid "Message deleted"
 msgstr "Повідомлення видалено"
 
-#: src/app/mod.rs:470
+#: src/app/mod.rs:479
 msgid "Undo"
 msgstr "Скасувати"
 
-#: src/app/mod.rs:612
+#: src/app/mod.rs:621
 msgid "General"
 msgstr "Загальні"
 
-#: src/app/mod.rs:613 src/features/sidebar/global_search/mod.rs:69
+#: src/app/mod.rs:622 src/features/sidebar/global_search/mod.rs:69
 #: src/features/sidebar/global_search/row.rs:162
 #: src/features/sidebar/mod.rs:113 src/features/sidebar/mod.rs:115
 #: src/features/sidebar/nav.rs:27
 msgid "Chats"
 msgstr "Чати"
 
-#: src/app/mod.rs:614
+#: src/app/mod.rs:623
 msgid "Composer"
 msgstr "Поле вводу"
 
-#: src/app/mod.rs:627 src/components/chat_header.rs:70
+#: src/app/mod.rs:636 src/components/chat_header.rs:70
 #: src/components/chat_header.rs:71 src/features/settings/mod.rs:68
 #: src/features/settings/mod.rs:69
 msgid "Back"
 msgstr "Назад"
 
-#: src/app/mod.rs:628 src/components/composer/record.rs:40
+#: src/app/mod.rs:637 src/components/composer/record.rs:40
 msgid "Send Message"
 msgstr "Надіслати повідомлення"
 
-#: src/app/mod.rs:630
+#: src/app/mod.rs:639
 msgid "New Line"
 msgstr "Новий рядок"
 
-#: src/app/mod.rs:647
+#: src/app/mod.rs:656
 msgid "A native GNOME Telegram client proof of concept, inspired by Unigram"
 msgstr "Нативний клієнт Telegram для GNOME, прототип за зразком Unigram"
 
@@ -134,11 +134,11 @@ msgstr "Меню чату"
 msgid "Search in Chat"
 msgstr "Пошук у чаті"
 
-#: src/components/chat_tile.rs:260
+#: src/components/chat_tile.rs:286
 msgid "SCAM"
 msgstr "ШАХРАЙ"
 
-#: src/components/chat_tile.rs:261
+#: src/components/chat_tile.rs:287
 msgid "FAKE"
 msgstr "ФЕЙК"
 
@@ -423,11 +423,11 @@ msgstr "Нічого не знайдено"
 msgid "Try a different search"
 msgstr "Спробуйте інший запит"
 
-#: src/features/chat/mod.rs:138
+#: src/features/chat/mod.rs:139
 msgid "No Chat Selected"
 msgstr "Чат не обрано"
 
-#: src/features/chat/mod.rs:139
+#: src/features/chat/mod.rs:140
 msgid "Select a chat to start messaging"
 msgstr "Оберіть чат, щоб почати спілкування"
 
@@ -853,7 +853,7 @@ msgstr "Ніхто"
 msgid "Custom"
 msgstr "Своє"
 
-#: src/features/sidebar/chat_list/mod.rs:350
+#: src/features/sidebar/chat_list/mod.rs:380
 msgid "Draft"
 msgstr "Чернетка"
 

@@ -64,6 +64,8 @@ pub struct ChatTile {
     identity: IdentityBadge,
     title_row: gtk::Box,
     pub subtitle: gtk::Label,
+    subtitle_line: gtk::Box,
+    subtitle_column: gtk::Box,
     subtitle_row: gtk::Box,
     has_online_dot: bool,
 }
@@ -101,8 +103,14 @@ impl ChatTile {
             .ellipsize(gtk::pango::EllipsizeMode::End)
             .single_line_mode(true)
             .build();
+        let subtitle_line = gtk::Box::builder().spacing(4).build();
+        subtitle_line.append(&subtitle);
+        let subtitle_column = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .build();
+        subtitle_column.append(&subtitle_line);
         let subtitle_row = gtk::Box::builder().spacing(4).build();
-        subtitle_row.append(&subtitle);
+        subtitle_row.append(&subtitle_column);
 
         let column = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
@@ -128,6 +136,8 @@ impl ChatTile {
             identity,
             title_row,
             subtitle,
+            subtitle_line,
+            subtitle_column,
             subtitle_row,
             has_online_dot: layout.has_online_dot,
         }
@@ -144,7 +154,23 @@ impl ChatTile {
     }
 
     pub fn add_subtitle_start(&self, widget: &impl IsA<gtk::Widget>) {
-        self.subtitle_row.prepend(widget);
+        self.subtitle_line.prepend(widget);
+    }
+
+    pub fn add_above_subtitle(&self, widget: &impl IsA<gtk::Widget>) {
+        self.subtitle_column.prepend(widget);
+    }
+
+    /// Room for two lines under the title, taken up even by shorter subtitles so that all
+    /// rows are equally tall.
+    pub fn reserve_two_lines(&self) {
+        self.subtitle_row.add_css_class("two-lines");
+        self.subtitle.set_single_line_mode(false);
+        self.subtitle.set_wrap(true);
+        self.subtitle.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        self.subtitle
+            .set_natural_wrap_mode(gtk::NaturalWrapMode::None);
+        self.subtitle.set_yalign(0.0);
     }
 
     pub fn add_subtitle_end(&self, widget: &impl IsA<gtk::Widget>) {

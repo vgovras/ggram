@@ -18,7 +18,7 @@ pub(super) struct ChatRow {
     pub(super) id: i64,
     pub(super) order: i64,
     pub(super) tile: ChatTileData,
-    /// "You" or a group member's first name, or "Draft", highlighted before the preview.
+    /// "You" or a group member's first name, or "Draft", highlighted on a line above the preview.
     pub(super) preview_author: Option<String>,
     /// Minithumbnail of the last message's picture, shown before the preview text.
     pub(super) thumbnail: Option<Vec<u8>>,
@@ -83,11 +83,12 @@ impl RelmListItem for ChatRow {
     fn setup(_item: &gtk::ListItem) -> (gtk::Box, ChatRowWidgets) {
         let tile = ChatTile::new(TileLayout {
             avatar_size: 54,
-            row_spacing: 4,
+            row_spacing: 2,
             has_subtitle: true,
             is_heading: true,
             has_online_dot: true,
         });
+        tile.reserve_two_lines();
 
         let mute = gtk::Image::builder()
             .icon_name("ggram-muted-symbolic")
@@ -102,35 +103,36 @@ impl RelmListItem for ChatRow {
 
         let preview_author = gtk::Label::builder()
             .css_classes(["accent"])
+            .xalign(0.0)
             .ellipsize(gtk::pango::EllipsizeMode::End)
-            .max_width_chars(16)
+            .single_line_mode(true)
             .build();
         let thumbnail = gtk::Picture::builder()
             .content_fit(gtk::ContentFit::Cover)
             .can_shrink(true)
-            .valign(gtk::Align::Center)
+            .valign(gtk::Align::Start)
             .visible(false)
             .css_classes(["preview-thumbnail"])
             .build();
         thumbnail.set_size_request(THUMBNAIL_SIZE, THUMBNAIL_SIZE);
         thumbnail.set_overflow(gtk::Overflow::Hidden);
         tile.add_subtitle_start(&thumbnail);
-        tile.add_subtitle_start(&preview_author);
+        tile.add_above_subtitle(&preview_author);
         let mention = gtk::Label::builder()
             .label("@")
             .css_classes(["unread-badge", "mention"])
-            .valign(gtk::Align::Center)
+            .valign(gtk::Align::End)
             .margin_start(4)
             .build();
         let reaction = gtk::Image::builder()
             .icon_name("emote-love-symbolic")
             .css_classes(["unread-badge", "reaction"])
-            .valign(gtk::Align::Center)
+            .valign(gtk::Align::End)
             .margin_start(4)
             .build();
         let badge = gtk::Label::builder()
             .css_classes(["unread-badge", "numeric"])
-            .valign(gtk::Align::Center)
+            .valign(gtk::Align::End)
             .margin_start(4)
             .build();
         tile.add_subtitle_end(&mention);
@@ -176,10 +178,12 @@ impl RelmListItem for ChatRow {
             .date
             .set_markup(&crate::modules::message_body::receipt_markup(&self.date));
         let author = self.preview_author.as_deref().filter(|_| !self.is_typing);
-        widgets
-            .preview_author
-            .set_label(&format!("{}:", author.unwrap_or_default()));
+        widgets.preview_author.set_label(author.unwrap_or_default());
         widgets.preview_author.set_visible(author.is_some());
+        widgets
+            .tile
+            .subtitle
+            .set_lines(if author.is_some() { 1 } else { 2 });
         widgets.preview_author.set_css_classes(if self.is_draft {
             &["draft"]
         } else {

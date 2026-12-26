@@ -329,7 +329,16 @@ impl Component for App {
     ) {
         match msg {
             AppMsg::Td(update) => self.route(*update, root, &sender),
-            AppMsg::OpenChat(chat_id) => self.show_chat(chat_id, &widgets.split_view),
+            AppMsg::OpenChat(chat_id) => {
+                let is_seen = self.shows_chat
+                    && self.content_name() == "chat"
+                    && !widgets.split_view.is_collapsed();
+                if is_seen && self.open_chat == Some(chat_id) {
+                    self.chat_page.emit(ChatPageMsg::ScrollToBottom);
+                    return;
+                }
+                self.show_chat(chat_id, &widgets.split_view);
+            }
             AppMsg::OpenMessage {
                 chat_id,
                 message_id,
