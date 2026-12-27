@@ -156,6 +156,7 @@ make appimage   # release build: dist/ggram-x86_64.AppImage
 ### AppImage
 
 - Check the download with `sha256sum -c ggram-x86_64.AppImage.sha256`.
+- Update with [Gear Lever](https://github.com/mijorus/gearlever) or [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate): they download only the changed parts of the latest release. ggram does not update itself.
 - The bundled libraries (GTK, GStreamer, OpenSSL, FFmpeg) get security fixes only when the AppImage is rebuilt.
 - The AppImage bundles GPL-3.0 code, so whoever publishes it must also offer the matching source (GPL section 6).
 - The bundled Cisco OpenH264 is covered by Cisco's patent licence only when downloaded from Cisco. Publishing the AppImage widely needs an AVC licence or a build without it.

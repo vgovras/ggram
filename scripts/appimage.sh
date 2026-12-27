@@ -32,11 +32,19 @@ sed -i '/^export GDK_BACKEND=/d; /^export GTK_THEME=/d' "$HOOK"
 
 install -Dm644 LICENSE "$APPDIR/usr/share/licenses/ggram/LICENSE"
 
-# Pass 2: pack the AppDir.
-OUTPUT=dist/ggram-x86_64.AppImage linuxdeploy-x86_64.AppImage \
+# Pass 2: pack the AppDir. Updaters (AppImageUpdate, Gear Lever) read the embedded update
+# information and fetch the .zsync of the latest GitHub release.
+NAME=ggram-x86_64.AppImage
+rm -f "$NAME.zsync" "dist/$NAME.zsync"
+LDAI_UPDATE_INFORMATION="gh-releases-zsync|vgovras|ggram|latest|$NAME.zsync" \
+OUTPUT="dist/$NAME" linuxdeploy-x86_64.AppImage \
   --appdir "$APPDIR" \
   --output appimage
 
-(cd dist && sha256sum ggram-x86_64.AppImage > ggram-x86_64.AppImage.sha256)
+# appimagetool writes the .zsync into the working directory, not next to OUTPUT.
+if [ -f "$NAME.zsync" ]; then mv "$NAME.zsync" dist/; fi
+test -f "dist/$NAME.zsync"
+
+(cd dist && sha256sum "$NAME" > "$NAME.sha256")
 
 echo "Built dist/ggram-x86_64.AppImage"
